@@ -113,20 +113,16 @@ Once the ownership pattern is clear, continue with the guide that covers the adj
 
 
 
-  [Agent definitions
+  [Agent definitions](https://developers.openai.com/api/docs/guides/agents/define-agents.md)
+
+Refine each specialist's instructions, tools, and output contract.
 
 
+  [Running agents](https://developers.openai.com/api/docs/guides/agents/running-agents.md)
 
-        Refine each specialist's instructions, tools, and output contract.](https://developers.openai.com/api/docs/guides/agents/define-agents)
-  [Running agents
-
-
-
-        Understand how handoffs and tools behave inside a run.](https://developers.openai.com/api/docs/guides/agents/running-agents)
-  [Results and state
+Understand how handoffs and tools behave inside a run.
 
 
+  [Results and state](https://developers.openai.com/api/docs/guides/agents/results.md)
 
-        See how 
-      `lastAgent` in TypeScript or `last_agent` in Python 
-      and resumable state affect the next turn.](https://developers.openai.com/api/docs/guides/agents/results)
+See how `lastAgent` in TypeScript or `last_agent` in Python and resumable state affect the next turn.

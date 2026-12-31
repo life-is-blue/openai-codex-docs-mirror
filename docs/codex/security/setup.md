@@ -1,150 +1,104 @@
-# Codex Security cloud setup
+# Set up Daybreak Defense Factory
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-This page walks you from initial access to reviewed findings and remediation
-pull requests in Codex Security cloud.
+Use Daybreak Defense Factory to scan a connected GitHub repository or folder and
+share findings with your team. You can also monitor new commits or schedule scans.
 
-Confirm you've set up Codex cloud first. If not, see [Codex
-  cloud](https://learn.chatgpt.com/docs/cloud) to get started.
 
-## 1. Access and environment
 
-Codex Security cloud scans GitHub repositories connected through
-[Codex cloud](https://learn.chatgpt.com/docs/cloud).
+> Illustration: Daybreak welcome screen with options to set up PR reviews, run an agentic scan, or connect your tools.
 
-- Confirm your workspace has access to Codex Security cloud.
-- Confirm the repository you want to scan is available in Codex cloud.
 
-Go to [Codex environments](https://chatgpt.com/codex/settings/environments) and check whether the repository already has an environment. If it doesn't, create one there before continuing.
+
+
+
+
+
+
+
+
+
+
+## Open Daybreak and connect GitHub
+
+1. Open **Plugins** on the web or in the desktop app using a ChatGPT workspace with access to Daybreak. Search for **Daybreak Defense Factory (Preview)**, then install and enable it.
+2. Open **Daybreak** in the sidebar. On the welcome screen, select **Run an agentic scan**.
+3. If prompted, select **Connect GitHub** and sign in with an account that can access the repository.
 
 <CtaPillLink
-  href="https://chatgpt.com/codex/settings/environments"
-  label="Open environments"
+  href="https://chatgpt.com/plugins/plugin_connector_1p_6317a32dbf5c81919acd66de6722daf5"
+  label="Open Daybreak in the marketplace"
+  target="_blank"
+  rel="noopener noreferrer"
   icon="external"
   class="my-8"
 />
 
-
-
-  <img
-    src={createEnvironment.src}
-    alt="Codex environments"
-    class="block h-auto w-full"
-  />
+Cloud scans run in [Codex cloud](https://learn.chatgpt.com/docs/cloud). Each person who starts a scan
+needs a personal GitHub connection. Daybreak Defense Factory doesn't support workspace connections. If the repository doesn’t appear, check
+which repositories the GitHub app can access under **Configure access**. Ask your GitHub administrator to
+add the repository if needed.
 
 
 
-## 2. New security scan
 
-After the environment exists, go to [Create a security scan](https://chatgpt.com/codex/security/scans/new) and choose the repository you just connected.
+## Run your first scan
 
-<CtaPillLink
-  href="https://chatgpt.com/codex/security/scans/new"
-  label="Create a security scan"
-  icon="external"
-  class="my-8"
-/>
-
-Codex Security scans repositories from newest commits backward first. It uses this to build and refresh scan context as new commits come in.
-
-To configure a repository:
-
-1. Select the GitHub organization.
-2. Select the repository.
-3. Select the branch you want to scan.
-4. Select the environment.
-5. Choose a **history window**. Longer windows provide more context, but backfill takes longer.
-6. Click **Create**.
+1. On **Configure your scan**, select a repository.
+2. Choose **Full repository** to scan the default branch, or **Specific folder or files** to narrow the scan. Enter one path per line, relative to the repository root. For example, enter `src/` to scan only the application code in that folder.
+3. Select **Start Scan**. When **First scan queued** appears, select **View scan**. Check the repository and paths in the scan record. You can return to it from **Scans**.
 
 
 
-  <img
-    src={createScan.src}
-    alt="Create a security scan"
-    class="block h-auto w-full"
-  />
+> Illustration: Configure your scan with the src/ folder selected in the sample reporting-api repository.
 
 
 
-## 3. Initial scans can take a while
-
-When you create the scan, Codex Security first runs a commit-level security pass across the selected history window.
-The initial backfill can take a few hours, especially for larger repositories or longer windows.
-If findings aren't visible right away, this is expected. Wait for the initial scan to finish before opening a ticket or troubleshooting.
-
-Initial scan setup is automatic and thorough. This can take a few hours. Don’t
-  be alarmed if the first set of findings is delayed.
-
-## 4. Review scans and improve the threat model
-
-<CtaPillLink
-  href="https://chatgpt.com/codex/security/scans"
-  label="Review scans"
-  icon="external"
-  class="my-8"
-/>
 
 
 
-  <img
-    src={reviewThreatModel.src}
-    alt="Threat model editor in Codex Security"
-    class="block h-auto w-full"
-  />
+When the scan finishes, open a finding to see the affected code and how an
+attacker could reach it. If the scan failed or stopped early, check what it
+covered before interpreting the results. See [Review findings and fixes](https://learn.chatgpt.com/docs/security/findings-and-fixes).
 
 
 
-When the initial scan finishes, open the scan and review the threat model that was generated.
-After initial findings appear, update the threat model so it matches your architecture, trust boundaries, and business context.
-This helps Codex Security rank issues for your team.
 
-If you want scan results to change, you can edit the threat model with your
-  updated scope, priorities, and assumptions.
+## Choose how to scan a repository
 
-After initial findings appear, revisit the model so scan guidance stays aligned with current priorities.
-Keeping it current helps Codex Security produce better suggestions.
+From **New scan**, choose **Cloud**, select the repository, and check the
+[cloud environment](https://learn.chatgpt.com/docs/environments/cloud-environment) that Daybreak will use.
 
-For a deeper explanation of threat models and how they affect criticality and triage, see [Improving the threat model](https://learn.chatgpt.com/docs/security/threat-model).
+| Scan method               | When to use it                                                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Repository scan**       | Check the current code once. Use this to look for existing issues, including bugs that span several commits.     |
+| **Continuous monitoring** | Check new commits on the default branch. Choose how far back to start if you also want to review recent history. |
+| **Scheduled scan**        | Repeat a repository scan on a schedule. Use this for a regular review of the default branch.                     |
 
-## 5. Review findings and patch
 
-After the initial backfill completes, review findings from the **Findings** view.
 
-<CtaPillLink
-  href="https://chatgpt.com/codex/security/findings"
-  label="Open findings"
-  icon="external"
-  class="my-8"
-/>
+> Illustration: New scan panel with the Cloud option selected, the three scan methods, and the choice of a full repository or specific paths.
 
-You can use two views:
 
-- **Recommended Findings**: an evolving top 10 list of the most critical issues in the repo
-- **All Findings**: a sortable, filterable table of findings across the repository
 
-![Recommended findings view](https://learn.chatgpt.com/docs/security/images/aardvark_recommended_findings.png)
+To change or pause monitoring, open **Repositories**, select the repository, and open
+**Continuous scanning settings**. The owner, people with edit access, and Daybreak Defense Factory
+administrators can change these settings for the whole team. You can also
+[edit the repository’s threat model](https://learn.chatgpt.com/docs/security/threat-model) to update the context for future scans.
 
-Click a finding to open its detail page, which includes:
+You can [enable pull request reviews](https://learn.chatgpt.com/docs/security/security-review) to check
+changes before they merge. [Workspace notifications](https://learn.chatgpt.com/docs/security/notifications)
+let you send scan events to a service you control.
 
-- a concise description of the issue
-- key metadata such as commit details and file paths
-- contextual reasoning about impact
-- relevant code excerpts
-- call-path or data-flow context when available
-- validation steps and validation output
+## Scan your local checkout
 
-You can review each finding and create a PR directly from the finding detail page.
+In the desktop app, select **New scan**, then **Local**. Choose **Codebase** to
+scan the checkout or **Changes** to review uncommitted work. For a codebase
+scan, you can limit the scope to one folder. Turn on **Deep scan** if you want
+multiple passes and can spend more time and tokens.
 
-<CtaPillLink
-  href="https://chatgpt.com/codex/security/findings"
-  label="Review findings and create a PR"
-  icon="external"
-  class="my-8"
-/>
-
-## Related docs
-
-- [Codex Security](https://learn.chatgpt.com/docs/security) gives the product overview.
-- [Codex Security cloud FAQ](https://learn.chatgpt.com/docs/security/faq) covers common cloud questions.
-- [Improving the threat model](https://learn.chatgpt.com/docs/security/threat-model) explains how to improve scan context and finding prioritization.
+Local findings appear in **Overview** on this device. A local scan can send
+relevant code and prompts to the configured model provider. Local scans with
+Daybreak Blue require trusted access. If you see **Apply for Daybreak**, use it
+to request access.

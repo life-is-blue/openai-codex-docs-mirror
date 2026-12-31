@@ -2,8 +2,8 @@
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-Hooks are an extensibility framework for Codex. They allow
-you to inject your own scripts into the agentic loop, enabling features such as:
+Hooks are an extensibility framework for Codex. They let you run scripts or MCP
+tools during the agentic loop, enabling features such as:
 
 - Send the chat to a custom logging/analytics engine
 - Scan your team's prompts to block accidentally pasting API keys
@@ -11,59 +11,65 @@ you to inject your own scripts into the agentic loop, enabling features such as:
 - Run a custom validation check when a chat turn stops, enforcing standards
 - Customize prompting when in a certain directory
 
-Runtime behavior to keep in mind:
+How hooks run:
 
 - Matching hooks from multiple files all run.
 - Multiple matching command hooks for the same event are launched concurrently,
   so one hook can't prevent another matching hook from starting.
-- Non-managed command hooks must be reviewed and trusted before they run.
+- Non-managed hooks must be reviewed and trusted before they run.
 
 Hooks run at different points in a conversation:
 
 | When                              | Hooks                                                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | During a turn                     | `PreToolUse`, `PermissionRequest`, `PostToolUse`, `PreCompact`, `PostCompact`, `UserPromptSubmit`, `SubagentStop`, `Stop` |
+| For each model request attempt    | `PreModelRequest`, `PostModelRequest`                                                                                     |
+| When you interrupt an active turn | `Interrupt` (doesn't run for subagents)                                                                                   |
 | When a session or subagent starts | `SessionStart`, `SubagentStart`                                                                                           |
 | When the main thread ends         | `SessionEnd` (doesn't run for subagents)                                                                                  |
 
 ## Where Codex looks for hooks
 
-Codex discovers hooks next to active config layers in either of these forms:
+Local Codex looks for `hooks.json` in the locations below. In each directory,
+you can also declare hooks inline under `[hooks]` in `config.toml`.
 
-- `hooks.json`
-- inline `[hooks]` tables inside `config.toml`
+| Scope                    | `hooks.json` location                   |
+| ------------------------ | --------------------------------------- |
+| System (macOS and Linux) | `/etc/codex/hooks.json`                 |
+| System (Windows)         | `%ProgramData%\OpenAI\Codex\hooks.json` |
+| User                     | `$CODEX_HOME/hooks.json`                |
+| Trusted project          | `.codex/hooks.json`                     |
 
-Installed plugins can also bundle lifecycle config through their plugin
-manifest or a default `hooks/hooks.json` file. See [Build
+If `CODEX_HOME` is unset, the user file is `~/.codex/hooks.json` on macOS and
+Linux and `%USERPROFILE%\.codex\hooks.json` on Windows.
+
+Codex discovers a standalone `hooks.json` without a sibling `config.toml` or a
+reference in `requirements.toml`. If you move or remove the system file, Codex
+skips that source the next time it loads hooks. Use file and directory
+permissions to control who can edit or move it. Administrators can also declare
+hooks directly in [`requirements.toml`](#managed-hooks-in-local-codex).
+
+Codex checks `.codex` directories from the project root to the working directory
+and loads hooks only from trusted project layers. In a linked Git worktree, a
+project layer can read hooks from the corresponding directory in the main
+checkout. User and system hooks can still load in untrusted projects.
+
+Enabled plugins can also supply [bundled hooks](#plugin-bundled-hooks) through
+their manifest or, by default, `hooks/hooks.json` in the plugin root. See [Build
 plugins](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks) for the
 plugin packaging rules.
 
-In practice, the four most useful locations are:
-
-- `~/.codex/hooks.json`
-- `~/.codex/config.toml`
-- `<repo>/.codex/hooks.json`
-- `<repo>/.codex/config.toml`
-
-If more than one hook source exists, Codex loads all matching hooks.
-Higher-precedence config layers don't replace lower-precedence hooks.
-If a single layer contains both `hooks.json` and inline `[hooks]`, Codex
-merges them and warns at startup. Prefer one representation per layer.
-
-Codex can also discover hooks bundled with enabled plugins. Plugin-bundled
-hooks load alongside other hook sources and use the same trust-review flow as
-other non-managed hooks.
-
-Project-local hooks load only when the project `.codex/` layer is trusted. In
-untrusted projects, Codex still loads user and system hooks from their own
-active config layers.
+Codex combines matching hooks across sources. If two files register the same
+command for an event, Codex can run it twice when that event occurs. When a
+layer declares hooks in both `hooks.json` and `config.toml`, Codex loads both
+and warns at startup. Prefer one format per layer.
 
 ## Review and trust hooks
 
 Codex lists configured hooks before deciding which ones can run. Before a
-non-managed command hook can run, Codex requires you to review and trust the
-exact hook definition. Codex records trust against the hook's current hash, so
-new or changed hooks are marked for review and skipped until trusted.
+non-managed hook can run, Codex requires you to review and trust the exact hook
+definition. Codex records trust against the hook's current hash, so new or
+changed hooks are marked for review and skipped until trusted.
 
 Use `/hooks` in the CLI to inspect hook sources, review new or changed hooks,
 trust hooks, or disable individual non-managed hooks. If hooks need review at
@@ -180,17 +186,17 @@ Notes:
   doesn't change which hooks run.
 - `timeout` is in seconds.
 - If `timeout` is omitted, Codex uses `600` seconds for most hooks.
-  - `SessionEnd` uses `1` second by default and supports up to `3` seconds.
+  - `SessionEnd` and `Interrupt` use `1` second by default and support up to `3` seconds.
 - `statusMessage` is optional.
 - `additionalContextLimit` sets how much `additionalContext` a command hook can
   send to the model before Codex saves the full text to disk and sends a shorter
   preview instead. See [Large hook output](#large-hook-output).
 - `commandWindows` is an optional Windows-only command override. In TOML, use
   `command_windows` or `commandWindows`.
-- The `async` option is parsed, but asynchronous command hooks aren't supported
-  yet.
-- Only `type: "command"` handlers run today. `prompt` and `agent` handlers are
-  parsed but skipped.
+- Set `async` to `true` to [run a command hook in the
+  background](#run-hooks-in-the-background).
+- `command` and `mcp_tool` handlers are supported. `prompt` and `agent`
+  handlers are parsed but skipped.
 - Commands run with the session `cwd` as their working directory.
 - For repo-local hooks, prefer resolving from the git root instead of using a
   relative path such as `.codex/hooks/...`. Codex may be started from a
@@ -226,6 +232,88 @@ timeout = 30
 statusMessage = "Reviewing Bash output"
 ```
 
+## MCP tool hooks
+
+An MCP tool hook lets a lifecycle event call a tool on an already-connected MCP
+server. It sends structured arguments directly to the tool and uses the same
+trust review and output contract as a command hook.
+
+### Configure an MCP tool hook
+
+This hook asks the `scanner` MCP server to scan each patch after Codex writes or
+edits files:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "scanner",
+            "tool": "scan_patch",
+            "input": { "patch": "${tool_input.command}" },
+            "timeout": 30,
+            "statusMessage": "Scanning edited files"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+| Field           | Meaning                                                          |
+| --------------- | ---------------------------------------------------------------- |
+| `type`          | Must be `mcp_tool`.                                              |
+| `server`        | Required name of an already-connected MCP server.                |
+| `tool`          | Required name of a tool exposed by that server.                  |
+| `input`         | Optional JSON object of argument templates. Defaults to `{}`.    |
+| `timeout`       | Optional active execution timeout in seconds. Defaults to `600`. |
+| `statusMessage` | Optional message shown while the hook runs.                      |
+
+### Expand arguments from the hook event
+
+Use `${field.nested}` to read a dotted field from the hook event. A placeholder
+that fills an entire value keeps its JSON type. A placeholder inside a larger
+string is rendered as text. Codex expands objects and arrays recursively.
+
+For an event containing `{"tool_input":{"file_path":"src/main.rs","count":3}}`,
+this argument template:
+
+```json
+{
+  "path": "${tool_input.file_path}",
+  "count": "${tool_input.count}",
+  "message": "Scanning ${tool_input.file_path}"
+}
+```
+
+becomes:
+
+```json
+{
+  "path": "src/main.rs",
+  "count": 3,
+  "message": "Scanning src/main.rs"
+}
+```
+
+### Execution and lifecycle
+
+- Hooks use an existing MCP connection. They don't start or reconnect servers.
+- A hook can block an operation when the tool returns a blocking decision.
+  Errors, missing servers, and unavailable tools don't block the operation.
+- MCP tool hooks run synchronously. They don't request tool approval or trigger
+  other hooks.
+- The shorter hook or server timeout applies. Time spent waiting for an MCP
+  elicitation response doesn't count against the timeout.
+- `SessionStart` hooks can run before an MCP server is ready. If that happens,
+  they don't block the session.
+- `SessionEnd` doesn't support MCP tool hooks.
+
 ## Turn hooks off
 
 Hooks are enabled by default. To turn them off in `config.toml`, set:
@@ -235,15 +323,25 @@ Hooks are enabled by default. To turn them off in `config.toml`, set:
 hooks = false
 ```
 
-Use `hooks` as the canonical feature key. `codex_hooks` still works as a
+Use `hooks` as the feature key. `codex_hooks` still works as a
 deprecated alias. Admins can force hooks off the same way in
 `requirements.toml` with `[features].hooks = false`.
 
 ## Managed hooks from `requirements.toml`
 
-Enterprise-managed requirements can also define hooks inline under `[hooks]`.
-This is useful when admins want to enforce the hook configuration while
-delivering the actual scripts through MDM or another device-management system.
+Choose hooks for the environment that coordinates the task.
+
+### Hooks with cloud orchestration
+
+In workspaces with managed policy and remote hooks enabled, Work Cloud with local computer access and dots can call an MCP service at supported task and tool events. These calls use the `mcp_tool` handlers your workspace admin configures in [Agent Security](https://learn.chatgpt.com/docs/enterprise/agent-security#hooks-in-local-computer-access-with-work-cloud). Work Cloud without local computer access and personal accounts do not use these enterprise hooks.
+
+Cloud orchestration supports only Global MCP hooks, even when a tool runs on a connected computer. It does not support command, prompt, or agent handlers, hooks from local configuration, plugins, or local directories, environment-scoped hooks, or `SessionEnd` MCP hooks. Local-only Work and Codex threads continue to support their existing hooks when both orchestration and execution are local.
+
+A supported hook can block an action by returning an explicit denial. A `PreToolUse` error, timeout, or malformed response can let the tool run. MCP hooks provide only part of the audit trail. For rollout checks and audit coverage, see [Check hooks and network compatibility](https://learn.chatgpt.com/docs/enterprise/cloud-local-access#check-hooks-and-network-compatibility).
+
+### Managed hooks in local Codex
+
+Define local Codex hooks under `[hooks]` in `requirements.toml`.
 To enforce managed hooks even for users who disabled hooks locally, pin
 `[features].hooks = true` in `requirements.toml` alongside `[hooks]`. To ignore
 user, project, session, and plugin hooks while still allowing administrator
@@ -272,8 +370,9 @@ statusMessage = "Checking managed Bash command"
 
 Notes for managed hooks:
 
-- `managed_dir` is used on macOS and Linux.
-- `windows_managed_dir` is used on Windows.
+- `managed_dir` (macOS and Linux) and `windows_managed_dir` (Windows) describe
+  where you install scripts for the hooks declared in `requirements.toml`.
+  Setting either directory doesn't add a `hooks.json` search location.
 - Codex doesn't distribute the scripts in `managed_dir`; your enterprise
   tooling must install and update them separately.
 - Managed hook commands should use absolute script paths under the configured
@@ -313,9 +412,11 @@ Plugin hook commands receive these environment variables:
 - Codex also sets `CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA` for
   compatibility with existing plugin hooks.
 
-Plugin hooks use the same event schema as other hooks. Installing or enabling a
-plugin doesn't automatically trust its hooks; Codex skips plugin-bundled hooks
-until you review and trust the current hook definition.
+Plugin hooks use the same event schema as other hooks. Review and trust them
+before they run. In the CLI, open `/hooks`. In the desktop app, select
+**Review hooks** in the composer or open **Settings > Hooks**.
+If a plugin update changes a bundled script,
+Codex requires a new review even if the hook definition stays the same.
 
 ## Matcher patterns
 
@@ -325,19 +426,21 @@ event.
 
 Only some current Codex events honor `matcher`:
 
-| Event               | What `matcher` filters | Notes                                                        |
-| ------------------- | ---------------------- | ------------------------------------------------------------ |
-| `PermissionRequest` | tool name              | Support includes `Bash`, `apply_patch`\*, and MCP tool names |
-| `PostToolUse`       | tool name              | See [Tool coverage](#tool-coverage)                          |
-| `PostCompact`       | compaction trigger     | Values are `manual` or `auto`                                |
-| `PreCompact`        | compaction trigger     | Values are `manual` or `auto`                                |
-| `PreToolUse`        | tool name              | See [Tool coverage](#tool-coverage)                          |
-| `SessionEnd`        | end reason             | Currently only `other`                                       |
-| `SessionStart`      | start source           | Values are `startup`, `resume`, `clear`, and `compact`       |
-| `SubagentStart`     | subagent type          | Values depend on the subagent that starts                    |
-| `SubagentStop`      | subagent type          | Values depend on the subagent that stops                     |
-| `UserPromptSubmit`  | not supported          | Any configured `matcher` is ignored for this event           |
-| `Stop`              | not supported          | Any configured `matcher` is ignored for this event           |
+| Event                                 | What `matcher` filters | Notes                                                          |
+| ------------------------------------- | ---------------------- | -------------------------------------------------------------- |
+| `PermissionRequest`                   | tool name              | Support includes `Bash`, `apply_patch`\*, and MCP tool names   |
+| `PostToolUse`                         | tool name              | See [Tool coverage](#tool-coverage)                            |
+| `PostCompact`                         | compaction trigger     | Values are `manual` or `auto`                                  |
+| `PreModelRequest`, `PostModelRequest` | not supported          | Both events run for each model request attempt                 |
+| `PreCompact`                          | compaction trigger     | Values are `manual` or `auto`                                  |
+| `PreToolUse`                          | tool name              | See [Tool coverage](#tool-coverage)                            |
+| `SessionEnd`                          | end reason             | Currently only `other`                                         |
+| `SessionStart`                        | start source           | Values are `startup`, `resume`, `clear`, `compact`, and `fork` |
+| `SubagentStart`                       | subagent type          | Values depend on the subagent that starts                      |
+| `SubagentStop`                        | subagent type          | Values depend on the subagent that stops                       |
+| `UserPromptSubmit`                    | not supported          | Any configured `matcher` is ignored for this event             |
+| `Stop`                                | not supported          | Any configured `matcher` is ignored for this event             |
+| `Interrupt`                           | not supported          | Any configured `matcher` is ignored for this event             |
 
 \*For `apply_patch`, `matcher` values can also use `Edit` or `Write`.
 
@@ -348,7 +451,7 @@ Examples:
 - `Edit|Write`
 - `mcp__filesystem__read_file`
 - `mcp__filesystem__.*`
-- `startup|resume|clear|compact`
+- `startup|resume|clear|compact|fork`
 - `manual|auto`
 
 ### Tool coverage
@@ -362,7 +465,8 @@ inspect their JSON arguments, and, for `PreToolUse`, block or rewrite the call.
 | Shell commands                    | Yes          | Yes           | Match as `Bash`.                                                                                                         |
 | Unified exec (`exec_command`)     | Yes          | Yes           | Match as `Bash`. A later `write_stdin` poll can deliver the original command's `PostToolUse` when that command finishes. |
 | `apply_patch`                     | Yes          | Yes           | Match as `apply_patch`, `Edit`, or `Write`.                                                                              |
-| MCP tools                         | Yes          | Yes           | Match the MCP tool name, such as `mcp__filesystem__read_file`.                                                           |
+| MCP tools called by the model     | Yes          | Yes           | Includes [calls from code mode](#tool-calls-from-code-mode). Match names such as `mcp__filesystem__read_file`.           |
+| Direct calls from MCP Apps        | No           | No            | For example, a widget sends `tools/call` when you click a button.                                                        |
 | Other local function tools        | Yes          | Yes           | Match the function tool name, such as `update_plan`. `spawn_agent` also matches `Agent`.                                 |
 | Hosted tools, such as `WebSearch` | No           | No            | These don't use the local function-tool hook path.                                                                       |
 
@@ -391,7 +495,7 @@ Turn-scoped hooks list `turn_id` as a Codex-specific extension in their
 event-specific tables.
 
 `SessionStart`, `PreToolUse`, `PermissionRequest`, `PostToolUse`,
-`UserPromptSubmit`, `SubagentStart`, `SubagentStop`, and `Stop` also include
+`UserPromptSubmit`, `SubagentStart`, `SubagentStop`, `Stop`, and `Interrupt` also include
 `permission_mode`, which describes the current permission mode as `default`,
 `acceptEdits`, `plan`, `dontAsk`, or `bypassPermissions`.
 
@@ -474,6 +578,84 @@ prompts keep the default limit.
 Because oversized output can be written to disk, avoid returning secrets or
 other sensitive data in hook output.
 
+## Run hooks in the background
+
+By default, Codex waits for a command hook to finish before continuing the
+operation that triggered it. Set `async` to `true` to run a command hook in the
+background while Codex continues.
+
+### Configure a background hook
+
+Add `"async": true` to a command handler in `hooks.json`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.codex/hooks/post_tool_use.py",
+            "async": true,
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+For an inline hook in `config.toml`, set `async = true`:
+
+```toml
+[[hooks.PostToolUse]]
+matcher = "Bash"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "python3 ~/.codex/hooks/post_tool_use.py"
+async = true
+timeout = 120
+```
+
+Background hooks use the same input, matcher, trust review, timeout, and
+[large-output handling](#large-hook-output) as synchronous command hooks. As
+with other command hooks, `timeout` is measured in seconds and defaults to
+`600`. `Interrupt` hooks use a one-second default and a three-second maximum,
+including when they run in the background.
+
+### How background hooks run
+
+When a background hook finishes, Codex delivers supported informational output
+at the next safe point in the conversation:
+
+- If a turn is active, Codex waits for the current model request and tool calls
+  to finish, then makes the output available to the next model request in that
+  turn.
+- If no turn is active, Codex waits until the next user turn. Finishing a
+  background hook doesn't start a new turn.
+
+Use the same event-specific JSON output as a synchronous hook. Codex adds
+`additionalContext` to the model's context and surfaces `systemMessage` as a
+warning.
+
+Background hooks can't block, approve, rewrite, or otherwise control the
+  operation that triggered them. Use synchronous hooks for tool policies,
+  permission decisions, prompt rejection, or turn continuation.
+
+### Limitations
+
+- Codex runs up to eight background hooks concurrently per session. Additional
+  hooks wait until a running hook finishes.
+- Each matching invocation runs independently, and background hooks can finish
+  in a different order than they started.
+- When the session ends, Codex cancels unfinished background hooks and discards
+  output that hasn't been delivered.
+- `SessionEnd` hooks always run synchronously.
+
 ## Hooks
 
 ### SessionStart
@@ -482,14 +664,17 @@ other sensitive data in hook output.
 
 Fields in addition to [Common input fields](#common-input-fields):
 
-| Field    | Type     | Meaning                                                             |
-| -------- | -------- | ------------------------------------------------------------------- |
-| `source` | `string` | How the session started: `startup`, `resume`, `clear`, or `compact` |
+| Field    | Type     | Meaning                                                                     |
+| -------- | -------- | --------------------------------------------------------------------------- |
+| `source` | `string` | How the session started: `startup`, `resume`, `clear`, `compact`, or `fork` |
+
+A forked thread uses `source: "fork"`. Resuming a thread with supplied history
+still uses `source: "resume"`.
 
 Plain text on `stdout` is added as extra developer context.
 
-JSON on `stdout` supports [Common output fields](#common-output-fields) and this
-hook-specific shape:
+JSON on `stdout` supports [Common output fields](#common-output-fields) and
+this hook-specific shape:
 
 ```json
 {
@@ -542,9 +727,9 @@ For example, a `SessionEnd` command receives:
 }
 ```
 
-`SessionEnd` hooks are advisory. Their output won't steer Codex or keep the
-thread open. If a command times out or exits with an error, Codex reports it as
-a hook failure.
+`SessionEnd` hooks always run synchronously, even when `async` is `true`. They
+are advisory, so their output won't steer Codex or keep the thread open. If a
+command times out or exits with an error, Codex reports it as a hook failure.
 
 ### SubagentStart
 
@@ -785,6 +970,22 @@ can keep the original result from reaching the running script.
 | `PostToolUse` returns `decision: "block"` or exits with code `2` | The tool runs, then the promise rejects with the hook reason.                                          |
 | `PostToolUse` returns `continue: false`                          | Codex uses the hook feedback for the model-visible result, but doesn't reject the nested tool promise. |
 
+### PreModelRequest and PostModelRequest
+
+Use these hooks to log model requests, including retries within the same turn.
+`PreModelRequest` runs before each attempt. `PostModelRequest` reports the
+outcome. Both receive the model and `turn_id`, plus `agent_id` and `agent_type`
+when available. Hook output is diagnostic only. It can't change the model's
+context or block a request.
+
+`PostModelRequest` includes three additional fields:
+
+| Field         | Meaning                                                        |
+| ------------- | -------------------------------------------------------------- |
+| `status`      | `completed`, `failed`, or `cancelled`.                         |
+| `error`       | Error message when available, otherwise `null`.                |
+| `token_usage` | Token counts for the attempt when available, otherwise `null`. |
+
 ### PreCompact
 
 `PreCompact` runs before Codex compacts the chat. `matcher` is applied
@@ -926,6 +1127,25 @@ as a new user prompt, using your `reason` as that prompt text.
 
 If any matching `Stop` hook returns `continue: false`, that takes precedence
 over continuation decisions from other matching `Stop` hooks.
+
+### Interrupt
+
+`Interrupt` runs when you interrupt an active turn on the main thread. Use it
+to record the interruption or clean up work started by a hook. It doesn't run
+for idle threads or subagents, and any configured `matcher` is ignored.
+
+In addition to [Common input fields](#common-input-fields), the event includes
+`turn_id`, the interrupted turn's id, and `permission_mode`.
+
+Command hooks default to a one-second timeout. Configured timeouts are
+limited to one through three seconds. Hook output can't prevent the
+interruption or restart the turn. Exit `0` with no output, or return JSON with
+an optional `systemMessage` to surface a warning. Plain text output is invalid
+for this event.
+
+```json
+{ "systemMessage": "Saved the interrupted turn to the local audit log." }
+```
 
 ## Schemas
 

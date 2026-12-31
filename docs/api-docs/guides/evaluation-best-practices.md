@@ -4,25 +4,18 @@
 
 Generative AI is variable. Models sometimes produce different output from the same input, which makes traditional software testing methods insufficient for AI architectures. Evaluations (**evals**) are a way to test your AI system despite this variability.
 
-This guide provides high-level guidance on designing evals. To get started with the [Evals API](https://developers.openai.com/api/reference/resources/evals), see [evaluating model performance](https://developers.openai.com/api/docs/guides/evals).
-
-OpenAI is deprecating the Evals platform. Existing evals content remains
-  available during the transition window. Evals will become read-only for
-  existing users on October 31, 2026, and the platform is scheduled to shut down
-  on November 30, 2026. See the [deprecations
-  page](https://developers.openai.com/api/docs/deprecations#2026-06-03-evals-platform) for the current
-  timeline.
+This guide explains how to design evaluations for AI applications. To run your first evaluation, [get started with Promptfoo](https://developers.openai.com/api/docs/guides/promptfoo-codex.md).
 
 ## What are evals?
 
-Evals are structured tests for measuring a model's performance. They help ensure accuracy, performance, and reliability, despite the nondeterministic nature of AI systems. They're also one of the only ways to _improve_ performance of an LLM-based application (through [fine-tuning](https://developers.openai.com/api/docs/guides/model-optimization)).
+Evals are structured tests for measuring a model's performance. They help ensure accuracy, performance, and reliability, despite the nondeterministic nature of AI systems. Run the same evals before and after you [change a prompt](https://developers.openai.com/api/docs/guides/model-optimization.md#model-optimization-workflow) to see whether the change improves your application's performance.
 
 ### Types of evals
 
 When you see the word "evals," it could refer to a few things:
 
 - Industry benchmarks for comparing models in isolation, like [MMLU](https://github.com/openai/evals/blob/main/examples/mmlu.ipynb) and those listed on [HuggingFace's leaderboard](https://huggingface.co/collections/open-llm-leaderboard/the-big-benchmarks-collection-64faca6335a7fc7d4ffe974a)
-- Standard numerical scores—like [ROUGE](https://aclanthology.org/W04-1013/), [BERTScore](https://arxiv.org/abs/1904.09675)—that you can use as you design evals for your use case
+- Standard metrics you can use in your evals, such as [ROUGE](https://aclanthology.org/W04-1013/) and [semantic similarity scores](https://arxiv.org/abs/1904.09675)
 - Specific tests you implement to measure your LLM application's performance
 
 This guide is about the third type: designing your own evals.
@@ -36,7 +29,7 @@ You'll often see numerical eval scores between 0 and 1. There's more to evals th
 
 - Adopt eval-driven development: Evaluate early and often. Write scoped tests at every stage.
 - Design task-specific evals: Make tests reflect model capability in real-world distributions.
-- Log everything: Log as you develop so you can mine your logs for good eval cases.
+- Save examples for evals as you develop. Before logging an example, [remove unnecessary personal data](https://developers.openai.com/api/docs/guides/production-best-practices.md#security-and-compliance). Keep a typo that changed the answer and replace an unrelated email address with a placeholder.
 - Automate when possible: Structure evaluations to allow for automated scoring.
 - It's a journey, not a destination: Evaluation is a continuous process.
 - Maintain agreement: Use human feedback to calibrate automated scoring.
@@ -52,7 +45,7 @@ You'll often see numerical eval scores between 0 and 1. There's more to evals th
 
 ## Design your eval process
 
-There are a few important components of an eval workflow:
+An eval workflow has a few important components:
 
 1. **Define eval objective**. What's the success criteria for the eval?
 1. **Collect dataset**. Which data will help you evaluate against your objective? Consider synthetic eval data, domain-specific eval data, purchased eval data, human-curated eval data, production data, and historical data.
@@ -77,7 +70,7 @@ To test your LLM-based application's ability to summarize transcripts, your eval
    On a held-out set of 1000 reference transcripts → summaries, the implementation should achieve a ROUGE-L score of at least 0.40 and coherence score of at least 80% using G-Eval.
 1. **Run and compare evals**
 
-   Use the [Evals API](https://developers.openai.com/api/docs/guides/evals) to create and run evals in the OpenAI dashboard.
+   Run your test cases and compare the results against your target metrics.
 1. **Continuously evaluate**
 
    Set up continuous evaluation (CE) to run evals on every change, monitor your app to identify new cases of nondeterminism, and grow the eval set over time.
@@ -103,21 +96,21 @@ To test your LLM-based application's ability to do Q&A over docs, your eval desi
    Context recall of at least 0.85, context precision of over 0.7, and 70+% positively rated answers.
 1. **Run and compare evals**
 
-   Use the [Evals API](https://developers.openai.com/api/docs/guides/evals) to create and run evals in the OpenAI dashboard.
+   Run your test cases and compare the results against your target metrics.
 1. **Continuously evaluate**
 
    Set up continuous evaluation (CE) to run evals on every change, monitor your app to identify new cases of nondeterminism, and grow the eval set over time.
 
 When creating an eval dataset, 
-  [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol) 
+  [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra) 
   is useful for collecting eval examples and edge cases. Consider using it to
   help you generate a diverse set of test data across various scenarios. Ensure
-  your test data includes typical cases, edge cases, and adversarial cases. Use
-  human expert labellers.
+  your test data includes typical cases, edge cases, and adversarial cases. Ask
+  domain experts to label the examples.
 
 ## Identify where you need evals
 
-Complexity increases as you move from simple to more complex architectures. Here are four common architecture patterns:
+Complexity increases as you move from basic to more complex architectures. Here are four common architecture patterns:
 
 - [Single-turn model interactions](#single-turn-model-interactions)
 - [Workflows](#workflow-architectures)
@@ -404,24 +397,24 @@ As you design your own evals, there are several specific evaluator types to choo
 
 Quantitative evals provide a numerical score you can use to filter and rank results. They provide useful benchmarks for automated regression testing.
 
-- **Examples**: Exact match, string match, ROUGE/BLEU scoring, function call accuracy, executable evals (executed to assess functionality or behavior—e.g., text2sql)
+- **Examples**: Exact match, string match, ROUGE/BLEU scoring, function call accuracy, executable evals (executed to assess functionality or behavior—for example, text2sql)
 - **Challenges**: May not be tailored to specific use cases, may miss nuance
 
 ### Human evals
 
 Human judgment evals provide the highest quality but are slow and expensive.
 
-- **Examples**: Skim over system outputs to get a sense of whether they look better or worse; create a randomized, blinded test in which employees, contractors, or outsourced labeling agencies judge the quality of system outputs (e.g., ranking a small set of possible outputs, or giving each a grade of 1-5)
+- **Examples**: Skim over system outputs to get a sense of whether they look better or worse; create a randomized, blinded test in which employees, contractors, or outsourced labeling agencies judge the quality of system outputs (for example, ranking a small set of possible outputs, or giving each a grade of 1-5)
 - **Challenges**: Disagreement among human experts, expensive, slow
 - **Recommendations**:
   - Conduct multiple rounds of detailed human review to refine the scorecard
-  - Implement a "show rather than tell" policy by providing examples of different score levels (e.g., 1, 3, and 8 out of 10)
+  - Implement a "show rather than tell" policy by providing examples of different score levels (for example, 1, 3, and 8 out of 10)
   - Include a pass/fail threshold in addition to the numerical score
-  - A simple way to aggregate multiple reviewers is to take consensus votes
+  - One way to aggregate multiple reviewers is to take consensus votes
 
 ### LLM-as-a-judge and model graders
 
-Using models to judge output is cheaper to run and more scalable than human evaluation. Start with [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol) when you need a strong LLM judge, then validate agreement against your human labels before optimizing for cost or latency.
+Using models to judge output is cheaper to run and more scalable than human evaluation. Start with [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra) when you need a strong LLM judge, then validate agreement against your human labels before optimizing for cost or latency.
 
 - **Examples**:
   - Pairwise comparison: Present the judge model with two responses and ask it to determine which one is better based on specific criteria
@@ -430,7 +423,7 @@ Using models to judge output is cheaper to run and more scalable than human eval
 - **Challenges**: Position bias (response order), verbosity bias (preferring longer responses)
 - **Recommendations**:
   - Use pairwise comparison or pass/fail for more reliability
-  - Use the most capable model to grade if you can. Start with [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol), then validate whether a specialized reasoning model performs better for your rubric or reference-answer set
+  - Use the most capable model to grade if you can. Start with [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra), then validate whether a specialized reasoning model performs better for your rubric or reference-answer set
   - Control for response lengths as LLMs bias towards longer responses in general
   - Add reasoning and chain-of-thought as reasoning before scoring improves eval performance
   - Once the LLM judge reaches a point where it's faster, cheaper, and consistently agrees with human annotations, scale up
@@ -450,8 +443,8 @@ We see these edge cases fall into a few buckets:
 Because users provide input to the model, our system must be flexible to handle the different ways our users may interact, like:
 
 - Non-English or multilingual inputs
-- Formats other than input text (e.g., XML, JSON, Markdown, CSV)
-- Input modalities (e.g., images)
+- Formats other than input text (for example, XML, JSON, Markdown, CSV)
+- Input modalities (for example, images)
 
 Your evals for instruction following and functional correctness need to accommodate inputs that users might try.
 
@@ -463,32 +456,28 @@ Examples include:
 
 - Multiple questions or intents in a single request
 - Typos and misspellings
-- Short requests with minimal context (e.g., if a user just says: "returns")
+- Short requests with minimal context (for example, if a user just says: "returns")
 - Long context or long-running conversations
-- Tool calls that return data with ambiguous property names (e.g., `"on: 123"`, where "on" is the order number)
+- Tool calls that return data with ambiguous property names (for example, `"on: 123"`, where "on" is the order number)
 - Multiple tool calls, sometimes leading to incorrect arguments
 - Multiple agent handoffs, sometimes leading to circular handoffs
 
 ### Personalization and customization
 
-While AI improves UX by adapting to user-specific requests, this flexibility introduces many edge cases. Clearly define evals for use cases you want to specifically support and block:
+While AI improves UX by adapting to user-specific requests, this flexibility introduces many edge cases. Define evals in clear terms for use cases you want to specifically support and block:
 
 - Jailbreak attempts to get the model to do something different
-- Formatting requests (e.g., format as JSON, or use bullet points)
+- Formatting requests (for example, format as JSON, or use bullet points)
 - Cases where user prompts conflict with your system prompts
 
 ## Use evals to improve performance
 
 When your evals reach a level of maturity that consistently measures performance, shift to using your evals data to improve your application's performance.
 
-Learn more about [reinforcement fine-tuning](https://developers.openai.com/api/docs/guides/reinforcement-fine-tuning) to create a data flywheel.
-
 ## Other resources
 
-For more inspiration, visit the [OpenAI Cookbook](https://developers.openai.com/cookbook), which contains example code and links to third-party resources, or learn more about our tools for evals:
+Visit the [OpenAI Cookbook](https://developers.openai.com/cookbook) for current examples.
 
-- [Evaluating model performance](https://developers.openai.com/api/docs/guides/evals)
-- [How to evaluate a summarization task](https://developers.openai.com/cookbook/examples/evaluation/how_to_eval_abstractive_summarization)
-- [Fine-tuning](https://developers.openai.com/api/docs/guides/model-optimization)
-- [Graders](https://developers.openai.com/api/docs/guides/graders)
-- [Evals API reference](https://developers.openai.com/api/reference/resources/evals)
+- [Get started with Promptfoo](https://developers.openai.com/api/docs/guides/promptfoo-codex.md)
+- [Alternatives to fine-tuning](https://developers.openai.com/api/docs/guides/model-optimization.md#alternatives-to-fine-tuning)
+- [Evaluate a summarization task (archived notebook)](https://developers.openai.com/cookbook/examples/evaluation/how_to_eval_abstractive_summarization)

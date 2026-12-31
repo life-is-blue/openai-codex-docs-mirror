@@ -48,14 +48,298 @@ The metadata server returns a Google-signed JWT. For more information about the 
 
 Before configuring workload identity federation, export the Google identity token as `TOKEN`, then run this script locally to inspect its claims:
 
+```typescript
+const parts = process.env.TOKEN?.split(".") ?? [];
+if (parts.length !== 3) {
+  throw new Error("Expected a compact JWT with three segments");
+}
+if (!/^[A-Za-z0-9_-]+$/.test(parts[1]) || parts[1].length % 4 === 1) {
+  throw new Error("JWT payload is not valid Base64URL");
+}
+
+const bytes = Buffer.from(parts[1], "base64url");
+if (bytes.toString("base64url") !== parts[1]) {
+  throw new Error("JWT payload is not valid Base64URL");
+}
+const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+const claims = JSON.parse(decoded);
+if (claims === null || Array.isArray(claims) || typeof claims !== "object") {
+  throw new Error("JWT payload is not a JSON object");
+}
+console.log(decoded);
+```
+
 ```python
 import base64
 import json
 import os
+import re
 
-payload = os.environ["TOKEN"].split(".")[1]
-payload += "=" * (-len(payload) % 4)
-print(json.dumps(json.loads(base64.urlsafe_b64decode(payload)), indent=2))
+
+def reject_non_json_constant(value):
+    raise ValueError(f"JWT payload contains non-JSON constant: {value}")
+
+
+parts = os.environ.get("TOKEN", "").split(".")
+if len(parts) != 3:
+    raise ValueError("Expected a compact JWT with three segments")
+
+payload = parts[1]
+if re.fullmatch(r"[A-Za-z0-9_-]+", payload) is None or len(payload) % 4 == 1:
+    raise ValueError("JWT payload is not valid Base64URL")
+padded_payload = payload + "=" * (-len(payload) % 4)
+decoded = base64.b64decode(padded_payload, altchars=b"-_", validate=True)
+if base64.urlsafe_b64encode(decoded).rstrip(b"=").decode("ascii") != payload:
+    raise ValueError("JWT payload is not valid Base64URL")
+decoded_text = decoded.decode("utf-8")
+claims = json.loads(decoded_text, parse_constant=reject_non_json_constant)
+if not isinstance(claims, dict):
+    raise ValueError("JWT payload is not a JSON object")
+print(decoded_text)
+```
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"unicode/utf8"
+)
+
+func decodeSegment(segment string) (json.RawMessage, error) {
+	if !isBase64URLSegment(segment) {
+		return nil, fmt.Errorf("JWT segment is not valid Base64URL")
+	}
+	decoded, err := base64.RawURLEncoding.DecodeString(segment)
+	if err != nil {
+		return nil, err
+	}
+	if base64.RawURLEncoding.EncodeToString(decoded) != segment {
+		return nil, fmt.Errorf("JWT segment is not valid Base64URL")
+	}
+	if !utf8.Valid(decoded) {
+		return nil, fmt.Errorf("JWT segment is not valid UTF-8")
+	}
+
+	var value json.RawMessage
+	if err := json.Unmarshal(decoded, &value); err != nil {
+		return nil, err
+	}
+	if trimmed := bytes.TrimSpace(value); len(trimmed) == 0 || trimmed[0] != '{' {
+		return nil, fmt.Errorf("JWT segment is not a JSON object")
+	}
+	return value, nil
+}
+
+func isBase64URLSegment(segment string) bool {
+	if segment == "" || len(segment)%4 == 1 {
+		return false
+	}
+	for _, character := range segment {
+		if !('A' <= character && character <= 'Z') &&
+			!('a' <= character && character <= 'z') &&
+			!('0' <= character && character <= '9') &&
+			character != '-' &&
+			character != '_' {
+			return false
+		}
+	}
+	return true
+}
+
+func main() {
+	parts := strings.Split(os.Getenv("TOKEN"), ".")
+	if len(parts) != 3 {
+		panic("Expected a compact JWT with three segments")
+	}
+
+	payload, err := decodeSegment(parts[1])
+	if err != nil {
+		panic(err)
+	}
+	formatted, err := json.MarshalIndent(payload, "", "  ")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(formatted))
+}
+```
+
+```java
+// Add Jackson (com.fasterxml.jackson.core:jackson-databind) to your project.
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+public final class DecodeJwtPayloadExample {
+  private static final ObjectMapper JSON =
+      new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+
+  private DecodeJwtPayloadExample() {}
+
+  static String decodeUtf8(byte[] bytes) throws IOException {
+    try {
+      return StandardCharsets.UTF_8
+          .newDecoder()
+          .onMalformedInput(CodingErrorAction.REPORT)
+          .onUnmappableCharacter(CodingErrorAction.REPORT)
+          .decode(ByteBuffer.wrap(bytes))
+          .toString();
+    } catch (CharacterCodingException exception) {
+      throw new IOException("JWT segment is not valid UTF-8", exception);
+    }
+  }
+
+  static String decodeSegment(String segment) throws IOException {
+    if (!isBase64UrlSegment(segment)) {
+      throw new IllegalArgumentException("JWT segment is not valid Base64URL");
+    }
+    byte[] bytes = Base64.getUrlDecoder().decode(segment);
+    if (!Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).equals(segment)) {
+      throw new IllegalArgumentException("JWT segment is not valid Base64URL");
+    }
+    String decoded = decodeUtf8(bytes);
+    JsonNode value = JSON.readTree(decoded);
+    if (value == null || value.isMissingNode() || !value.isObject()) {
+      throw new IOException("JWT segment is not a JSON object");
+    }
+    return decoded;
+  }
+
+  static boolean isBase64UrlSegment(String segment) {
+    if (segment.isEmpty() || segment.length() % 4 == 1) {
+      return false;
+    }
+    return segment
+        .chars()
+        .allMatch(
+            character ->
+                character >= 'A' && character <= 'Z'
+                    || character >= 'a' && character <= 'z'
+                    || character >= '0' && character <= '9'
+                    || character == '-'
+                    || character == '_');
+  }
+
+  static String[] requireCompactJwt(String token) {
+    if (token == null) {
+      throw new IllegalArgumentException("Expected a compact JWT with three segments");
+    }
+    String[] parts = token.split("\\.", -1);
+    if (parts.length != 3) {
+      throw new IllegalArgumentException("Expected a compact JWT with three segments");
+    }
+    return parts;
+  }
+
+  public static void main(String[] args) throws IOException {
+    String[] parts = requireCompactJwt(System.getenv("TOKEN"));
+    System.out.println(decodeSegment(parts[1]));
+  }
+}
+```
+
+```csharp
+using System.Text;
+using System.Text.Json;
+
+static string DecodeSegment(string segment)
+{
+    if (
+        segment.Length % 4 == 1 ||
+        segment.Any(
+            character =>
+                !(
+                    character is >= 'A' and <= 'Z' ||
+                    character is >= 'a' and <= 'z' ||
+                    character is >= '0' and <= '9' ||
+                    character is '-' or '_'
+                )
+        )
+    )
+    {
+        throw new FormatException("JWT segment is not valid Base64URL");
+    }
+
+    byte[] decoded = Convert.FromBase64String(
+        segment.Replace('-', '+').Replace('_', '/') +
+        new string('=', (4 - segment.Length % 4) % 4)
+    );
+    string canonicalSegment = Convert
+        .ToBase64String(decoded)
+        .TrimEnd('=')
+        .Replace('+', '-')
+        .Replace('/', '_');
+    if (canonicalSegment != segment)
+    {
+        throw new FormatException("JWT segment is not valid Base64URL");
+    }
+    string decodedJson = new UTF8Encoding(false, true).GetString(decoded);
+    using JsonDocument document = JsonDocument.Parse(decodedJson);
+    if (document.RootElement.ValueKind is not JsonValueKind.Object)
+    {
+        throw new FormatException("JWT segment is not a JSON object");
+    }
+    return decodedJson;
+}
+
+string? token = Environment.GetEnvironmentVariable("TOKEN");
+if (token is null)
+{
+    throw new InvalidOperationException(
+        "Expected a compact JWT with three segments"
+    );
+}
+string[] parts = token.Split('.');
+if (parts.Length != 3)
+{
+    throw new InvalidOperationException(
+        "Expected a compact JWT with three segments"
+    );
+}
+
+Console.WriteLine(DecodeSegment(parts[1]));
+```
+
+```ruby
+require "base64"
+require "json"
+
+parts = ENV.fetch("TOKEN", "").split(".", -1)
+raise "Expected a compact JWT with three segments" unless parts.length == 3
+
+encoded_payload = parts.fetch(1)
+unless encoded_payload.match?(/\A[A-Za-z0-9_-]+\z/) && encoded_payload.length % 4 != 1
+  raise "JWT payload is not valid Base64URL"
+end
+
+begin
+  payload = Base64.urlsafe_decode64(encoded_payload.ljust((encoded_payload.length + 3) & ~3, "="))
+rescue ArgumentError
+  raise "JWT payload is not valid Base64URL"
+end
+unless Base64.urlsafe_encode64(payload, padding: false) == encoded_payload
+  raise "JWT payload is not valid Base64URL"
+end
+
+payload.force_encoding(Encoding::UTF_8)
+raise "JWT payload is not valid UTF-8" unless payload.valid_encoding?
+
+claims = JSON.parse(payload)
+raise "JWT payload is not a JSON object" unless claims.is_a?(Hash)
+
+puts(payload)
 ```
 
 
@@ -114,7 +398,6 @@ Authenticate from a Google metadata server identity token
 
 ```typescript
 import OpenAI from "openai";
-import type { SubjectTokenProvider } from "openai/auth/index";
 
 const metadataEndpoint =
   "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity";
@@ -129,11 +412,9 @@ if (!identityProviderId || !serviceAccountId || !audience) {
   );
 }
 
-function googleMetadataIdentityTokenProvider(
-  audience: string
-): SubjectTokenProvider {
+function googleMetadataIdentityTokenProvider(audience: string) {
   return {
-    tokenType: "jwt",
+    tokenType: "jwt" as const,
     getToken: async () => {
       const url = new URL(metadataEndpoint);
       url.searchParams.set("audience", audience);
@@ -170,7 +451,7 @@ const client = new OpenAI({
 });
 
 const response = await client.responses.create({
-  model: "gpt-5.6-terra",
+  model: "gpt-6.1-terra",
   input: "Say hello from Google Cloud workload identity federation.",
 });
 
@@ -221,7 +502,7 @@ client = OpenAI(
 )
 
 response = client.responses.create(
-    model="gpt-5.6-terra",
+    model="gpt-6.1-terra",
     input="Say hello from Google Cloud workload identity federation.",
 )
 
@@ -326,7 +607,7 @@ func main() {
 	)
 
 	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
-		Model: openai.ChatModelGPT4_1Mini,
+		Model: "gpt-6.1-terra",
 		Input: responses.ResponseNewParamsInputUnion{
 			OfString: openai.String("Say hello from Google Cloud workload identity federation."),
 		},
@@ -430,15 +711,15 @@ public final class GoogleWorkloadIdentityExample {
 
     ResponseCreateParams params =
         ResponseCreateParams.builder()
-            .model("gpt-5.6-terra")
+            .model("gpt-6.1-terra")
             .input("Say hello from Google Cloud workload identity federation.")
             .build();
 
-    client.responses().create(params).output().stream()
+    client.responses().create(params).outputOrThrow().stream()
         .flatMap(item -> item.message().stream())
-        .flatMap(message -> message.content().stream())
+        .flatMap(message -> message.contentOrThrow().stream())
         .flatMap(content -> content.outputText().stream())
-        .forEach(outputText -> System.out.println(outputText.text()));
+        .forEach(outputText -> System.out.println(outputText.textOrThrow()));
   }
 }
 ```
@@ -483,7 +764,7 @@ class GoogleMetadataIdentityTokenProvider
       )
     end
 
-    token = response.body.strip
+    token = response.body.to_s.strip
     if token.empty?
       raise OpenAI::Errors::SubjectTokenProviderError.new(
         message: "Google metadata server did not return an identity token",
@@ -513,7 +794,7 @@ workload_identity = OpenAI::Auth::WorkloadIdentity.new(
 client = OpenAI::Client.new(workload_identity: workload_identity)
 
 response = client.responses.create(
-  model: "gpt-5.6-terra",
+  model: "gpt-6.1-terra",
   input: "Say hello from Google Cloud workload identity federation."
 )
 
@@ -545,7 +826,7 @@ If your GKE workload is configured with GKE Workload Identity and can request
 
 ### Setting up GKE
 
-These instructions assume a managed GKE cluster. For a self-managed Kubernetes cluster, use the [Kubernetes guide](https://developers.openai.com/api/docs/guides/workload-identity-federation/kubernetes).
+These instructions assume a managed GKE cluster. For a self-managed Kubernetes cluster, use the [Kubernetes guide](https://developers.openai.com/api/docs/guides/workload-identity-federation/kubernetes.md).
 
 Use a Kubernetes `ServiceAccount` for the GKE workload that needs to call the OpenAI API. If you do not already have one, create it:
 
@@ -605,14 +886,298 @@ export TOKEN
 
 Then run this script:
 
+```typescript
+const parts = process.env.TOKEN?.split(".") ?? [];
+if (parts.length !== 3) {
+  throw new Error("Expected a compact JWT with three segments");
+}
+if (!/^[A-Za-z0-9_-]+$/.test(parts[1]) || parts[1].length % 4 === 1) {
+  throw new Error("JWT payload is not valid Base64URL");
+}
+
+const bytes = Buffer.from(parts[1], "base64url");
+if (bytes.toString("base64url") !== parts[1]) {
+  throw new Error("JWT payload is not valid Base64URL");
+}
+const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+const claims = JSON.parse(decoded);
+if (claims === null || Array.isArray(claims) || typeof claims !== "object") {
+  throw new Error("JWT payload is not a JSON object");
+}
+console.log(decoded);
+```
+
 ```python
 import base64
 import json
 import os
+import re
 
-payload = os.environ["TOKEN"].split(".")[1]
-payload += "=" * (-len(payload) % 4)
-print(json.dumps(json.loads(base64.urlsafe_b64decode(payload)), indent=2))
+
+def reject_non_json_constant(value):
+    raise ValueError(f"JWT payload contains non-JSON constant: {value}")
+
+
+parts = os.environ.get("TOKEN", "").split(".")
+if len(parts) != 3:
+    raise ValueError("Expected a compact JWT with three segments")
+
+payload = parts[1]
+if re.fullmatch(r"[A-Za-z0-9_-]+", payload) is None or len(payload) % 4 == 1:
+    raise ValueError("JWT payload is not valid Base64URL")
+padded_payload = payload + "=" * (-len(payload) % 4)
+decoded = base64.b64decode(padded_payload, altchars=b"-_", validate=True)
+if base64.urlsafe_b64encode(decoded).rstrip(b"=").decode("ascii") != payload:
+    raise ValueError("JWT payload is not valid Base64URL")
+decoded_text = decoded.decode("utf-8")
+claims = json.loads(decoded_text, parse_constant=reject_non_json_constant)
+if not isinstance(claims, dict):
+    raise ValueError("JWT payload is not a JSON object")
+print(decoded_text)
+```
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"unicode/utf8"
+)
+
+func decodeSegment(segment string) (json.RawMessage, error) {
+	if !isBase64URLSegment(segment) {
+		return nil, fmt.Errorf("JWT segment is not valid Base64URL")
+	}
+	decoded, err := base64.RawURLEncoding.DecodeString(segment)
+	if err != nil {
+		return nil, err
+	}
+	if base64.RawURLEncoding.EncodeToString(decoded) != segment {
+		return nil, fmt.Errorf("JWT segment is not valid Base64URL")
+	}
+	if !utf8.Valid(decoded) {
+		return nil, fmt.Errorf("JWT segment is not valid UTF-8")
+	}
+
+	var value json.RawMessage
+	if err := json.Unmarshal(decoded, &value); err != nil {
+		return nil, err
+	}
+	if trimmed := bytes.TrimSpace(value); len(trimmed) == 0 || trimmed[0] != '{' {
+		return nil, fmt.Errorf("JWT segment is not a JSON object")
+	}
+	return value, nil
+}
+
+func isBase64URLSegment(segment string) bool {
+	if segment == "" || len(segment)%4 == 1 {
+		return false
+	}
+	for _, character := range segment {
+		if !('A' <= character && character <= 'Z') &&
+			!('a' <= character && character <= 'z') &&
+			!('0' <= character && character <= '9') &&
+			character != '-' &&
+			character != '_' {
+			return false
+		}
+	}
+	return true
+}
+
+func main() {
+	parts := strings.Split(os.Getenv("TOKEN"), ".")
+	if len(parts) != 3 {
+		panic("Expected a compact JWT with three segments")
+	}
+
+	payload, err := decodeSegment(parts[1])
+	if err != nil {
+		panic(err)
+	}
+	formatted, err := json.MarshalIndent(payload, "", "  ")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(formatted))
+}
+```
+
+```java
+// Add Jackson (com.fasterxml.jackson.core:jackson-databind) to your project.
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+public final class DecodeJwtPayloadExample {
+  private static final ObjectMapper JSON =
+      new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+
+  private DecodeJwtPayloadExample() {}
+
+  static String decodeUtf8(byte[] bytes) throws IOException {
+    try {
+      return StandardCharsets.UTF_8
+          .newDecoder()
+          .onMalformedInput(CodingErrorAction.REPORT)
+          .onUnmappableCharacter(CodingErrorAction.REPORT)
+          .decode(ByteBuffer.wrap(bytes))
+          .toString();
+    } catch (CharacterCodingException exception) {
+      throw new IOException("JWT segment is not valid UTF-8", exception);
+    }
+  }
+
+  static String decodeSegment(String segment) throws IOException {
+    if (!isBase64UrlSegment(segment)) {
+      throw new IllegalArgumentException("JWT segment is not valid Base64URL");
+    }
+    byte[] bytes = Base64.getUrlDecoder().decode(segment);
+    if (!Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).equals(segment)) {
+      throw new IllegalArgumentException("JWT segment is not valid Base64URL");
+    }
+    String decoded = decodeUtf8(bytes);
+    JsonNode value = JSON.readTree(decoded);
+    if (value == null || value.isMissingNode() || !value.isObject()) {
+      throw new IOException("JWT segment is not a JSON object");
+    }
+    return decoded;
+  }
+
+  static boolean isBase64UrlSegment(String segment) {
+    if (segment.isEmpty() || segment.length() % 4 == 1) {
+      return false;
+    }
+    return segment
+        .chars()
+        .allMatch(
+            character ->
+                character >= 'A' && character <= 'Z'
+                    || character >= 'a' && character <= 'z'
+                    || character >= '0' && character <= '9'
+                    || character == '-'
+                    || character == '_');
+  }
+
+  static String[] requireCompactJwt(String token) {
+    if (token == null) {
+      throw new IllegalArgumentException("Expected a compact JWT with three segments");
+    }
+    String[] parts = token.split("\\.", -1);
+    if (parts.length != 3) {
+      throw new IllegalArgumentException("Expected a compact JWT with three segments");
+    }
+    return parts;
+  }
+
+  public static void main(String[] args) throws IOException {
+    String[] parts = requireCompactJwt(System.getenv("TOKEN"));
+    System.out.println(decodeSegment(parts[1]));
+  }
+}
+```
+
+```csharp
+using System.Text;
+using System.Text.Json;
+
+static string DecodeSegment(string segment)
+{
+    if (
+        segment.Length % 4 == 1 ||
+        segment.Any(
+            character =>
+                !(
+                    character is >= 'A' and <= 'Z' ||
+                    character is >= 'a' and <= 'z' ||
+                    character is >= '0' and <= '9' ||
+                    character is '-' or '_'
+                )
+        )
+    )
+    {
+        throw new FormatException("JWT segment is not valid Base64URL");
+    }
+
+    byte[] decoded = Convert.FromBase64String(
+        segment.Replace('-', '+').Replace('_', '/') +
+        new string('=', (4 - segment.Length % 4) % 4)
+    );
+    string canonicalSegment = Convert
+        .ToBase64String(decoded)
+        .TrimEnd('=')
+        .Replace('+', '-')
+        .Replace('/', '_');
+    if (canonicalSegment != segment)
+    {
+        throw new FormatException("JWT segment is not valid Base64URL");
+    }
+    string decodedJson = new UTF8Encoding(false, true).GetString(decoded);
+    using JsonDocument document = JsonDocument.Parse(decodedJson);
+    if (document.RootElement.ValueKind is not JsonValueKind.Object)
+    {
+        throw new FormatException("JWT segment is not a JSON object");
+    }
+    return decodedJson;
+}
+
+string? token = Environment.GetEnvironmentVariable("TOKEN");
+if (token is null)
+{
+    throw new InvalidOperationException(
+        "Expected a compact JWT with three segments"
+    );
+}
+string[] parts = token.Split('.');
+if (parts.Length != 3)
+{
+    throw new InvalidOperationException(
+        "Expected a compact JWT with three segments"
+    );
+}
+
+Console.WriteLine(DecodeSegment(parts[1]));
+```
+
+```ruby
+require "base64"
+require "json"
+
+parts = ENV.fetch("TOKEN", "").split(".", -1)
+raise "Expected a compact JWT with three segments" unless parts.length == 3
+
+encoded_payload = parts.fetch(1)
+unless encoded_payload.match?(/\A[A-Za-z0-9_-]+\z/) && encoded_payload.length % 4 != 1
+  raise "JWT payload is not valid Base64URL"
+end
+
+begin
+  payload = Base64.urlsafe_decode64(encoded_payload.ljust((encoded_payload.length + 3) & ~3, "="))
+rescue ArgumentError
+  raise "JWT payload is not valid Base64URL"
+end
+unless Base64.urlsafe_encode64(payload, padding: false) == encoded_payload
+  raise "JWT payload is not valid Base64URL"
+end
+
+payload.force_encoding(Encoding::UTF_8)
+raise "JWT payload is not valid UTF-8" unless payload.valid_encoding?
+
+claims = JSON.parse(payload)
+raise "JWT payload is not a JSON object" unless claims.is_a?(Hash)
+
+puts(payload)
 ```
 
 
@@ -678,7 +1243,6 @@ Authenticate from a GKE projected service account token
 ```typescript
 import { readFile } from "node:fs/promises";
 import OpenAI from "openai";
-import type { SubjectTokenProvider } from "openai/auth/index";
 
 const tokenPath = "/var/run/secrets/tokens/token";
 const identityProviderId = process.env.OPENAI_IDENTITY_PROVIDER_ID;
@@ -690,11 +1254,9 @@ if (!identityProviderId || !serviceAccountId) {
   );
 }
 
-function mountedGkeServiceAccountTokenProvider(
-  path: string
-): SubjectTokenProvider {
+function mountedGkeServiceAccountTokenProvider(path: string) {
   return {
-    tokenType: "jwt",
+    tokenType: "jwt" as const,
     getToken: async () => {
       const token = (await readFile(path, "utf8")).trim();
       if (!token) {
@@ -714,7 +1276,7 @@ const client = new OpenAI({
 });
 
 const response = await client.responses.create({
-  model: "gpt-5.6-terra",
+  model: "gpt-6.1-terra",
   input: "Say hello from Google GKE workload identity federation.",
 });
 
@@ -750,7 +1312,7 @@ client = OpenAI(
 )
 
 response = client.responses.create(
-    model="gpt-5.6-terra",
+    model="gpt-6.1-terra",
     input="Say hello from Google GKE workload identity federation.",
 )
 
@@ -816,7 +1378,7 @@ func main() {
 	)
 
 	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
-		Model: openai.ChatModelGPT4_1Mini,
+		Model: "gpt-6.1-terra",
 		Input: responses.ResponseNewParamsInputUnion{
 			OfString: openai.String("Say hello from Google GKE workload identity federation."),
 		},
@@ -896,15 +1458,15 @@ public final class GoogleGkeWorkloadIdentityExample {
 
     ResponseCreateParams params =
         ResponseCreateParams.builder()
-            .model("gpt-5.6-terra")
+            .model("gpt-6.1-terra")
             .input("Say hello from Google GKE workload identity federation.")
             .build();
 
-    client.responses().create(params).output().stream()
+    client.responses().create(params).outputOrThrow().stream()
         .flatMap(item -> item.message().stream())
-        .flatMap(message -> message.content().stream())
+        .flatMap(message -> message.contentOrThrow().stream())
         .flatMap(content -> content.outputText().stream())
-        .forEach(outputText -> System.out.println(outputText.text()));
+        .forEach(outputText -> System.out.println(outputText.textOrThrow()));
   }
 }
 ```
@@ -954,7 +1516,7 @@ workload_identity = OpenAI::Auth::WorkloadIdentity.new(
 client = OpenAI::Client.new(workload_identity: workload_identity)
 
 response = client.responses.create(
-  model: "gpt-5.6-terra",
+  model: "gpt-6.1-terra",
   input: "Say hello from Google GKE workload identity federation."
 )
 

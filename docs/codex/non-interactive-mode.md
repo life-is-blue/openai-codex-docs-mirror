@@ -36,9 +36,11 @@ Use `--ephemeral` when you don't want to persist session rollout files to disk:
 codex exec --ephemeral "triage this repository and suggest next steps"
 ```
 
+For workers with network-mounted home directories, see how to [keep job state local and retain the session rollout](https://learn.chatgpt.com/docs/environments/network-file-systems#run-independent-batch-jobs).
+
 If stdin is piped and you also provide a prompt argument, Codex treats the prompt as the instruction and the piped content as additional context.
 
-This makes it easy to generate input with one command and hand it directly to Codex:
+This lets you generate input with one command and hand it directly to Codex:
 
 ```bash
 curl -s https://jsonplaceholder.typicode.com/comments \
@@ -57,7 +59,13 @@ By default, `codex exec` runs in a read-only sandbox. In automation, set the lea
 
 Use `danger-full-access` only in a controlled environment (for example, an isolated CI runner or container).
 
-Codex keeps `codex exec --full-auto` as a deprecated compatibility flag and prints a warning. Prefer the explicit `--sandbox workspace-write` flag in new scripts.
+`--full-auto` is no longer supported. Update scripts to use
+`--sandbox workspace-write`, or use `--approve-for-me` to route approval
+requests through automatic review with the workspace-write sandbox.
+
+Local `codex exec` and `codex review` runs load project configuration and project-defined MCP servers only for trusted projects, even in a writable sandbox. Pass `--trust` to save trust for this and future chats. Project-defined MCP servers can run commands outside the sandbox.
+
+Trust persists with `--ephemeral`. If you marked the project untrusted, change that setting first. You can't combine `--trust` with `--ignore-user-config`.
 
 Use `--ignore-user-config` when you need a run that doesn't load `$CODEX_HOME/config.toml`, and `--ignore-rules` when you need to skip user and project execpolicy `.rules` files for a controlled automation environment.
 
@@ -136,7 +144,9 @@ For GitHub Actions, use the [Codex GitHub Action](https://learn.chatgpt.com/docs
 
 Do not set `OPENAI_API_KEY` or `CODEX_API_KEY` as a job-level environment variable in workflows that check out or run repository-controlled code. Build scripts, tests, dependency lifecycle hooks, or a compromised action in the same job can read those environment variables.
 
-For other automation environments, set `CODEX_API_KEY` only for the single `codex exec` invocation and make sure no untrusted code runs in the same process environment.
+For other automation environments, set `CODEX_API_KEY` only for the Codex
+invocation that needs it, and make sure no untrusted code runs in the same
+process environment.
 
 To use a different API key for a single run, set `CODEX_API_KEY` inline:
 
@@ -144,7 +154,8 @@ To use a different API key for a single run, set `CODEX_API_KEY` inline:
 CODEX_API_KEY=<api-key> codex exec --json "triage open bug reports"
 ```
 
-`CODEX_API_KEY` is only supported in `codex exec`.
+You can use `CODEX_API_KEY` with `codex exec`, `codex review`, the TypeScript
+SDK, and `codex exec-server --remote`.
 
 <ToggleSection title="Use ChatGPT-managed auth in CI/CD (advanced)">
 Read this if you need to run CI/CD jobs with a Codex user account instead of an
@@ -177,6 +188,10 @@ codex exec resume --last "fix the race conditions you found"
 ```
 
 You can also target a specific session ID with `codex exec resume <SESSION_ID>`.
+Codex reuses the session's working directory, workspace roots, and sandbox
+permissions. To override the working directory or sandbox, pass `-C` or
+`--sandbox` before `resume`. Use `--add-dir` before `resume` to add a
+workspace root to the saved set.
 
 ## Git repository required
 

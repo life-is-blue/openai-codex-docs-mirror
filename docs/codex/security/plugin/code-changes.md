@@ -11,7 +11,12 @@ scan](https://learn.chatgpt.com/docs/security/plugin/scans).
 
 ## Run a manual review
 
-For uncommitted changes, ask Codex:
+In the desktop app, open **Security**, select **Scans**, and select **+ Scan**.
+Choose the repository, then select **Changes**. Review uncommitted changes, a
+single commit, or a base and head revision. **Deep scan** isn't available for a
+changes scan.
+
+You can also ask Codex to review uncommitted changes in a conversation:
 
 ```text
 Use $codex-security:security-diff-scan to review my current uncommitted changes for security regressions.
@@ -30,8 +35,8 @@ in the local checkout.
 
 <WorkflowSteps>
 
-1. Confirm **Scan type** is `Changes`.
-2. Confirm the checked-out **Codebase**, **Current branch**, and **Last commit**.
+1. Select **Changes**.
+2. Confirm the checked-out repository, current branch, and latest commit.
 3. Under **Changes to review**, choose:
    - `Uncommitted changes` for the current working tree.
    - The latest commit for a single-commit review.
@@ -53,19 +58,27 @@ findings](https://learn.chatgpt.com/docs/security/plugin/export-findings).
 
 ## Automate reviews in CI/CD
 
+For the standalone CLI, see [Run Codex Security in
+CI](https://learn.chatgpt.com/docs/security/cli/ci) for structured JSON, a severity policy, and SARIF
+upload. Continue with this section to invoke the installed plugin skill
+through `codex exec`.
+
 Run `$codex-security:security-diff-scan` in CI when the runner can invoke the
-Codex CLI without interaction. First, install the CLI and plugin without
-exposing the scan credential:
+Codex CLI without interaction. First, install the CLI without exposing the scan
+credential:
 
 ```bash
 npm install --global @openai/codex
+```
+
+Install the Codex Security plugin in the CLI:
+
+```bash
 codex plugin add codex-security@openai-curated
 ```
 
-The install command uses the public Codex CLI plugin marketplace, which can
-offer a different version from the hosted desktop-app catalog. Check the
-[plugin changelog](https://learn.chatgpt.com/docs/security/plugin/changelog) before you depend on a
-specific plugin version or feature in CI.
+The install command uses the public Codex CLI plugin marketplace. See the [plugin changelog](https://learn.chatgpt.com/docs/security/plugin/changelog) for version-specific
+requirements.
 
 Next, provide an OpenAI API key from your CI secret store as
 `CODEX_SECURITY_API_KEY`. Expose the credential only for the scan:
@@ -82,37 +95,17 @@ still requires Codex to leave the source checkout unchanged.
 The scan writes its output to
 `$TMPDIR/codex-security-scans/<repository>/<scan-id>/`:
 
-| File                 | Contents                                                                                                                                                    |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `report.md`          | Primary readable entry point to the complete scan directory.                                                                                                |
-| `findings/<slug>/`   | One detailed vulnerability report per reportable finding, with supporting proof-of-concept files when available.                                            |
-| `hardening/`         | Structural hardening portfolio and supporting proposals or diagrams when the scan has reportable findings.                                                  |
-| `findings.json`      | Findings with stable identifiers, severity, confidence, source locations, and remediation. Use it to create pull-request comments or feed downstream tools. |
-| `scan-manifest.json` | Sealed scan receipt with the reviewed target, revisions, and artifact hashes.                                                                               |
-| `coverage.json`      | Reviewed and deferred surfaces, exclusions, and coverage completeness.                                                                                      |
+| File                 | Contents                                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `report.md`          | Primary readable entry point to the complete scan directory.                                                                                           |
+| `findings/<slug>/`   | Detailed vulnerability reports and supporting proof-of-concept files, when requested.                                                                  |
+| `hardening/`         | Structural hardening guidance and supporting proposals, when requested.                                                                                |
+| `findings.json`      | Findings with stable identifiers, severity, confidence, source locations, and remediation. Use these fields in security workflows or downstream tools. |
+| `scan-manifest.json` | Sealed scan receipt with the reviewed target, revisions, and artifact hashes.                                                                          |
+| `coverage.json`      | Reviewed and deferred surfaces, exclusions, and coverage completeness.                                                                                 |
 
-The [`findings.json` schema](https://github.com/openai/plugins/blob/main/plugins/codex-security/schemas/findings.schema.json)
-defines the complete structure. The schema includes these fields:
-
-| Field                     | Type   | Description                                                            |
-| ------------------------- | ------ | ---------------------------------------------------------------------- |
-| `documentType`            | String | Identifies the document as `codex-security.findings`.                  |
-| `schemaVersion`           | String | Identifies the findings schema version.                                |
-| `scanId`                  | String | Identifies the scan that produced the findings.                        |
-| `findings`                | Array  | Contains zero or more finding objects.                                 |
-| `findings[].findingId`    | String | Stable finding identifier derived from the finding fingerprint.        |
-| `findings[].occurrenceId` | String | Identifies this occurrence of the finding in a specific scan.          |
-| `findings[].ruleId`       | String | Identifies the vulnerability family.                                   |
-| `findings[].identity`     | Object | Contains the semantic anchor and optional sibling-instance identifier. |
-| `findings[].fingerprints` | Object | Contains the fingerprint algorithm and primary fingerprint.            |
-| `findings[].title`        | String | Provides the short finding title.                                      |
-| `findings[].summary`      | String | Summarizes the vulnerability and its impact.                           |
-| `findings[].severity`     | Object | Contains the severity level and optional scoring details.              |
-| `findings[].confidence`   | Object | Contains the confidence level and rationale.                           |
-| `findings[].taxonomy`     | Object | Contains the vulnerability category and CWE identifiers.               |
-| `findings[].locations`    | Array  | Lists affected files, line numbers, and location roles.                |
-| `findings[].remediation`  | String | Describes the recommended fix.                                         |
-| `findings[].provenance`   | Object | Identifies the source of the finding.                                  |
+For field definitions, see the [findings schema](https://github.com/openai/plugins/blob/main/plugins/codex-security/schemas/findings.schema.json). Use `findingId` to identify the finding and `occurrenceId` for its occurrence
+in this scan.
 
 For example, this command prints one tab-separated row per finding:
 
@@ -128,6 +121,8 @@ These examples assume a trusted Linux runner with Node.js and `npm`, Git, Python
 3, `jq`, and the provider's command-line tools. The `npm` global package prefix
 must be writable.
 
+Scan results can include sensitive vulnerability details. Keep artifacts
+private, and review the destination and content before publishing findings.
 Choose the example for your CI provider:
 
 <Tabs
@@ -156,7 +151,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -184,22 +178,6 @@ jobs:
             --sandbox workspace-write \
             "Use \$codex-security:security-diff-scan to review changes from $BASE_REVISION to $HEAD_REVISION for security regressions. Do not modify the checkout."
 
-      - name: Comment with findings
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          findings="$(find "${{ runner.temp }}/codex-security/codex-security-scans" -name findings.json -print -quit 2>/dev/null || true)"
-          test -n "$findings" || exit 0
-          jq -r '
-            "## Codex Security findings",
-            "",
-            if (.findings | length) == 0 then "No findings reported."
-            else .findings[] | "- **\(.severity.level | ascii_upcase)**: \(.title) (`\(.locations[0].path):\(.locations[0].startLine)`)\n  \(.summary)"
-            end
-          ' "$findings" | gh pr comment "$PR_NUMBER" --body-file -
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -213,8 +191,8 @@ jobs:
   
 
 
-Create masked `CODEX_SECURITY_API_KEY` and `GITLAB_TOKEN` CI/CD variables. The
-GitLab token needs API access to create a merge-request note.
+Create a masked `CODEX_SECURITY_API_KEY` CI/CD variable and review the scan
+artifacts privately before sharing findings.
 
 ```yaml
 codex-security-review:
@@ -225,7 +203,7 @@ codex-security-review:
   script:
     - |
       codex_security_api_key="$CODEX_SECURITY_API_KEY"
-      unset CODEX_SECURITY_API_KEY GITLAB_TOKEN
+      unset CODEX_SECURITY_API_KEY
       export CODEX_HOME="/tmp/codex-home-$CI_JOB_ID"
       export TMPDIR="/tmp/codex-security-$CI_JOB_ID"
       export BASE_REVISION="$CI_MERGE_REQUEST_DIFF_BASE_SHA"
@@ -237,23 +215,8 @@ codex-security-review:
         "Use \$codex-security:security-diff-scan to review changes from $BASE_REVISION to $HEAD_REVISION for security regressions. Do not modify the checkout."
   after_script:
     - |
-      gitlab_token="$GITLAB_TOKEN"
-      unset CODEX_SECURITY_API_KEY GITLAB_TOKEN
+      unset CODEX_SECURITY_API_KEY
       scan_root="/tmp/codex-security-$CI_JOB_ID/codex-security-scans"
-      findings="$(find "$scan_root" -name findings.json -print -quit 2>/dev/null || true)"
-      if [ -n "$findings" ]; then
-        jq -r '
-          "## Codex Security findings",
-          "",
-          if (.findings | length) == 0 then "No findings reported."
-          else .findings[] | "- **\(.severity.level | ascii_upcase)**: \(.title) (`\(.locations[0].path):\(.locations[0].startLine)`)\n  \(.summary)"
-          end
-        ' "$findings" > codex-security-comment.md
-        curl --fail --request POST \
-          --header "PRIVATE-TOKEN: $gitlab_token" \
-          --form "body=<codex-security-comment.md" \
-          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes"
-      fi
       if [ -d "$scan_root" ]; then
         tar -czf codex-security-artifacts.tar.gz -C "$scan_root" .
       fi
@@ -314,7 +277,7 @@ pipeline on pull requests.
   
 
 
-```groovy
+```groovy snippet=configuration reason="Jenkins pipeline configuration for the documented CI integration"
 pipeline {
   agent { label 'linux' }
   stages {
@@ -377,9 +340,9 @@ pipeline {
 The examples skip forked pull requests. Run credentialed jobs only from a
 protected pipeline definition and only for contributors trusted with the scan
 credential. Archive `codex-security-scans` to keep the structured findings,
-manifest, coverage artifacts, `report.md`, and its linked `findings/` and
-`hardening/` outputs together. Start with advisory results and review coverage
-and runtime before making the job a required check.
+manifest, coverage, and `report.md` together, along with any requested
+`findings/` or `hardening/` outputs. Start with advisory results and review
+coverage and runtime before making the job a required check.
 
 For API-key handling and sandbox controls, see [Non-interactive
 mode](https://learn.chatgpt.com/docs/non-interactive-mode). If your organization permits the [Codex

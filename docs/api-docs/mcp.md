@@ -4,15 +4,15 @@
 
 [Model Context Protocol](https://modelcontextprotocol.io/introduction) (MCP) is an open protocol that's becoming the industry standard for extending AI models with additional tools and knowledge. Remote MCP servers can be used to connect models over the Internet to new data sources and capabilities.
 
-In this guide, we'll cover how to build a remote MCP server that reads data from a private data source (a [vector store](https://developers.openai.com/api/docs/guides/retrieval)) and makes it available through a plugin in ChatGPT and Codex, through ChatGPT deep research and company knowledge, and [through the API](https://developers.openai.com/api/docs/guides/deep-research).
+In this guide, we'll cover how to build a remote MCP server that reads data from a private data source (a [vector store](https://developers.openai.com/api/docs/guides/retrieval.md)) and makes it available through a plugin in ChatGPT and Codex, through ChatGPT deep research and company knowledge, and [through the API](https://developers.openai.com/api/docs/guides/tools-connectors-mcp.md).
 
 **Note**: To build a plugin with an MCP server, start with the plugin docs: [Quickstart](https://developers.openai.com/plugins/quickstart), [Build your MCP server](https://developers.openai.com/plugins/build/mcp-server), [Connect and test your plugin](https://developers.openai.com/plugins/deploy/connect-chatgpt), and [Authentication](https://developers.openai.com/plugins/build/auth). If your MCP server doesn't need UI, you can expose tools without UI resources.
 
 ## Configure a data source
 
-You can use data from any source to power a remote MCP server, but for simplicity, we will use [vector stores](https://developers.openai.com/api/docs/guides/retrieval) in the OpenAI API. Begin by uploading a PDF document to a new vector store - [you can use this public domain 19th century book about cats](https://cdn.openai.com/API/docs/cats.pdf) for an example.
+You can use data from any source to power a remote MCP server, but for simplicity, we will use [vector stores](https://developers.openai.com/api/docs/guides/retrieval.md) in the OpenAI API. Begin by uploading a PDF document to a new vector store - [you can use this public domain 19th century book about cats](https://cdn.openai.com/API/docs/cats.pdf) for an example.
 
-You can upload files and create a vector store [in the dashboard here](https://platform.openai.com/storage/vector_stores), or you can create vector stores and upload files via API. [Follow the vector store guide](https://developers.openai.com/api/docs/guides/retrieval) to set up a vector store and upload a file to it.
+You can upload files and create a vector store [in the dashboard here](https://platform.openai.com/storage/vector_stores), or you can create vector stores and upload files via API. [Follow the vector store guide](https://developers.openai.com/api/docs/guides/retrieval.md) to set up a vector store and upload a file to it.
 
 Make a note of the vector store's unique ID to use in the example to follow.
 
@@ -26,7 +26,10 @@ In this example, we are going to build our MCP server using Python and [FastMCP]
 
 Note that there are a number of other MCP server frameworks you can use in a variety of programming languages. Whichever framework you use though, the tool definitions in your server will need to conform to the shape described here.
 
-To work with ChatGPT deep research and company knowledge (and deep research via API), your MCP server should implement two read-only tools: `search` and `fetch`, using the compatibility schema in [Company knowledge compatibility](https://developers.openai.com/plugins/build/mcp-server#company-knowledge-compatibility).
+To work with ChatGPT deep research and company knowledge, your MCP server
+should implement two read-only tools: `search` and `fetch`, using the
+compatibility schema in [Company knowledge compatibility](https://developers.openai.com/plugins/build/mcp-server#company-knowledge-compatibility).
+The same interface is useful for research workflows via API.
 
 Declare an output schema for each tool so clients can validate the result shape.
 In FastMCP, typed return models can generate this schema automatically; the
@@ -67,6 +70,7 @@ The final tool response should look like:
   ]
 }
 ```
+
 
 ### `fetch` tool
 
@@ -110,6 +114,7 @@ The final tool response should look like:
 }
 ```
 
+
 ### Citation behavior
 
 For both `search` results and `fetch` responses, ChatGPT creates citation
@@ -122,6 +127,7 @@ For example, ChatGPT might call `search` with:
 ```json
 { "query": "What is the quarterly plan?" }
 ```
+
 
 The MCP server can respond with a URL-backed result:
 
@@ -145,6 +151,7 @@ The MCP server can respond with a URL-backed result:
 }
 ```
 
+
 In this response, the `url` field has a value, which makes the result eligible
 for citation metadata. The query itself does not trigger citation handling. If
 the result omits `url`, or provides an empty or non-string value, ChatGPT
@@ -154,17 +161,140 @@ preserves the result as ordinary tool output.
 
 You can try this example MCP server in a [browser-based development environment](https://replit.com/). Configure the sample with your own API credentials and vector store information.
 
-[Example MCP server on Replit
+[Example MCP server on Replit](https://replit.com/@kwhinnery-oai/DeepResearchServer?v=1#README.md)
+
+Remix the server example on Replit to test live.
 
 
 
-      Remix the server example on Replit to test live.](https://replit.com/@kwhinnery-oai/DeepResearchServer?v=1#README.md)
+The examples below implement both the `search` and `fetch` tools. The Python example uses FastMCP. The Java example uses `com.openai:openai-java:4.116.0`, `io.modelcontextprotocol.sdk:mcp-core:1.1.5`, `io.modelcontextprotocol.sdk:mcp-json-jackson2:1.1.5`, and `org.eclipse.jetty.ee10:jetty-ee10-servlet:12.0.41`. Put the Java setup inside the `main` method of a server class, set `OPENAI_API_KEY`, and replace `vs_123` with your vector store ID. The Java server exposes its SSE endpoint at `/sse`.
 
-A full implementation of both the `search` and `fetch` tools in FastMCP is below also for convenience.
 
-Full implementation - FastMCP server
+
+#### Search and fetch server implementation
+
+
+
+Create a document search MCP server
+
+```typescript
+import OpenAI from "openai";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
+import { z } from "zod";
+
+const client = new OpenAI();
+// Replace this illustrative ID with your existing document store ID.
+const vectorStoreID = "vs_123";
+const citation = (id: string) =>
+  `https://platform.openai.com/storage/files/${encodeURIComponent(id)}`;
+function createServer() {
+  const server = new McpServer(
+    { name: "Sample MCP Server", version: "1.0.0" },
+    {
+      instructions:
+        "Search for relevant documents, then fetch complete content with citations.",
+    }
+  );
+  server.registerTool(
+    "search",
+    {
+      description:
+        "Search documents and return identities, titles, and citation URLs.",
+      inputSchema: { query: z.string() },
+      outputSchema: {
+        results: z.array(
+          z.object({ id: z.string(), title: z.string(), url: z.string() })
+        ),
+      },
+    },
+    async ({ query }) => {
+      const results: { id: string; title: string; url: string }[] = [];
+      if (query.trim()) {
+        const page = await client.vectorStores.search(vectorStoreID, { query });
+        for (const item of page.data)
+          results.push({
+            id: item.file_id,
+            title: item.filename,
+            url: citation(item.file_id),
+          });
+      }
+      const result = { results };
+      return {
+        content: [{ type: "text", text: JSON.stringify(result) }],
+        structuredContent: result,
+      };
+    }
+  );
+  server.registerTool(
+    "fetch",
+    {
+      description:
+        "Retrieve a complete document with its citation and metadata.",
+      inputSchema: { id: z.string().min(1) },
+      outputSchema: {
+        id: z.string(),
+        title: z.string(),
+        text: z.string(),
+        url: z.string(),
+        metadata: z.record(z.string(), z.unknown()),
+      },
+    },
+    async ({ id }) => {
+      const parts: string[] = [];
+      for await (const item of client.vectorStores.files.content(id, {
+        vector_store_id: vectorStoreID,
+      })) {
+        if (typeof item.text !== "string")
+          throw new Error("Document content omitted text");
+        parts.push(item.text);
+      }
+      const attachment = await client.vectorStores.files.retrieve(id, {
+        vector_store_id: vectorStoreID,
+      });
+      const file = await client.files.retrieve(id);
+      const result = {
+        id,
+        title: file.filename,
+        text: parts.join("\n"),
+        url: citation(id),
+        metadata: attachment.attributes ?? {},
+      };
+      return {
+        content: [{ type: "text", text: JSON.stringify(result) }],
+        structuredContent: result,
+      };
+    }
+  );
+  return server;
+}
+// Loopback binding and SDK Host validation protect this local example.
+const app = createMcpExpressApp({ host: "127.0.0.1" });
+app.all("/mcp", async (request, response) => {
+  const server = createServer();
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+  response.on("close", () => {
+    void transport.close();
+    void server.close();
+  });
+  try {
+    await server.connect(transport);
+    await transport.handleRequest(request, response, request.body);
+  } catch (error) {
+    console.error("MCP request failed", error);
+    if (!response.headersSent)
+      response.status(500).end("Internal server error");
+  }
+});
+const httpServer = app.listen(8000, "127.0.0.1");
+```
 
 ```python
+# Replace the illustrative IDs and URLs below with your own resource values.
 """
 Sample MCP Server for ChatGPT Integration
 
@@ -205,7 +335,7 @@ logger = logging.getLogger(__name__)
 
 # OpenAI configuration
 OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]
-VECTOR_STORE_ID = os.environ["VECTOR_STORE_ID"]
+VECTOR_STORE_ID = "vs_123"
 
 # Initialize OpenAI client
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
@@ -327,7 +457,7 @@ def create_server():
             file_content = "No content available"
 
         # Use filename as title and create proper URL for citations
-        filename = getattr(file_info, "filename", f"Document {id}")
+        filename = openai_client.files.retrieve(file_id=id).filename
 
         result = FetchOutput(
             id=id,
@@ -377,27 +507,492 @@ if __name__ == "__main__":
     main()
 ```
 
+```go
+package main
 
-Replit setup
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/openai/openai-go/v3"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+)
 
-On Replit, you will need to configure two environment variables in the "Secrets" UI:
+type searchInput struct {
+	Query string `json:"query"`
+}
+type searchResult struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	URL   string `json:"url"`
+}
+type searchOutput struct {
+	Results []searchResult `json:"results"`
+}
+type fetchInput struct {
+	ID string `json:"id"`
+}
+type fetchOutput struct {
+	ID       string         `json:"id"`
+	Title    string         `json:"title"`
+	Text     string         `json:"text"`
+	URL      string         `json:"url"`
+	Metadata map[string]any `json:"metadata,omitempty"`
+}
 
-- `OPENAI_API_KEY` - Your standard OpenAI API key
-- `VECTOR_STORE_ID` - The unique identifier of a vector store that can be used for search - the one you created earlier.
+func main() {
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	client := openai.NewClient()
+	// Replace this illustrative ID with your existing document store ID.
+	store := "vs_123"
+	server := mcp.NewServer(&mcp.Implementation{Name: "Sample MCP Server", Version: "1.0.0"}, &mcp.ServerOptions{Instructions: "Search for relevant documents, then fetch complete content with citations."})
+	mcp.AddTool(server, &mcp.Tool{Name: "search", Description: "Search documents and return identities, titles, and citation URLs."}, func(ctx context.Context, _ *mcp.CallToolRequest, input searchInput) (*mcp.CallToolResult, searchOutput, error) {
+		result := searchOutput{Results: []searchResult{}}
+		if strings.TrimSpace(input.Query) == "" {
+			return nil, result, nil
+		}
+		page, err := client.VectorStores.Search(ctx, store, openai.VectorStoreSearchParams{Query: openai.VectorStoreSearchParamsQueryUnion{OfString: openai.String(input.Query)}})
+		if err != nil {
+			return nil, result, err
+		}
+		for _, item := range page.Data {
+			result.Results = append(result.Results, searchResult{ID: item.FileID, Title: item.Filename, URL: "https://platform.openai.com/storage/files/" + item.FileID})
+		}
+		return nil, result, nil
+	})
+	mcp.AddTool(server, &mcp.Tool{Name: "fetch", Description: "Retrieve a complete document with its citation and metadata."}, func(ctx context.Context, _ *mcp.CallToolRequest, input fetchInput) (*mcp.CallToolResult, fetchOutput, error) {
+		if input.ID == "" {
+			return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: "Document ID is required"}}}, fetchOutput{}, nil
+		}
+		content := client.VectorStores.Files.ContentAutoPaging(ctx, store, input.ID)
+		var parts []string
+		for content.Next() {
+			parts = append(parts, content.Current().Text)
+		}
+		if err := content.Err(); err != nil {
+			return nil, fetchOutput{}, err
+		}
+		info, err := client.VectorStores.Files.Get(ctx, store, input.ID)
+		if err != nil {
+			return nil, fetchOutput{}, err
+		}
+		file, err := client.Files.Get(ctx, input.ID)
+		if err != nil {
+			return nil, fetchOutput{}, err
+		}
+		metadata := map[string]any{}
+		for name, value := range info.Attributes {
+			var decoded any
+			if err := json.Unmarshal([]byte(value.RawJSON()), &decoded); err != nil {
+				return nil, fetchOutput{}, err
+			}
+			metadata[name] = decoded
+		}
+		return nil, fetchOutput{ID: input.ID, Title: file.Filename, Text: strings.Join(parts, "\n"), URL: "https://platform.openai.com/storage/files/" + input.ID, Metadata: metadata}, nil
+	})
 
-On free Replit accounts, server URLs are active for as long as the editor is active, so while you are testing, you'll need to keep the browser tab open. You can get a URL for your MCP server by clicking on the chainlink icon:
+	handler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", handler)
+	port := "8000"
+	host := "127.0.0.1"
+	listener, err := net.Listen("tcp", net.JoinHostPort(host, port))
+	if err != nil {
+		log.Fatal(err)
+	}
+	httpServer := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	fmt.Println("Listening on http://" + listener.Addr().String())
+	shutdownDone := make(chan struct{})
+	go func() {
+		defer close(shutdownDone)
+		<-ctx.Done()
+		shutdownCtx, stop := context.WithTimeout(context.Background(), 5*time.Second)
+		defer stop()
+		if err := httpServer.Shutdown(shutdownCtx); err != nil {
+			log.Print(err)
+		}
+	}()
+	if err := httpServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+	<-shutdownDone
+}
+```
+
+```java
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.ObjectMappers;
+import com.openai.models.vectorstores.VectorStoreSearchParams;
+import com.openai.models.vectorstores.files.*;
+import io.modelcontextprotocol.json.jackson2.JacksonMcpJsonMapper;
+import io.modelcontextprotocol.server.*;
+import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
+import io.modelcontextprotocol.server.transport.HttpServletSseServerTransportProvider;
+import io.modelcontextprotocol.spec.McpSchema;
+import java.util.*;
+import org.eclipse.jetty.ee10.servlet.*;
+import org.eclipse.jetty.server.*;
+
+
+
+    var client = OpenAIOkHttpClient.fromEnv();
+    String vectorStoreId = "vs_123";
+    var mapper = new JacksonMcpJsonMapper(JsonMapper.builder().build());
+    var transport =
+        HttpServletSseServerTransportProvider.builder()
+            .jsonMapper(mapper)
+            .sseEndpoint("/sse")
+            .messageEndpoint("/messages/")
+            // Allow local clients and the local MCP Inspector. Add trusted hosts and origins
+            // explicitly when deploying this server behind a proxy.
+            .securityValidator(
+                DefaultServerTransportSecurityValidator.builder()
+                    .allowedHosts(List.of("localhost:*", "127.0.0.1:*"))
+                    .allowedOrigins(List.of("http://localhost:6274", "http://127.0.0.1:6274"))
+                    .build())
+            .build();
+    var search =
+        McpSchema.Tool.builder()
+            .name("search")
+            .description("Search documents, then fetch complete content with citations.")
+            .inputSchema(
+                mapper,
+"""
+{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}
+""")
+            .outputSchema(
+                mapper,
+"""
+{"type":"object","properties":{"results":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"url":{"type":"string"}},"required":["id","title","url"]}}},"required":["results"]}
+""")
+            .build();
+    var fetch =
+        McpSchema.Tool.builder()
+            .name("fetch")
+            .description("Retrieve complete document text, metadata, and citation by file ID.")
+            .inputSchema(
+                mapper,
+"""
+{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}
+""")
+            .outputSchema(
+                mapper,
+"""
+{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"text":{"type":"string"},"url":{"type":"string"},"metadata":{"type":["object","null"]}},"required":["id","title","text","url"]}
+""")
+            .build();
+    var server =
+        McpServer.sync(transport)
+            .serverInfo("Sample MCP Server", "1.0.0")
+            .capabilities(McpSchema.ServerCapabilities.builder().tools(false).build())
+            .toolCall(
+                search,
+                (exchange, request) -> {
+                  try {
+                    String query = (String) request.arguments().get("query");
+                    var results = new ArrayList<Map<String, String>>();
+                    if (query != null && !query.isBlank()) {
+                      var page =
+                          client
+                              .vectorStores()
+                              .search(
+                                  vectorStoreId,
+                                  VectorStoreSearchParams.builder().query(query).build());
+                      for (var item : page.data())
+                        results.add(
+                            Map.of(
+                                "id",
+                                item.fileId(),
+                                "title",
+                                item.filename(),
+                                "url",
+                                "https://platform.openai.com/storage/files/" + item.fileId()));
+                    }
+                    return result(Map.of("results", results));
+                  } catch (Exception error) {
+                    return failure(error);
+                  }
+                })
+            .toolCall(
+                fetch,
+                (exchange, request) -> {
+                  try {
+                    String id = (String) request.arguments().get("id");
+                    if (id == null || id.isBlank())
+                      throw new IllegalArgumentException("Document ID is required");
+                    var content =
+                        client
+                            .vectorStores()
+                            .files()
+                            .content(
+                                id,
+                                FileContentParams.builder().vectorStoreId(vectorStoreId).build());
+                    var file =
+                        client
+                            .vectorStores()
+                            .files()
+                            .retrieve(
+                                id,
+                                FileRetrieveParams.builder().vectorStoreId(vectorStoreId).build());
+                    var parts = new ArrayList<String>();
+                    for (var item : content.data()) item.text().ifPresent(parts::add);
+                    String title = client.files().retrieve(id).filename();
+                    var document = new LinkedHashMap<String, Object>();
+                    document.put("id", id);
+                    document.put("title", title);
+                    document.put("text", String.join("\n", parts));
+                    document.put("url", "https://platform.openai.com/storage/files/" + id);
+                    document.put(
+                        "metadata",
+                        file.attributes()
+                            .map(value -> ObjectMappers.jsonMapper().valueToTree(value))
+                            .orElse(null));
+                    return result(document);
+                  } catch (Exception error) {
+                    return failure(error);
+                  }
+                })
+            .build();
+    var httpServer = new Server();
+    var connector = new ServerConnector(httpServer);
+    connector.setHost("127.0.0.1");
+    connector.setPort(8000);
+    httpServer.addConnector(connector);
+    var context = new ServletContextHandler();
+    context.setContextPath("/");
+    context.addServlet(new ServletHolder(transport), "/*");
+    httpServer.setHandler(context);
+    try {
+      httpServer.start();
+      httpServer.join();
+    } finally {
+      server.closeGracefully();
+      httpServer.stop();
+      client.close();
+    }
+
+static McpSchema.CallToolResult result(Map<String, ?> value) throws Exception {
+  String encoded = ObjectMappers.jsonMapper().writeValueAsString(value);
+  return McpSchema.CallToolResult.builder()
+      .structuredContent(value)
+      .addTextContent(encoded)
+      .isError(false)
+      .build();
+}
+
+static McpSchema.CallToolResult failure(Exception error) {
+  return McpSchema.CallToolResult.builder()
+      .isError(true)
+      .addTextContent(
+          error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage())
+      .build();
+}
+```
+
+```ruby
+require "openai"
+require "mcp"
+require "json"
+
+class SearchDocuments < MCP::Tool
+  tool_name "search"
+  description "Search documents and return identities, titles, and citation URLs."
+  input_schema(type: "object", properties: { query: { type: "string" } }, required: ["query"])
+  output_schema(
+    type: "object", properties: {
+      results: {
+        type: "array",
+
+        items: {
+          type: "object",
+
+          properties: {
+            id: { type: "string" },
+            title: { type: "string" },
+            url: { type: "string" }
+          },
+          required: %w[id title url]
+        }
+      }
+    }, required: ["results"]
+  )
+
+  def self.call(query:, server_context:)
+    results = []
+    unless query.strip.empty?
+      response = server_context.fetch(:client).vector_stores.search(server_context.fetch(:store), query: query)
+      results = response.data.map do |item|
+        {
+          id: item.file_id,
+          title: item.filename,
+          url: "https://platform.openai.com/storage/files/#{item.file_id}"
+        }
+      end
+    end
+    result = { results: results }
+    MCP::Tool::Response.new(
+      [
+        {
+          type: "text",
+          text: JSON.generate(result)
+        }
+      ], structured_content: result
+    )
+  end
+end
+
+class FetchDocument < MCP::Tool
+  tool_name "fetch"
+  description "Retrieve a complete document with its citation and metadata."
+  input_schema(type: "object", properties: { id: { type: "string" } }, required: ["id"])
+  output_schema(
+    type: "object", properties: {
+      id: { type: "string" },
+
+      title: { type: "string" },
+
+      text: { type: "string" },
+
+      url: { type: "string" },
+      metadata: { type: ["object", "null"] }
+    }, required: %w[id title text url]
+  )
+
+  def self.call(id:, server_context:)
+    if id.empty?
+      return MCP::Tool::Response.new(
+        [
+          {
+            type: "text",
+            text: "Document ID is required"
+          }
+        ], error: true
+      )
+    end
+
+    client = server_context.fetch(:client)
+    store = server_context.fetch(:store)
+    content = client.vector_stores.files.content(id, vector_store_id: store)
+    info = client.vector_stores.files.retrieve(id, vector_store_id: store)
+    file = client.files.retrieve(id)
+    text = content.data.map(&:text).join("\n")
+    result = {
+      id: id,
+
+      title: file.filename,
+
+      text: text,
+      url: "https://platform.openai.com/storage/files/#{id}"
+    }
+    result[:metadata] = info.attributes unless info.attributes.nil? || info.attributes.empty?
+    MCP::Tool::Response.new(
+      [
+        {
+          type: "text",
+          text: JSON.generate(result)
+        }
+      ], structured_content: result
+    )
+  end
+end
+
+server = MCP::Server.new(
+  name: "Sample MCP Server", version: "1.0.0", tools: [SearchDocuments, FetchDocument],
+  instructions: "Search for relevant documents, then fetch complete content with citations.",
+  server_context: {
+    client: OpenAI::Client.new,
+    store: ENV.fetch("OPENAI_VECTOR_STORE_ID", "vs_123")
+  }
+)
+if ARGV.first == "stdio"
+  MCP::Server::Transports::StdioTransport.new(server).open
+  exit
+end
+
+require "rackup"
+require "rackup/handler/webrick"
+transport = MCP::Server::Transports::StreamableHTTPTransport.new(server, stateless: true, enable_json_response: true)
+app = Rack::URLMap.new("/mcp" => transport)
+Rackup::Handler::WEBrick.run(app, Host: ENV.fetch("MCP_HOST", "127.0.0.1"), Port: Integer(ENV.fetch("PORT", "8000"))) do |http_server|
+  trap("INT") { http_server.shutdown }
+  trap("TERM") { http_server.shutdown }
+end
+```
+
+
+
+
+
+
+
+
+#### Replit setup
+
+
+
+On Replit, configure `OPENAI_API_KEY` with your OpenAI API key in the Secrets UI. In the sample, replace `vs_123` with the ID of the vector store you created earlier for search.
+
+On free Replit accounts, server URLs are active for as long as the editor is active, so while you are testing, you'll need to keep the browser tab open. Select the link icon to get a URL for your MCP server:
 
 ![replit configuration](https://cdn.openai.com/API/docs/images/replit.png)
 
-In the long dev URL, ensure it ends with `/sse/`, which is the server-sent events (streaming) interface to the MCP server. This is the URL you will use to connect your app in ChatGPT and call it via API. An example Replit URL looks like:
 
-```
+
+
+For the Python server, ensure the long dev URL ends with `/sse/`, which is the server-sent events (streaming) interface to the MCP server. This is the URL you will use to connect your app in ChatGPT and call it via API. An example Replit URL looks like:
+
+```text
 https://777xxx.janeway.replit.dev/sse/
 ```
 
+
+
+
+
+
+
+
+For Ruby, install the `openai`, `mcp`, `rackup`, and `webrick` gems, save the Ruby source as `server.rb`, and run `ruby server.rb`. Set `OPENAI_VECTOR_STORE_ID` to your vector store ID and `MCP_HOST` to `0.0.0.0` on Replit. The Ruby server uses Streamable HTTP at `/mcp`; use that path instead of `/sse/` in the connection URL. The Ruby server uses port 8000 by default or the port specified by `PORT`.
+
+
+
+
+
+
+
+Download and extract the [TypeScript samples and locked dependencies](https://developers.openai.com/api/docs/samples/typescript.tar.gz): OpenAI, the MCP SDK, and Zod. Set `OPENAI_API_KEY` and replace `vs_123` with your vector store ID. From the sample project directory, run `pnpm install --ignore-workspace --frozen-lockfile`, then start the server with `node --experimental-strip-types mcp/mcp-server.ts`.
+
+The local server uses Streamable HTTP at `http://127.0.0.1:8000/mcp`. For a hosted deployment, change the `app.listen` binding to `0.0.0.0` and set the `createMcpExpressApp` options to `host: "0.0.0.0"` with `allowedHosts` containing your exact deployment hostname. Keep Host validation enabled, configure HTTPS and access controls at your hosting boundary, and use the `/mcp` path in the connection URL. Change the port number if your host requires a different port.
+
+
+
+
+
+
+
+For Go, use `github.com/openai/openai-go/v3` and `github.com/modelcontextprotocol/go-sdk`. Set `OPENAI_API_KEY`, replace the illustrative `vs_123` value with your existing vector store ID, save the source as `main.go` in your module, and run `go run .`. The server uses Streamable HTTP at `/mcp` on port 8000. Edit the `port` literal to use another port and the `host` literal to bind the server to `0.0.0.0` on Replit.
+
+
+
+
+
+
+
+
 ## Test and connect your MCP server
 
-You can test your MCP server with a deep research model [in the prompts dashboard](https://platform.openai.com/chat). Create a new prompt, or edit an existing one, and add a new MCP tool to the prompt configuration. Remember that MCP servers used via API for deep research have to be configured with no approval required.
+You can test your MCP server with `gpt-6.2-sol` [in the prompts dashboard](https://platform.openai.com/chat). Create a new prompt, or edit an existing one, and add a new MCP tool to the prompt configuration. This compatibility example exposes only read-only `search` and `fetch` tools, so its API request skips approval for those tools. Keep approval enabled for tools that can modify data or take other consequential actions.
 
 If you are testing this server as part of a plugin, follow [Connect and test your plugin](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 
@@ -414,7 +1009,7 @@ curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-  "model": "o4-mini-deep-research",
+  "model": "gpt-6.2-sol",
   "input": [
     {
       "role": "developer",
@@ -458,13 +1053,13 @@ curl https://api.openai.com/v1/responses \
 
 As someone building a custom remote MCP server, authorization and authentication help you protect your data. We recommend using OAuth with [Client ID Metadata Documents](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization#client-id-metadata-documents) for client registration when your authorization server supports CIMD and the plugin creator chooses it. ChatGPT supports CIMD with public-client token exchange (`none`) or signed client assertion token exchange (`private_key_jwt`). Dynamic client registration remains supported when configured. For plugin authentication requirements, see [Authentication](https://developers.openai.com/plugins/build/auth). For protocol details, read the [MCP user guide](https://modelcontextprotocol.io/docs/concepts/transports#authentication-and-authorization) or the [authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization).
 
-If you connect your custom remote MCP server through a plugin, users in your workspace will get an OAuth flow to your service.
+Users link their accounts when your plugin requires OAuth. For public servers and servers with both anonymous and protected tools, choose the appropriate [authentication option](https://developers.openai.com/api/docs/guides/custom-mcp-server.md#how-to-use) when connecting your server.
 
 ### Connect in ChatGPT
 
-1. In [ChatGPT](https://chatgpt.com), open **Settings → Security and login** and turn on **Developer mode**.
-1. Go to [ChatGPT Plugins](https://chatgpt.com/plugins), select the plus button, and connect your server URL in developer mode.
-1. Test your plugin by running prompts in chat and deep research.
+1. Go to [ChatGPT Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**.
+1. Enter your server URL and authentication details. Review the risk warning and select **I understand and want to continue**, then **Create as a plugin**.
+1. Install your plugin and test it by running prompts in chat and deep research.
 
 For detailed setup steps, see [Connect and test your plugin](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 

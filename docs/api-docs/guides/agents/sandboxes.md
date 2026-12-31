@@ -11,8 +11,9 @@ only receives prompt context. Large document sets, generated artifacts,
 commands, previews, and resumable work all need an environment the agent can
 inspect and change.
 
-Sandbox agents are available in the TypeScript and Python Agents SDKs. They
-  are in beta, so API details, defaults, and supported capabilities may change.
+Sandbox agents are available in the TypeScript and Python Agents SDKs.
+
+This guide covers sandboxes in the Agents SDK, where your application runs the harness. For an OpenAI-managed harness, use [Agents API: Connect a sandbox](https://developers.openai.com/api/docs/guides/agents-api/environments/self-hosted.md).
 
 Use sandboxes when the agent needs to manipulate files, run commands, mount a
 data room, produce artifacts, expose a service, or continue stateful work
@@ -34,7 +35,12 @@ review, and recovery state outside any one container.
 
 
   <figure>
-    <figcaption className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+    
+
+![Diagram showing an agent harness running inside sandbox compute with filesystem access and gateway-mediated access to data, APIs, and the web.](<https://developers.openai.com/images/api/agents/harness_with_compute.png>)
+
+
+    <figcaption className="mt-3 text-sm text-secondary">
       Running the harness inside the sandbox can be convenient for prototypes,
       but it puts orchestration and model-directed execution in the same compute
       boundary.
@@ -42,7 +48,12 @@ review, and recovery state outside any one container.
   </figure>
 
   <figure>
-    <figcaption className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+    
+
+![Diagram showing an agent harness separate from sandbox compute, where the harness accesses trusted services and the sandbox executes commands against a filesystem.](<https://developers.openai.com/images/api/agents/harness_separate_from_compute.png>)
+
+
+    <figcaption className="mt-3 text-sm text-secondary">
       The harness can run in your infrastructure while the sandbox handles
       provider-specific, stateful execution.
     </figcaption>
@@ -65,11 +76,11 @@ Common pain points include:
 - Work pauses for human review and then resumes in the same workspace.
 
 If your workflow only needs a short model response and no persistent workspace,
-call the [Responses API](https://developers.openai.com/api/reference/responses/overview) directly or use the
+call the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) directly or use the
 basic Agents SDK runtime without a sandbox.
 
 If shell access is only one occasional tool, start with the hosted shell tool in
-[Using tools](https://developers.openai.com/api/docs/guides/tools#usage-in-the-agents-sdk). Use sandbox
+[Using tools](https://developers.openai.com/api/docs/guides/tools.md#usage-in-the-agents-sdk). Use sandbox
 agents when workspace isolation, sandbox provider choice, or resumable
 filesystem state is part of the product design.
 
@@ -268,6 +279,15 @@ Start with Unix-local for local development on macOS or Linux. It gives you the
 smallest local loop because the runner can create a temporary workspace from the
 agent's default manifest and clean it up after the run.
 
+For the TypeScript SDK, install a trusted Python 3 interpreter on the host before
+creating a session with `UnixLocalSandboxClient`. The SDK uses Python for protected local
+file access and checks `/usr/bin/python3`, `/usr/local/bin/python3`, and
+`/opt/homebrew/bin/python3`. If Python is installed elsewhere, set
+`OPENAI_AGENTS_PYTHON` in the host environment to its absolute executable path
+before starting Node.js. This is a host prerequisite, not a package to install
+inside the sandbox. Session creation fails if no suitable Python
+interpreter is available.
+
 Run a Unix-local sandbox agent
 
 ```typescript
@@ -294,7 +314,7 @@ const manifest = new Manifest({
 
 const agent = new SandboxAgent({
   name: "Renewal Packet Analyst",
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   instructions:
     "Review the workspace before answering. Keep the response concise, " +
     "business-focused, and cite the file names that support each conclusion.",
@@ -346,7 +366,7 @@ manifest = Manifest(
 
 agent = SandboxAgent(
     name="Renewal Packet Analyst",
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     instructions=(
         "Review the workspace before answering. Keep the response concise, "
         "business-focused, and cite the file names that support each conclusion."
@@ -392,7 +412,7 @@ import { DockerSandboxClient } from "@openai/agents/sandbox/local";
 
 const agent = new SandboxAgent({
   name: "Workspace reviewer",
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   instructions: "Inspect the sandbox workspace before answering.",
 });
 
@@ -422,7 +442,10 @@ from agents.sandbox.sandboxes.docker import (
 docker_run_config = RunConfig(
     sandbox=SandboxRunConfig(
         client=DockerSandboxClient(docker_from_env()),
-        options=DockerSandboxClientOptions(image=DEFAULT_PYTHON_SANDBOX_IMAGE),
+        options=DockerSandboxClientOptions(
+            image=DEFAULT_PYTHON_SANDBOX_IMAGE,
+            network_mode="none",
+        ),
     ),
     workflow_name="Docker sandbox review",
 )
@@ -432,6 +455,8 @@ result = await Runner.run(
     "Summarize the renewal blockers and recommend the next two actions.",
     run_config=docker_run_config,
 )
+
+print(result.final_output)
 ```
 
 
@@ -490,12 +515,12 @@ const client = new UnixLocalSandboxClient({
 });
 const agent = new SandboxAgent({
   name: "Workspace builder",
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   instructions: "Inspect the sandbox workspace before answering.",
 });
 
 const session = await client.create({ manifest });
-let conversation: any[] = [];
+let conversation = [];
 let frozenSessionState;
 
 try {
@@ -524,10 +549,11 @@ try {
     content: "Continue from the existing workspace and add tests.",
   });
 
-  await run(agent, conversation, {
+  const secondResult = await run(agent, conversation, {
     maxTurns: 20,
     sandbox: { session: resumedSession },
   });
+  console.log(secondResult.finalOutput);
 } finally {
   await resumedSession.close?.();
 }
@@ -537,7 +563,8 @@ try {
 async with session:
     first_result = await Runner.run(
         agent,
-        "Build the first version of the app.",
+        "Create app.py with an add(a, b) function that returns their sum. "
+        "Run it once to check that add(2, 3) equals 5.",
         max_turns=20,
         run_config=RunConfig(
             sandbox=SandboxRunConfig(session=session),
@@ -553,7 +580,11 @@ frozen_session_state = client.deserialize_session_state(
 conversation.append(
     {
         "role": "user",
-        "content": "Continue from the existing workspace and add tests.",
+        "content": (
+            "Read the existing app.py without replacing it. Add test_app.py with "
+            "two unittest tests: one for positive inputs and one for negative "
+            "inputs. Run both tests."
+        ),
     }
 )
 
@@ -571,6 +602,8 @@ try:
         )
 finally:
     await client.delete(resumed_session)
+
+print(second_result.final_output)
 ```
 
 
@@ -713,17 +746,17 @@ snapshots, or credentials that should live outside your application server.
 Use provider docs for provider-specific setup, credentials, isolation, storage,
 previews, and persistence behavior.
 
-| Provider   | SDK client                | Documentation and examples                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blaxel     | `BlaxelSandboxClient`     | [Sandbox overview](https://docs.blaxel.ai/Sandboxes/Overview)                                                                                                                                                                                                                                                                                                                                                   |
-| Cloudflare | `CloudflareSandboxClient` | [Sandbox documentation](https://developers.cloudflare.com/sandbox/)<br />[OpenAI Agents tutorial](https://docs.cloudflare.com/sandbox/tutorials/openai-agents/)<br />[Sandbox Bridge examples](https://github.com/cloudflare/sandbox-sdk/tree/main/bridge/examples)                                                                                                                       |
-| Daytona    | `DaytonaSandboxClient`    | [Sandbox documentation](https://www.daytona.io/docs/en/sandboxes/)<br />[OpenAI Agents SDK guide](https://www.daytona.io/docs/en/guides/openai-agents/openai-agents-sdk-with-sandboxes)                                                                                                                                                                                                              |
-| Docker     | `DockerSandboxClient`     | [Docker documentation](https://docs.docker.com/)<br />[TypeScript Docker SDK example](https://github.com/openai/openai-agents-js/blob/main/examples/docs/sandbox-agents/docker-client.ts)<br />[Python Docker SDK example](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/docker/docker_runner.py)                                                             |
-| E2B        | `E2BSandboxClient`        | [Sandbox documentation](https://e2b.dev/docs)<br />[OpenAI Agents SDK guide](https://e2b.dev/docs/agents/openai-agents-sdk)<br />[Launch blog](https://e2b.dev/blog/e2b-is-now-in-agents-sdk)                                                                                                                                                                                             |
-| Modal      | `ModalSandboxClient`      | [Sandbox guide](https://modal.com/docs/guide/sandboxes)<br />[Integration blog](https://modal.com/blog/building-with-modal-and-the-openai-agent-sdk)<br />[Example repo](https://github.com/modal-labs/openai-agents-python-example)<br />[Modal extension reference](https://github.com/modal-labs/openai-agents-python-example?tab=readme-ov-file#modal-extension-reference) |
-| Runloop    | `RunloopSandboxClient`    | [Devbox overview](https://docs.runloop.ai/docs/devboxes/overview)<br />[Tunnels](https://docs.runloop.ai/docs/devboxes/tunnels)                                                                                                                                                                                                                                                                      |
-| Unix-local | `UnixLocalSandboxClient`  | [TypeScript local SDK example](https://github.com/openai/openai-agents-js/blob/main/examples/docs/sandbox-agents/basic.ts)<br />[Python local SDK example](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/unix_local_runner.py)                                                                                                                                           |
-| Vercel     | `VercelSandboxClient`     | [Sandbox documentation](https://vercel.com/docs/vercel-sandbox)<br />[OpenAI Agents SDK guide](https://vercel.com/kb/guide/building-an-agent-with-openai-agents-sdk-and-vercel-sandbox)<br />[FastAPI template](https://vercel.com/templates/template/openai-agents-sdk-with-fastapi)<br />[Sample app](https://github.com/vercel-labs/openai-agents-fastapi-starter)          |
+| Provider   | SDK client                | Documentation and examples                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Blaxel     | `BlaxelSandboxClient`     | [Sandbox overview](https://docs.blaxel.ai/Sandboxes/Overview)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Cloudflare | `CloudflareSandboxClient` | [Sandbox documentation](https://developers.cloudflare.com/sandbox/)<br />[OpenAI Agents tutorial](https://docs.cloudflare.com/sandbox/tutorials/openai-agents/)<br />[Sandbox Bridge examples](https://github.com/cloudflare/sandbox-sdk/tree/main/bridge/examples)                                                                                                                                                                                                                                                               |
+| Databricks | `DatabricksSandboxClient` | For Python, install `databricks-openai[sandbox]`.<br />[Sandbox documentation](https://docs.databricks.com/aws/en/compute/serverless/sandbox)<br />[OpenAI Agents SDK example](https://github.com/databricks/databricks-ai-bridge/blob/main/integrations/openai/examples/sandbox_runner.py)<br />[Databricks SDK for Python guide](https://databricks-sdk-py.readthedocs.io/en/latest/sandbox.html) |
+| Daytona    | `DaytonaSandboxClient`    | [Sandbox documentation](https://www.daytona.io/docs/en/sandboxes/)<br />[OpenAI Agents SDK guide](https://www.daytona.io/docs/en/guides/openai-agents/openai-agents-sdk-with-sandboxes)                                                                                                                                                                                                                                                                                                                                                      |
+| Docker     | `DockerSandboxClient`     | [Docker documentation](https://docs.docker.com/)<br />[TypeScript Docker SDK example](https://github.com/openai/openai-agents-js/blob/main/examples/docs/sandbox-agents/docker-client.ts)<br />[Python Docker SDK example](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/docker/docker_runner.py)                                                                                                                                                                                                     |
+| E2B        | `E2BSandboxClient`        | [Sandbox documentation](https://e2b.dev/docs)<br />[OpenAI Agents SDK guide](https://e2b.dev/docs/agents/openai-agents-sdk)<br />[Launch blog](https://e2b.dev/blog/e2b-is-now-in-agents-sdk)                                                                                                                                                                                                                                                                                                                                     |
+| Modal      | `ModalSandboxClient`      | [Sandbox guide](https://modal.com/docs/guide/sandboxes)<br />[Integration blog](https://modal.com/blog/building-with-modal-and-the-openai-agent-sdk)<br />[Example repo](https://github.com/modal-labs/openai-agents-python-example)<br />[Modal extension reference](https://github.com/modal-labs/openai-agents-python-example?tab=readme-ov-file#modal-extension-reference)                                                                                                                                         |
+| Unix-local | `UnixLocalSandboxClient`  | [TypeScript local SDK example](https://github.com/openai/openai-agents-js/blob/main/examples/docs/sandbox-agents/basic.ts)<br />[Python local SDK example](https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/unix_local_runner.py)                                                                                                                                                                                                                                                                                   |
+| Vercel     | `VercelSandboxClient`     | [Sandbox documentation](https://vercel.com/docs/vercel-sandbox)<br />[OpenAI Agents SDK guide](https://vercel.com/kb/guide/building-an-agent-with-openai-agents-sdk-and-vercel-sandbox)<br />[FastAPI template](https://vercel.com/templates/template/openai-agents-sdk-with-fastapi)<br />[Sample app](https://github.com/vercel-labs/openai-agents-fastapi-starter)                                                                                                                                                  |
 
 [sdk-example-agents-as-tools]: https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/sandbox_agents_as_tools.py
 [sdk-example-basic]: https://github.com/openai/openai-agents-python/blob/main/examples/sandbox/basic.py

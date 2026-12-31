@@ -8,7 +8,7 @@ GPT-5 represents a substantial leap forward in agentic task performance, coding,
 
 While we trust it will perform excellently “out of the box” across a wide range of domains, in this guide we’ll cover prompting tips to maximize the quality of model outputs, derived from our experience training and applying the model to real-world tasks. We discuss concepts like improving agentic task performance, ensuring instruction adherence, making use of new API features, and optimizing coding for frontend and software engineering tasks—with key insights into AI code editor Cursor’s prompt tuning work with GPT-5.
 
-We’ve seen significant gains from applying these best practices and adopting our canonical tools whenever possible, and we hope that this guide, along with the [prompt optimizer tool](https://platform.openai.com/chat/edit?optimize=true) we’ve built, will serve as a launchpad for your use of GPT-5. But as always, remember that prompting is not a one-size-fits-all exercise—we encourage you to run experiments and iterate on the foundation offered here to find the best solution for your problem.
+We’ve seen significant gains from applying these best practices and adopting our canonical tools whenever possible, and we hope that this guide will serve as a launchpad for your use of GPT-5. But as always, remember that prompting is not a one-size-fits-all exercise—we encourage you to run experiments and iterate on the foundation offered here to find the best solution for your problem.
 
 ## What's new
 
@@ -32,12 +32,11 @@ We’ve seen significant gains from applying these best practices and adopting o
 - GPT-5 introduced custom tools that accept freeform input and can constrain outputs with a context-free grammar.
 - The model supports function calling and OpenAI-hosted tools, including web search, file search, image generation, code interpreter, and remote MCP.
 
-
 ## Prompting best practices
 
 ### Agentic workflow predictability
 
-We trained GPT-5 with developers in mind: we’ve focused on improving tool calling, instruction following, and long-context understanding to serve as the best foundation model for agentic applications. If adopting GPT-5 for agentic and tool calling flows, we recommend upgrading to the [Responses API](https://developers.openai.com/api/reference/resources/responses), where reasoning is persisted between tool calls, leading to more efficient and intelligent outputs.
+We trained GPT-5 with developers in mind: we’ve focused on improving tool calling, instruction following, and long-context understanding to serve as the best foundation model for agentic applications. If adopting GPT-5 for agentic and tool calling flows, we recommend upgrading to the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create), where reasoning is persisted between tool calls, leading to more efficient and intelligent outputs.
 
 #### Controlling agentic eagerness
 
@@ -318,13 +317,13 @@ By resolving the instruction hierarchy conflicts, GPT-5 elicits much more effici
 - Changing auto-assignment to occur after contacting a patient, auto-assign the earliest same-day slot after informing the patient of your actions. to be consistent with only scheduling with consent.
 - Adding Do not do lookup in the emergency case, proceed immediately to providing 911 guidance. to let the model know it is ok to not look up in case of emergency.
 
-We understand that the process of building prompts is an iterative one, and many prompts are living documents constantly being updated by different stakeholders - but this is all the more reason to thoroughly review them for poorly-worded instructions. Already, we’ve seen multiple early users uncover ambiguities and contradictions in their core prompt libraries upon conducting such a review: removing them drastically streamlined and improved their GPT-5 performance. We recommend testing your prompts in our [prompt optimizer tool](https://platform.openai.com/chat/edit?optimize=true) to help identify these types of issues.
+We understand that the process of building prompts is an iterative one, and many prompts are living documents constantly being updated by different stakeholders - but this is all the more reason to thoroughly review them for poorly-worded instructions. Already, we’ve seen multiple early users uncover ambiguities and contradictions in their core prompt libraries upon conducting such a review: removing them drastically streamlined and improved their GPT-5 performance.
 
 #### Minimal reasoning
 
 In GPT-5, we introduce minimal reasoning effort for the first time: our fastest option that still reaps the benefits of the reasoning model paradigm. We consider this to be the best upgrade for latency-sensitive users, as well as current users of GPT-4.1.
 
-Perhaps unsurprisingly, we recommend prompting patterns that are similar to [GPT-4.1 for best results](https://developers.openai.com/cookbook/examples/gpt4-1_prompting_guide). minimal reasoning performance can vary more drastically depending on prompt than higher reasoning levels, so key points to emphasize include:
+For minimal reasoning, try the patterns in the [archived GPT-4.1 prompting guide](https://developers.openai.com/cookbook/examples/gpt4-1_prompting_guide). Small changes to the prompt can affect performance more at this setting than at higher reasoning levels. Focus on the following techniques.
 
 1. Prompting the model to give a brief explanation summarizing its thought process at the start of the final answer, for example via a bullet point list, improves performance on tasks requiring higher intelligence.
 2. Requesting thorough and descriptive tool-calling preambles that continually update the user on task progress improves performance in agentic workflows.
@@ -425,7 +424,7 @@ wait_ms?: number, // default: 100
 }) => any;
 ```
 
-As shared in the GPT-4.1 prompting guide, the linked [`apply_patch` implementation](https://github.com/openai/openai-cookbook/tree/main/examples/gpt-5/apply_patch.py) is designed to match the model's training distribution. We highly recommend using `apply_patch` for file edits.
+The [archived Cookbook parser](https://github.com/openai/openai-cookbook/blob/06e8eb7f290531f69c21ef2fee1648733d3cae63/examples/gpt-5/apply_patch.py) shows how the original `apply_patch` command read patch text. For new integrations, see how to [apply patch operations](https://developers.openai.com/api/docs/guides/tools-apply-patch#apply-patch-operations) in the Responses API.
 
 #### Taubench-Retail minimal reasoning instructions
 
@@ -592,4 +591,3 @@ Efficiency is key. You have a time limit. Be meticulous in your planning, tool c
 Never use editor tools to edit files. Always use the \`apply_patch\` tool.
 </final_instructions>
 ```
-

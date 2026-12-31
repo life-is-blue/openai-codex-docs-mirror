@@ -4,16 +4,18 @@
 
 Tool search allows the model to dynamically search for and load tools into the model's context as needed. This allows you to avoid loading all tool definitions into the model's context up front and **may help reduce overall token usage and cost**. For optimal cost and latency, tool search is designed to **preserve the model’s cache**. When new tools are discovered by the model, they are injected at the end of the context window.
 
-Only `gpt-5.4` and later models support `tool_search`.
+In the Responses API, only `gpt-5.4` and later models support `tool_search`.
 
-To activate tool search, you must do two things:
+The following configuration and examples use the Responses API. For session-based function loading and automatic MCP discovery, see [Agents API](#agents-api).
+
+To activate tool search in the Responses API, you must do two things:
 
 1. Add `tool_search` as a tool in your `tools` array.
-2. If you are using [functions](https://developers.openai.com/api/docs/guides/function-calling#defining-functions), mark the ones you want to defer with `defer_loading: true`. If you are using [MCP servers](https://developers.openai.com/api/docs/guides/tools-connectors-mcp), set `defer_loading: true` on the MCP server tool definition.
+2. If you are using [functions](https://developers.openai.com/api/docs/guides/function-calling.md#defining-functions), mark the ones you want to defer with `defer_loading: true`. If you are using [MCP servers](https://developers.openai.com/api/docs/guides/tools-connectors-mcp.md), set `defer_loading: true` on the MCP server tool definition.
 
 ### Use namespaces where possible
 
-You can use tool search with deferred [functions](https://developers.openai.com/api/docs/guides/function-calling#defining-functions), [namespaces](https://developers.openai.com/api/docs/guides/function-calling#defining-namespaces), or [MCP servers](https://developers.openai.com/api/docs/guides/tools-connectors-mcp), but we recommend using namespaces or MCP servers when possible. Our models have primarily been trained to search those surfaces, and token savings are usually more material there.
+You can use tool search with deferred [functions](https://developers.openai.com/api/docs/guides/function-calling.md#defining-functions), [namespaces](https://developers.openai.com/api/docs/guides/function-calling.md#defining-namespaces), or [MCP servers](https://developers.openai.com/api/docs/guides/tools-connectors-mcp.md), but we recommend using namespaces or MCP servers when possible. Our models have primarily been trained to search those surfaces, and token savings are usually more material there.
 
 For namespaces, `defer_loading` applies to the functions inside the namespace, not to the namespace object itself.
 
@@ -25,9 +27,7 @@ For maximum token savings, we recommend grouping deferred functions into namespa
 {
     "tools": [
       {
-// highlight-start:subtle
         "type": "namespace",
-// highlight-end
         "name": "crm",
         "description": "CRM tools for customer lookup and order management.",
         "tools": [
@@ -35,9 +35,7 @@ For maximum token savings, we recommend grouping deferred functions into namespa
             "type": "function",
             "name": "list_open_orders",
             "description": "List open orders for a customer ID.",
-// highlight-start:subtle
             "defer_loading": true,
-// highlight-end
             "parameters": {
               "type": "object",
               "properties": {
@@ -61,7 +59,7 @@ Namespaces can have a mix of tools that are deferred and not deferred. Tools wit
 
 ### Tool search types
 
-There are two ways to use tool search:
+Choose between two types of tool search:
 
 - **Hosted tool search:** OpenAI searches across the deferred tools you declared in the request and returns the loaded subset in the same response.
 - **Client-executed tool search:** The model emits a `tool_search_call`, your application performs the lookup, and you return a matching `tool_search_output`.
@@ -73,9 +71,63 @@ Start with hosted tool search if the candidate tools are already known when
 
 ## Hosted tool search
 
-Hosted tool search is the simplest path when you already know the full inventory of [functions](https://developers.openai.com/api/docs/guides/function-calling#defining-functions), [namespaces](https://developers.openai.com/api/docs/guides/function-calling#defining-namespaces), or [MCP servers](https://developers.openai.com/api/docs/guides/tools-connectors-mcp) you want the model to search. You declare them up front, add `{"type": "tool_search"}`, and let the API decide what to load.
+Hosted tool search is the simplest path when you already know the full inventory of [functions](https://developers.openai.com/api/docs/guides/function-calling.md#defining-functions), [namespaces](https://developers.openai.com/api/docs/guides/function-calling.md#defining-namespaces), or [MCP servers](https://developers.openai.com/api/docs/guides/tools-connectors-mcp.md) you want the model to search. You declare them up front, add `{"type": "tool_search"}`, and let the API decide what to load.
 
 Configure hosted tool search
+
+```typescript
+import OpenAI from "openai";
+
+const client = new OpenAI();
+
+const crmNamespace: OpenAI.Responses.NamespaceTool = {
+  type: "namespace",
+  name: "crm",
+  description: "CRM tools for customer lookup and order management.",
+  tools: [
+    {
+      type: "function",
+      name: "get_customer_profile",
+      description: "Fetch a customer profile by customer ID.",
+      parameters: {
+        type: "object",
+        properties: {
+          customer_id: { type: "string" },
+        },
+        required: ["customer_id"],
+        additionalProperties: false,
+      },
+    },
+    {
+      type: "function",
+      name: "list_open_orders",
+      description: "List open orders for a customer ID.",
+      // highlight-start:subtle
+      defer_loading: true,
+      // highlight-end
+      parameters: {
+        type: "object",
+        properties: {
+          customer_id: { type: "string" },
+        },
+        required: ["customer_id"],
+        additionalProperties: false,
+      },
+    },
+  ],
+};
+
+const response = await client.responses.create({
+  model: "gpt-6.3-astra",
+  input: "List open orders for customer CUST-12345.",
+  // highlight-start:subtle
+  tools: [crmNamespace, { type: "tool_search" }],
+  // highlight-end
+  parallel_tool_calls: false,
+});
+
+console.log(response.output);
+```
 
 ```python
 from openai import OpenAI
@@ -120,7 +172,7 @@ crm_namespace = {
 }
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input="List open orders for customer CUST-12345.",
     tools=[
         crm_namespace,
@@ -134,59 +186,151 @@ response = client.responses.create(
 print(response.output)
 ```
 
-```javascript
-import OpenAI from "openai";
+```go
+package main
 
-const client = new OpenAI();
+import (
+	"context"
+	"fmt"
 
-/** @type {OpenAI.Responses.NamespaceTool} */
-const crmNamespace = {
-  type: "namespace",
-  name: "crm",
-  description: "CRM tools for customer lookup and order management.",
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	parameters := map[string]any{
+		"type":                 "object",
+		"properties":           map[string]any{"customer_id": map[string]any{"type": "string"}},
+		"required":             []string{"customer_id"},
+		"additionalProperties": false,
+	}
+	namespace := responses.ToolParamOfNamespace(
+		"CRM tools for customer lookup and order management.",
+		"crm",
+		[]responses.NamespaceToolToolUnionParam{
+			{OfFunction: &responses.NamespaceToolToolFunctionParam{
+				Name: "get_customer_profile", Description: openai.String("Fetch a customer profile by customer ID."), Parameters: parameters,
+			}},
+			{OfFunction: &responses.NamespaceToolToolFunctionParam{
+				Name: "list_open_orders", Description: openai.String("List open orders for a customer ID."), DeferLoading: openai.Bool(true), Parameters: parameters,
+			}},
+		},
+	)
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:             "gpt-6.3-astra",
+		Input:             responses.ResponseNewParamsInputUnion{OfString: openai.String("List open orders for customer CUST-12345.")},
+		Tools:             []responses.ToolUnionParam{namespace, {OfToolSearch: &responses.ToolSearchToolParam{}}},
+		ParallelToolCalls: openai.Bool(false),
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.Output)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.NamespaceTool;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ToolSearchTool;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("List open orders for customer CUST-12345.")
+        .parallelToolCalls(false)
+        .addTool(
+            NamespaceTool.builder()
+                .name("crm")
+                .description("CRM tools for customer lookup and order management.")
+                .addTool(
+                    NamespaceTool.Tool.Function.builder()
+                        .name("get_customer_profile")
+                        .description("Fetch a customer profile by customer ID.")
+                        .strict(true)
+                        .parameters(
+                            JsonValue.from(
+                                Map.of(
+                                    "type",
+                                    "object",
+                                    "properties",
+                                    Map.of("customer_id", Map.of("type", "string")),
+                                    "required",
+                                    List.of("customer_id"),
+                                    "additionalProperties",
+                                    false)))
+                        .build())
+                .addTool(
+                    NamespaceTool.Tool.Function.builder()
+                        .name("list_open_orders")
+                        .description("List open orders for a customer ID.")
+                        .deferLoading(true)
+                        .strict(true)
+                        .parameters(
+                            JsonValue.from(
+                                Map.of(
+                                    "type",
+                                    "object",
+                                    "properties",
+                                    Map.of("customer_id", Map.of("type", "string")),
+                                    "required",
+                                    List.of("customer_id"),
+                                    "additionalProperties",
+                                    false)))
+                        .build())
+                .build())
+        .addTool(ToolSearchTool.builder().execution(ToolSearchTool.Execution.SERVER).build())
+        .build();
+
+client.responses().create(params).outputOrThrow().forEach(System.out::println);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+parameters = {
+  type: :object,
+  properties: { customer_id: { type: :string } },
+  required: ["customer_id"],
+  additionalProperties: false
+}
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "List open orders for customer CUST-12345.",
+  parallel_tool_calls: false,
   tools: [
     {
-      type: "function",
-      name: "get_customer_profile",
-      description: "Fetch a customer profile by customer ID.",
-      parameters: {
-        type: "object",
-        properties: {
-          customer_id: { type: "string" },
+      type: :namespace,
+      name: "crm",
+      description: "CRM tools for customer lookup and order management.",
+      tools: [
+        {
+          type: :function,
+          name: "get_customer_profile",
+          description: "Fetch a customer profile by customer ID.",
+          parameters: parameters
         },
-        required: ["customer_id"],
-        additionalProperties: false,
-      },
+        {
+          type: :function,
+          name: "list_open_orders",
+          description: "List open orders for a customer ID.",
+          defer_loading: true,
+          parameters: parameters
+        }
+      ]
     },
-    {
-      type: "function",
-      name: "list_open_orders",
-      description: "List open orders for a customer ID.",
-      // highlight-start:subtle
-      defer_loading: true,
-      // highlight-end
-      parameters: {
-        type: "object",
-        properties: {
-          customer_id: { type: "string" },
-        },
-        required: ["customer_id"],
-        additionalProperties: false,
-      },
-    },
-  ],
-};
+    { type: :tool_search }
+  ]
+)
 
-const response = await client.responses.create({
-  model: "gpt-5.6",
-  input: "List open orders for customer CUST-12345.",
-  // highlight-start:subtle
-  tools: [crmNamespace, { type: "tool_search" }],
-  // highlight-end
-  parallel_tool_calls: false,
-});
-
-console.log(response.output);
+puts(response.output)
 ```
 
 
@@ -200,9 +344,7 @@ Hosted tool search response
 ```json
 [
   {
-    // highlight-start:subtle
     "type": "tool_search_call",
-    // highlight-end
     "execution": "server",
     "call_id": null,
     "status": "completed",
@@ -211,9 +353,7 @@ Hosted tool search response
     }
   },
   {
-    // highlight-start:subtle
     "type": "tool_search_output",
-    // highlight-end
     "execution": "server",
     "call_id": null,
     "status": "completed",
@@ -264,13 +404,98 @@ Configure the `tool_search` tool with `execution: "client"` and a schema for the
 
 Configure client-executed tool search
 
+```typescript
+import OpenAI from "openai";
+import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
+
+const client = new OpenAI();
+
+const input: OpenAI.Responses.ResponseInput = [
+  {
+    role: "user",
+    content: "Find the shipping ETA tool first, then use it for order_42.",
+  },
+];
+
+const firstResponse = await client.responses.create({
+  model: "gpt-6.3-astra",
+  input,
+  tools: [
+    {
+      type: "tool_search",
+      // highlight-start:subtle
+      execution: "client",
+      // highlight-end
+      description:
+        "Find the project-specific tools needed to continue the task.",
+      parameters: {
+        type: "object",
+        properties: {
+          goal: { type: "string" },
+        },
+        required: ["goal"],
+        additionalProperties: false,
+      },
+    },
+  ],
+  parallel_tool_calls: false,
+});
+
+const searchCall = firstResponse.output.find(
+  (item) => item.type === "tool_search_call"
+);
+
+if (!searchCall) {
+  throw new Error("The response did not include a tool search call.");
+}
+
+const loadedTools: OpenAI.Responses.FunctionTool[] = [
+  {
+    type: "function",
+    name: "get_shipping_eta",
+    description: "Look up shipping ETA details for an order.",
+    defer_loading: true,
+    parameters: {
+      type: "object",
+      properties: {
+        order_id: { type: "string" },
+      },
+      required: ["order_id"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+];
+
+const searchOutput: OpenAI.Responses.ResponseInputItem = {
+  type: "tool_search_output",
+  execution: "client",
+  call_id: searchCall.call_id,
+  status: "completed",
+  tools: loadedTools,
+};
+
+const secondResponse = await client.responses.create({
+  model: "gpt-6.3-astra",
+  input: [
+    ...input,
+    ...toResponseInputItems(firstResponse.output),
+    // highlight-start:subtle
+    searchOutput,
+    // highlight-end
+  ],
+});
+
+console.log(secondResponse.output);
+```
+
 ```python
 from openai import OpenAI
 
 client = OpenAI()
 
 first_response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input="Find the shipping ETA tool first, then use it for order_42.",
     tools=[
         {
@@ -314,9 +539,9 @@ loaded_tools = [
 ]
 
 second_response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
+    previous_response_id=first_response.id,
     input=[
-        *first_response.output,
         {
             # highlight-start:subtle
             "type": "tool_search_output",
@@ -334,82 +559,224 @@ second_response = client.responses.create(
 print(second_response.output)
 ```
 
-```javascript
-import OpenAI from "openai";
+```go
+package main
 
-const client = new OpenAI();
+import (
+	"context"
+	"fmt"
 
-const firstResponse = await client.responses.create({
-  model: "gpt-5.6",
-  input: "Find the shipping ETA tool first, then use it for order_42.",
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	searchTool := responses.ToolUnionParam{OfToolSearch: &responses.ToolSearchToolParam{
+		Execution:   responses.ToolSearchToolExecutionClient,
+		Description: openai.String("Find the project-specific tools needed to continue the task."),
+		Parameters: map[string]any{
+			"type":                 "object",
+			"properties":           map[string]any{"goal": map[string]any{"type": "string"}},
+			"required":             []string{"goal"},
+			"additionalProperties": false,
+		},
+	}}
+	first, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:             "gpt-6.3-astra",
+		Input:             responses.ResponseNewParamsInputUnion{OfString: openai.String("Find the shipping ETA tool first, then use it for order_42.")},
+		Tools:             []responses.ToolUnionParam{searchTool},
+		ParallelToolCalls: openai.Bool(false),
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	callID := ""
+	for _, item := range first.Output {
+		if item.Type == "tool_search_call" {
+			callID = item.CallID
+			break
+		}
+	}
+	if callID == "" {
+		panic("the response did not include a tool search call")
+	}
+	loadedTool := responses.ToolParamOfFunction("get_shipping_eta", map[string]any{
+		"type":                 "object",
+		"properties":           map[string]any{"order_id": map[string]any{"type": "string"}},
+		"required":             []string{"order_id"},
+		"additionalProperties": false,
+	}, true)
+	loadedTool.OfFunction.Description = openai.String("Look up shipping ETA details for an order.")
+	loadedTool.OfFunction.DeferLoading = openai.Bool(true)
+	searchOutput := responses.ResponseInputItemParamOfToolSearchOutput([]responses.ResponseToolSearchOutputItemParamToolUnion{{OfFunction: loadedTool.OfFunction}})
+	searchOutput.OfToolSearchOutput.CallID = openai.String(callID)
+	searchOutput.OfToolSearchOutput.Execution = responses.ResponseToolSearchOutputItemParamExecutionClient
+	searchOutput.OfToolSearchOutput.Status = responses.ResponseToolSearchOutputItemParamStatusCompleted
+
+	second, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:              "gpt-6.3-astra",
+		PreviousResponseID: openai.String(first.ID),
+		Input:              responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{searchOutput}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(second.Output)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.FunctionTool;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseToolSearchOutputItemParam;
+import com.openai.models.responses.ToolSearchTool;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams searchRequest =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Find the shipping ETA tool, then use it for order_42.")
+        .parallelToolCalls(false)
+        .addTool(
+            ToolSearchTool.builder()
+                .execution(ToolSearchTool.Execution.CLIENT)
+                .description("Find the project tools needed to continue the task.")
+                .parameters(
+                    JsonValue.from(
+                        Map.of(
+                            "type",
+                            "object",
+                            "properties",
+                            Map.of("goal", Map.of("type", "string")),
+                            "required",
+                            List.of("goal"),
+                            "additionalProperties",
+                            false)))
+                .build())
+        .build();
+
+var search = client.responses().create(searchRequest);
+var searchCall =
+    search.outputOrThrow().stream()
+        .flatMap(item -> item.toolSearchCall().stream())
+        .findFirst()
+        .orElseThrow(() -> new IllegalStateException("No tool search call returned"));
+
+FunctionTool shippingTool =
+    FunctionTool.builder()
+        .name("get_shipping_eta")
+        .description("Look up shipping details for an order.")
+        .deferLoading(true)
+        .strict(true)
+        .parameters(
+            FunctionTool.Parameters.builder()
+                .putAdditionalProperty("type", JsonValue.from("object"))
+                .putAdditionalProperty(
+                    "properties", JsonValue.from(Map.of("order_id", Map.of("type", "string"))))
+                .putAdditionalProperty("required", JsonValue.from(List.of("order_id")))
+                .putAdditionalProperty("additionalProperties", JsonValue.from(false))
+                .build())
+        .build();
+
+var searchOutput =
+    ResponseToolSearchOutputItemParam.builder()
+        .callId(searchCall.callId().orElseThrow())
+        .execution(ResponseToolSearchOutputItemParam.Execution.CLIENT)
+        .status(ResponseToolSearchOutputItemParam.Status.COMPLETED)
+        .addTool(shippingTool)
+        .build();
+
+var response =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .previousResponseId(search.idOrThrow())
+                .inputOfResponse(List.of(ResponseInputItem.ofToolSearchOutput(searchOutput)))
+                .build());
+
+var loadedCalls =
+    response.outputOrThrow().stream().flatMap(item -> item.functionCall().stream()).toList();
+if (loadedCalls.isEmpty()) {
+  throw new IllegalStateException("No loaded function call returned");
+}
+loadedCalls.forEach(
+    call -> System.out.println(call.nameOrThrow() + "(" + call.argumentsOrThrow() + ")"));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+search = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "Find the shipping ETA tool, then use it for order_42.",
+  parallel_tool_calls: false,
   tools: [
     {
-      type: "tool_search",
-      // highlight-start:subtle
-      execution: "client",
-      // highlight-end
-      description:
-        "Find the project-specific tools needed to continue the task.",
+      type: :tool_search,
+      execution: :client,
+      description: "Find the project tools needed to continue the task.",
       parameters: {
-        type: "object",
-        properties: {
-          goal: { type: "string" },
-        },
+        type: :object,
+        properties: { goal: { type: :string } },
         required: ["goal"],
-        additionalProperties: false,
-      },
-    },
-  ],
-  parallel_tool_calls: false,
-});
+        additionalProperties: false
+      }
+    }
+  ]
+)
+call = search.output.find do |item|
+  item.is_a?(OpenAI::Models::Responses::ResponseToolSearchCall)
+end
+unless call.is_a?(OpenAI::Models::Responses::ResponseToolSearchCall)
+  raise "No tool search call returned"
+end
 
-const searchCall = firstResponse.output.find(
-  (item) => item.type === "tool_search_call"
-);
-
-if (!searchCall) {
-  throw new Error("The response did not include a tool search call.");
-}
-
-/** @type {OpenAI.Responses.Tool[]} */
-const loadedTools = [
-  {
-    type: "function",
-    name: "get_shipping_eta",
-    description: "Look up shipping ETA details for an order.",
-    defer_loading: true,
-    parameters: {
-      type: "object",
-      properties: {
-        order_id: { type: "string" },
-      },
-      required: ["order_id"],
-      additionalProperties: false,
-    },
-    strict: true,
-  },
-];
-
-/** @type {OpenAI.Responses.ResponseToolSearchOutputItemParam} */
-const searchOutput = {
-  type: "tool_search_output",
-  execution: "client",
-  call_id: searchCall.call_id,
-  status: "completed",
-  tools: loadedTools,
-};
-
-const secondResponse = await client.responses.create({
-  model: "gpt-5.6",
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  previous_response_id: search.id,
   input: [
-    ...firstResponse.output,
-    // highlight-start:subtle
-    searchOutput,
-    // highlight-end
-  ],
-});
+    {
+      type: :tool_search_output,
+      call_id: call.call_id,
+      execution: :client,
+      status: :completed,
+      tools: [
+        {
+          type: :function,
+          name: "get_shipping_eta",
+          description: "Look up shipping details for an order.",
+          defer_loading: true,
+          strict: true,
+          parameters: {
+            type: :object,
+            properties: { order_id: { type: :string } },
+            required: ["order_id"],
+            additionalProperties: false
+          }
+        }
+      ]
+    }
+  ]
+)
 
-console.log(secondResponse.output);
+function_calls = response.output.grep(
+  OpenAI::Models::Responses::ResponseFunctionToolCall
+)
+raise "No loaded function call returned" if function_calls.empty?
+
+function_calls.each do |function_call|
+  puts("#{function_call.name}(#{function_call.arguments})")
+end
 ```
 
 
@@ -491,7 +858,13 @@ Make namespace descriptions clear and descriptive of the use case, because the m
 
 ### Understand what gets loaded
 
-`tool_search_output.tools` contains the list of tools that were dynamically loaded by the model. The model will be able to call any of these tools in future turns, so in client mode you do not need to load the same tool again across turns. Tools that were not listed as part of this array will not be available to the model. If you want to disable a loaded tool, you can remove it from the `tool_search_output` item where you define the loaded tool set, but note that changing the loaded tool set will break the model's cache from that point forward.
+`tool_search_output.tools` lists the tools a search loaded. The model can call them on later turns, so in client mode you don't need to load them again.
+
+For deferred MCP tools, keeping [`mcp_list_tools`](https://developers.openai.com/api/docs/guides/tools-connectors-mcp.md#step-1-listing-available-tools) lets the API reuse the server's tool list. That list alone doesn't tell the model which tools the search loaded.
+
+When you [manage conversation state manually](https://developers.openai.com/api/docs/guides/conversation-state.md#manually-manage-conversation-state) with the Responses API, keep your existing input history. Append every item from the response's `output` array in order, including `tool_search_call` and `tool_search_output` for hosted searches. Then add the input for the next turn.
+
+To disable a tool you loaded in client mode, remove it from the `tool_search_output` item you supplied. Changing the list invalidates the model's cache from that point on.
 
 ### Advanced injection patterns
 
@@ -532,7 +905,248 @@ Set `role` to `developer` and include the tools to add in the item's `tools` arr
 
 Tools in an `additional_tools` item become available only after that item appears in the input. When you manually round-trip conversation items, preserve the item's position so the model sees the same tools at the same point in the conversation.
 
+## Agents API
+
+The [Agents API](https://developers.openai.com/api/docs/guides/agents-api/overview.md) loads function definitions eagerly by default. To defer selected functions, include `{ "type": "tool_search" }` in `agent.tools` and set `defer_loading: true` on each function you want the agent to discover on demand. Adding `tool_search` does not defer every function.
+
+Your session request still supplies the full function definition, including its name, description, and argument schema. Tool search changes when that definition reaches the model. After discovery, your application handles the function call and returns its result as usual. See [Functions](https://developers.openai.com/api/docs/guides/agents-api/tools/functions.md) for result handling.
+
+Set `OPENAI_API_KEY` before running this example:
+
+Load function tools only when needed
+
+```typescript
+import OpenAI from "openai";
+const client = new OpenAI();
+
+const result = await client.beta.agents.sessions.create({
+  agent: {
+    model: "gpt-6-astra",
+    tools: [
+      {
+        type: "tool_search",
+      },
+      {
+        type: "function",
+        name: "lookup_account",
+        description: "Find an account by its account number.",
+        parameters: {
+          type: "object",
+          properties: {
+            account_id: {
+              type: "string",
+            },
+          },
+          required: ["account_id"],
+          additionalProperties: false,
+        },
+        defer_loading: true,
+      },
+    ],
+  },
+  environment: {
+    type: "none",
+  },
+  input: [
+    {
+      role: "user",
+      content: [
+        {
+          type: "input_text",
+          text: "Look up account 42.",
+        },
+      ],
+    },
+  ],
+});
+console.log(result.id);
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+
+result = client.beta.agents.sessions.create(
+    agent={
+        "model": "gpt-6-astra",
+        "tools": [
+            {"type": "tool_search"},
+            {
+                "type": "function",
+                "name": "lookup_account",
+                "description": "Find an account by its account number.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"account_id": {"type": "string"}},
+                    "required": ["account_id"],
+                    "additionalProperties": False,
+                },
+                "defer_loading": True,
+            },
+        ],
+    },
+    environment={"type": "none"},
+    input=[
+        {
+            "role": "user",
+            "content": [{"type": "input_text", "text": "Look up account 42."}],
+        }
+    ],
+)
+print(result.id)
+```
+
+```go
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+)
+
+ctx := context.Background()
+client := openai.NewClient()
+result, err := client.Beta.Agents.Sessions.New(ctx,
+	openai.BetaAgentSessionNewParams{
+		Agent: openai.BetaAgentSessionNewParamsAgent{
+			Model: openai.String("gpt-6-astra"),
+			Tools: []openai.AgentToolParamUnion{
+				{OfParamToolSearch: &openai.AgentToolParamToolSearch{}},
+				{
+					OfParamFunction: &openai.AgentToolParamFunction{
+						Name:        "lookup_account",
+						Description: "Find an account by its account number.",
+						Parameters: map[string]any{
+							"type":                 "object",
+							"properties":           map[string]any{"account_id": map[string]any{"type": "string"}},
+							"required":             []any{"account_id"},
+							"additionalProperties": false,
+						},
+						DeferLoading: openai.Bool(true),
+					},
+				},
+			},
+		},
+		Environment: openai.EnvironmentParamUnion{OfParamNone: &openai.EnvironmentParamNone{}},
+		Input: openai.BetaAgentSessionNewParamsInputUnion{
+			OfArrayOfInputMessages: []openai.AgentSessionInputMessageParam{
+				{
+					Content: []openai.InputContentParamUnion{
+						{OfParamInputText: &openai.InputContentParamInputText{Text: "Look up account 42."}},
+					},
+				},
+			},
+		},
+	})
+if err != nil {
+	panic(err)
+}
+fmt.Println(result.ID)
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.beta.agents.AgentToolParam;
+import com.openai.models.beta.agents.sessions.SessionCreateParams;
+import java.util.List;
+import java.util.Map;
+
+OpenAIClient client = OpenAIOkHttpClient.fromEnv();
+var result =
+    client
+        .beta()
+        .agents()
+        .sessions()
+        .create(
+            SessionCreateParams.builder()
+                .agent(
+                    SessionCreateParams.Agent.builder()
+                        .model("gpt-6-astra")
+                        .addToolToolSearch()
+                        .addTool(
+                            AgentToolParam.Function.builder()
+                                .name("lookup_account")
+                                .description("Find an account by its account number.")
+                                .parameters(
+                                    AgentToolParam.Function.Parameters.builder()
+                                        .putAdditionalProperty("type", JsonValue.from("object"))
+                                        .putAdditionalProperty(
+                                            "properties",
+                                            JsonValue.from(
+                                                Map.of("account_id", Map.of("type", "string"))))
+                                        .putAdditionalProperty(
+                                            "required", JsonValue.from(List.of("account_id")))
+                                        .putAdditionalProperty(
+                                            "additionalProperties", JsonValue.from(false))
+                                        .build())
+                                .deferLoading(true)
+                                .build())
+                        .build())
+                .environmentNone()
+                .input("Look up account 42.")
+                .build());
+System.out.println(result.idOrThrow());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+result = client.beta.agents.sessions.create(
+  agent: {
+    model: "gpt-6-astra",
+    tools: [
+      { type: "tool_search" },
+      {
+        type: "function",
+        name: "lookup_account",
+        description: "Find an account by its account number.",
+        parameters: {
+          type: "object",
+          properties: { account_id: { type: "string" } },
+          required: ["account_id"],
+          additionalProperties: false
+        },
+        defer_loading: true
+      }
+    ]
+  },
+  environment: { type: "none" },
+  input: [
+    {
+      role: "user",
+      content: [
+        {
+          type: "input_text",
+          text: "Look up account 42."
+        }
+      ]
+    }
+  ]
+)
+puts result.id
+```
+
+
+### Choose a function loading strategy
+
+| Strategy         | Configuration                                        | Useful for                                                    | Tradeoff                                                                                 |
+| ---------------- | ---------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Eager loading    | Omit `defer_loading` or set it to `false`.           | A small set of functions, or functions needed for most tasks. | Unused definitions occupy context. Changing a definition can invalidate a cached prefix. |
+| Deferred loading | Set `defer_loading: true` and include `tool_search`. | A large catalog where each task needs only a few functions.   | Discovery adds a step and depends on finding the relevant tool.                          |
+
+Mixing eager and deferred functions in an Agents API session is supported but generally not recommended. Give deferred functions clear names and descriptions. Compare task completion, input-token usage, and latency with representative requests before choosing a default.
+
+### MCP and plugin tools
+
+MCP tools use automatic discovery in the Agents API when the model and provider support tool search. The runtime defers MCP tools and adds tool search when searchable deferred tools are available. This applies to remote MCPs, executor MCPs, and MCP tools supplied by plugins.
+
+You do not need to add `{ "type": "tool_search" }` just for MCP tools or set a function-level `defer_loading` flag on an MCP server. Configure the server using [MCP connections](https://developers.openai.com/api/docs/guides/agents-api/tools/mcp.md). The Responses API configuration earlier in this guide does not apply to Agents API MCP servers.
+
 ## Related guides
 
-- Use [function calling](https://developers.openai.com/api/docs/guides/function-calling) to define callable functions and custom tools.
-- Use [Using tools](https://developers.openai.com/api/docs/guides/tools) for the broader tool landscape across Responses.
+- Use [function calling](https://developers.openai.com/api/docs/guides/function-calling.md) to define callable functions and custom tools.
+- Use [Using tools](https://developers.openai.com/api/docs/guides/tools.md) for the broader tool landscape across Responses.

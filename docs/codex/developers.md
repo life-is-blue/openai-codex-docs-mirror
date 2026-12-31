@@ -6,6 +6,10 @@
   title="Developers"
   description="Use Codex with codebases, development environments, automation, and your team's tools."
   intro="Codex supports everyday code work and deeper integrations across local and cloud environments. Its developer workflows span code review, the integrated terminal, reusable skills and plugins, automation with the SDK and App Server, team tools, and reference material for each surface."
+  video={{
+    title: "What's new in Codex for engineers",
+    videoId: "eiQgljOrkWU",
+  }}
   primaryCta={{
     label: "Explore workflows",
     href: "/codex/code-review?surface=app",
@@ -54,6 +58,20 @@
           icon: "connect",
         },
         {
+          title: "Site tools (WebMCP)",
+          description:
+            "Use WebMCP to give AI agents a direct way to work with your website.",
+          href: "/codex/webmcp",
+          icon: "tools",
+        },
+        {
+          title: "Annotations Extensibility",
+          description:
+            "Customize website selection, context, and controls for browser annotations.",
+          href: "/codex/annotations-extensibility",
+          icon: "chat",
+        },
+        {
           title: "Hooks",
           description: "Run custom commands when Codex emits lifecycle events.",
           href: "/codex/hooks",
@@ -79,16 +97,30 @@
           icon: "terminal",
         },
         {
-          title: "Cloud environment",
-          description: "Delegate work to a configured cloud environment.",
-          href: "/codex/environments/cloud-environment",
-          icon: "storage",
-        },
-        {
           title: "Git worktrees",
           description: "Isolate parallel changes in separate working trees.",
           href: "/codex/environments/git-worktrees",
           icon: "folder",
+        },
+        {
+          title: "Dev box",
+          description: "Connect Codex to a private development host over SSH.",
+          href: "/codex/environments/dev-box",
+          icon: "storage",
+        },
+      ],
+    },
+    {
+      title: "Codex Cloud",
+      description:
+        "Run coding tasks in the cloud with your project tools and service access.",
+      pages: [
+        {
+          title: "Cloud environments",
+          description:
+            "Create, configure, and share reusable setups for cloud tasks.",
+          href: "/codex/environments/cloud-environments",
+          icon: "storage",
         },
       ],
     },
@@ -107,13 +139,6 @@
           description: "Integrate with the protocol that powers Codex clients.",
           href: "/codex/app-server",
           icon: "storage",
-        },
-        {
-          title: "MCP Server",
-          description:
-            "Expose Codex capabilities through Model Context Protocol.",
-          href: "/codex/mcp-server",
-          icon: "connect",
         },
         {
           title: "GitHub Action",
@@ -141,9 +166,16 @@
           icon: "github",
         },
         {
+          title: "GitLab (Beta)",
+          description:
+            "Connect projects, delegate work, and review merge requests.",
+          href: "/codex/third-party/gitlab",
+          icon: "connect",
+        },
+        {
           title: "Slack",
           description:
-            "Start Codex chats from external discussions and return results.",
+            "Start requests with ChatGPT in Slack and delegate repository work to Codex Cloud.",
           href: "/codex/third-party/slack",
           icon: "chat",
         },

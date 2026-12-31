@@ -68,13 +68,6 @@
           icon: "shieldCheck",
         },
         {
-          title: "Codex Security cloud FAQ",
-          description:
-            "Get answers about cloud scans, findings, privacy, and access.",
-          href: "/codex/security/faq",
-          icon: "chat",
-        },
-        {
           title: "Codex Security plugin",
           description:
             "Run security workflows from the ChatGPT desktop app and Codex CLI.",
@@ -82,11 +75,37 @@
           icon: "plugin",
         },
         {
-          title: "Codex Security cloud setup",
+          title: "Codex Security CLI",
           description:
-            "Connect repositories and configure cloud security scans.",
+            "Run local security scans and automate repository reviews.",
+          href: "/codex/security/cli",
+          icon: "terminal",
+        },
+        {
+          title: "Codex Security TypeScript SDK",
+          description:
+            "Integrate security scanning and progress reporting into developer tools.",
+          href: "/codex/security/sdk",
+          icon: "code",
+        },
+        {
+          title: "Daybreak Defense Factory setup",
+          description: "Connect GitHub and scan a repository with Daybreak.",
           href: "/codex/security/setup",
           icon: "storage",
+        },
+        {
+          title: "Review findings and fixes",
+          description:
+            "Assess a finding and review its patch before opening a pull request.",
+          href: "/codex/security/findings-and-fixes",
+          icon: "code",
+        },
+        {
+          title: "Security Review",
+          description: "Run in-depth security reviews on GitHub pull requests.",
+          href: "/codex/security/security-review",
+          icon: "shieldCheck",
         },
         {
           title: "Threat model",
@@ -94,18 +113,32 @@
           href: "/codex/security/threat-model",
           icon: "webSearch",
         },
+        {
+          title: "Daybreak Defense Factory FAQ",
+          description:
+            "Get answers about cloud scans, findings, privacy, and access.",
+          href: "/codex/security/faq",
+          icon: "chat",
+        },
       ],
     },
     {
-      title: "Safety",
-      description: "Review policy and safeguards for cybersecurity tasks.",
+      title: "Cyber safety",
+      description: "Choose approved models and configure safe engagements.",
       pages: [
         {
-          title: "Cyber safety",
+          title: "Models & Trusted Access",
           description:
-            "Understand how Codex handles security-sensitive requests.",
+            "Choose a cybersecurity model and request Trusted Access.",
           href: "/codex/cyber-safety",
           icon: "userLock",
+        },
+        {
+          title: "Recommended configuration",
+          description:
+            "Isolate the environment, enforce scope, and review sensitive actions.",
+          href: "/codex/cyber-safety/recommended-configuration",
+          icon: "settings",
         },
       ],
     },

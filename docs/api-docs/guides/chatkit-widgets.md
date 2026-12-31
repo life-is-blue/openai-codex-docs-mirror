@@ -22,7 +22,9 @@ Widget actions allow users to trigger logic from the UI. Actions can be bound to
 
 Capture widget events with the `onAction` callback from `WidgetsOption` or equivalent React hook. Forward the action payload to your backend to handle actions.
 
-```ts
+Client: forward a widget action to the server
+
+```typescript
 chatkit.setOptions({
   widgets: {
     async onAction(action, item) {
@@ -36,11 +38,12 @@ chatkit.setOptions({
 });
 ```
 
+
 Looking for a full server example? See the [ChatKit Python SDK
   docs](https://openai.github.io/chatkit-python-sdk/guides/widget-actions) for
   an end-to-end walkthrough.
 
-Learn more in the [actions docs](https://developers.openai.com/api/docs/guides/chatkit-actions).
+Learn more in the [actions docs](https://developers.openai.com/api/docs/guides/chatkit-actions.md).
 
 ## Reference
 

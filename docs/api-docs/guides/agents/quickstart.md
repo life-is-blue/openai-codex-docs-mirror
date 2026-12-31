@@ -8,11 +8,7 @@ Use this page when you want the shortest path to a working SDK-based agent. The 
 
 Create a project, install the SDK, and set your API key.
 
-
-
-Create an API Key
-
-
+[Create an API Key](https://platform.openai.com/api-keys)
 
 
 
@@ -27,6 +23,7 @@ pip install openai-agents
 export OPENAI_API_KEY=sk-...
 ```
 
+
 ## Create and run your first agent
 
 Start with one focused agent and one turn. The SDK handles the model call and returns a result object with the final output plus the run history.
@@ -39,7 +36,7 @@ import { Agent, run } from "@openai/agents";
 const agent = new Agent({
   name: "History tutor",
   instructions: "You answer history questions clearly and concisely.",
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
 });
 
 const result = await run(agent, "When did the Roman Empire fall?");
@@ -54,7 +51,7 @@ from agents import Agent, Runner
 agent = Agent(
     name="History tutor",
     instructions="You answer history questions clearly and concisely.",
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
 )
 
 
@@ -149,7 +146,7 @@ if __name__ == "__main__":
 ```
 
 
-Use the shared [Using tools](https://developers.openai.com/api/docs/guides/tools#usage-in-the-agents-sdk) guide when you need hosted tools, tool search, or agents-as-tools.
+Use the shared [Using tools](https://developers.openai.com/api/docs/guides/tools.md#usage-in-the-agents-sdk) guide when you need hosted tools, tool search, or agents-as-tools.
 
 ## Add specialist agents
 
@@ -233,23 +230,21 @@ Once the first run works, continue with the guide that matches the next capabili
 
 
 
-  [Agent definitions
+  [Agent definitions](https://developers.openai.com/api/docs/guides/agents/define-agents.md)
+
+Shape one specialist cleanly before you scale the workflow.
 
 
+  [Using tools](https://developers.openai.com/api/docs/guides/tools.md#usage-in-the-agents-sdk)
 
-        Shape one specialist cleanly before you scale the workflow.](https://developers.openai.com/api/docs/guides/agents/define-agents)
-  [Using tools
-
-
-
-        Add hosted tools, function tools, and agents-as-tools.](https://developers.openai.com/api/docs/guides/tools#usage-in-the-agents-sdk)
-  [Running agents
+Add hosted tools, function tools, and agents-as-tools.
 
 
+  [Running agents](https://developers.openai.com/api/docs/guides/agents/running-agents.md)
 
-        Learn the agent loop, streaming, and continuation strategies.](https://developers.openai.com/api/docs/guides/agents/running-agents)
-  [Orchestration and handoffs
+Learn the agent loop, streaming, and continuation strategies.
 
 
+  [Orchestration and handoffs](https://developers.openai.com/api/docs/guides/agents/orchestration.md)
 
-        Decide when specialists should take over the conversation.](https://developers.openai.com/api/docs/guides/agents/orchestration)
+Decide when specialists should take over the conversation.

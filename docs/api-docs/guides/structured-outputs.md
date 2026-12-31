@@ -4,21 +4,23 @@
 
 JSON is one of the most widely used formats in the world for applications to exchange data.
 
-Structured Outputs is a feature that ensures the model will always generate responses that adhere to your supplied [JSON Schema](https://json-schema.org/overview/what-is-jsonschema), so you don't need to worry about the model omitting a required key, or hallucinating an invalid enum value.
+Structured Outputs constrains completed, non-refusal model output to your supplied [JSON Schema](https://json-schema.org/overview/what-is-jsonschema). Your application still needs to handle refusals, incomplete responses, and API errors, and validate any business rules that the schema does not express.
 
 Some benefits of Structured Outputs include:
 
-1. **Reliable type-safety:** No need to validate or retry incorrectly formatted responses
+1. **Schema adherence:** Required fields and enum values follow the supported JSON Schema you supply
 1. **Explicit refusals:** Safety-based model refusals are now programmatically detectable
 1. **Simpler prompting:** No need for strongly worded prompts to achieve consistent formatting
 
-In addition to supporting JSON Schema in the REST API, the OpenAI SDKs for [Python](https://github.com/openai/openai-python/blob/main/helpers.md#structured-outputs-parsing-helpers) and [JavaScript](https://github.com/openai/openai-node/blob/master/helpers.md#structured-outputs-parsing-helpers) also make it easy to define object schemas using [Pydantic](https://docs.pydantic.dev/latest/) and [Zod](https://zod.dev/) respectively. Below, you can see how to extract information from unstructured text that conforms to a schema defined in code.
+In addition to supporting JSON Schema in the REST API, the OpenAI libraries for [Python](https://github.com/openai/openai-python/blob/main/helpers.md#structured-outputs-parsing-helpers) and [JavaScript](https://github.com/openai/openai-node/blob/main/docs/structured-outputs.md) also let you define object schemas using [`pydantic.BaseModel`](https://docs.pydantic.dev/latest/) and [`z.object`](https://zod.dev/) respectively. Below, you can see how to extract information from unstructured text that conforms to a schema defined in code.
+
+The Ruby SDK supports schemas defined with Sorbet `T::Struct` and returns typed parsed results.
 
 
 
 Getting a structured response
 
-```javascript
+```typescript
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
@@ -32,7 +34,7 @@ const CalendarEvent = z.object({
 });
 
 const response = await openai.responses.parse({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     { role: "system", content: "Extract the event information." },
     {
@@ -62,7 +64,7 @@ class CalendarEvent(BaseModel):
 
 
 response = client.responses.parse(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {"role": "system", "content": "Extract the event information."},
         {
@@ -76,27 +78,224 @@ response = client.responses.parse(
 event = response.output_parsed
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"name":         map[string]any{"type": "string"},
+			"date":         map[string]any{"type": "string"},
+			"participants": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+		},
+		"required":             []string{"name", "date", "participants"},
+		"additionalProperties": false,
+	}
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("Extract the event information.")},
+				responses.EasyInputMessageRoleSystem,
+			),
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("Alice and Bob are going to a science fair on Friday.")},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "event", Schema: schema, Strict: openai.Bool(true)},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+Map<String, Object> schema =
+    Map.of(
+        "type",
+        "object",
+        "properties",
+        Map.of(
+            "name", Map.of("type", "string"),
+            "date", Map.of("type", "string"),
+            "participants", Map.of("type", "array", "items", Map.of("type", "string"))),
+        "required",
+        List.of("name", "date", "participants"),
+        "additionalProperties",
+        false);
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content("Extract the event information.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("Alice and Bob are going to a science fair on Friday.")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("event")
+                        .strict(true)
+                        .schema(
+                            JsonValue.from(schema)
+                                .convert(ResponseFormatTextJsonSchemaConfig.Schema.class))
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "participants": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["name", "date", "participants"],
+      "additionalProperties": false
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "event",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(
+    ResponseItem.CreateSystemMessageItem("Extract the event information.")
+);
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem(
+        "Alice and Bob are going to a science fair on Friday."
+    )
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+# gem install openai sorbet-runtime
+require "openai"
+require "openai/helpers/sorbet"
+
+class CalendarEvent < T::Struct
+  const :name, String
+  const :date, String
+  const :participants, T::Array[String]
+end
+
+client = OpenAI::Client.new
+schema = OpenAI::StructuredOutput.from_sorbet(CalendarEvent)
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "Extract the event information."
+    },
+    {
+      role: :user,
+      content: "Alice and Bob are going to a science fair on Friday."
+    }
+  ],
+  text: schema
+)
+
+raise "Response ended with status: #{response.status}" unless response.status == OpenAI::Responses::ResponseStatus::COMPLETED
+
+message = response.output.grep(OpenAI::Responses::ResponseOutputMessage).fetch(0)
+output_text = message.content.grep(OpenAI::Responses::ResponseOutputText).first
+raise "No structured output returned (the model may have refused)" unless output_text
+
+event = T.cast(output_text.parsed, CalendarEvent)
+puts(event.name, event.date, event.participants.join(", "))
+```
+
 
 
 ### Supported models
 
-Structured Outputs is available in our [latest large language models](https://developers.openai.com/api/docs/models), starting with GPT-4o. For new projects, start with [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol). Older models like `gpt-4-turbo` and earlier may use [JSON mode](#json-mode) instead.
-
-
+Structured Outputs is available in our [latest large language models](https://developers.openai.com/api/docs/models), starting with GPT-4o. For new projects, start with [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Older models like `gpt-4-turbo` and earlier may use [JSON mode](#json-mode) instead.
 
 
   
 
 When to use Structured Outputs via function calling vs via 
-    
-text.format
+    `text.format`
+
+
 
 
 
 
 Structured Outputs is available in two forms in the OpenAI API:
 
-1. When using [function calling](https://developers.openai.com/api/docs/guides/function-calling)
+1. When using [function calling](https://developers.openai.com/api/docs/guides/function-calling.md)
 2. When using a `json_schema` response format
 
 Function calling is useful when you are building an application that bridges the models and functionality of your application.
@@ -107,9 +306,7 @@ Conversely, Structured Outputs via `response_format` are more suitable when you 
 
 For example, if you are building a math tutoring application, you might want the assistant to respond to your user using a specific JSON Schema so that you can generate a UI that displays different parts of the model's output in distinct ways.
 
-Put simply:
-
-
+In practice:
 
 
   - If you are connecting the model to tools, functions, data, etc. in your
@@ -124,19 +321,19 @@ Put simply:
   The remainder of this guide will focus on non-function calling use cases in
     the Responses API. To learn more about how to use Structured Outputs with
     function calling, check out the 
-    [Function Calling](https://developers.openai.com/api/docs/guides/function-calling#function-calling-with-structured-outputs) 
+    [Function Calling](https://developers.openai.com/api/docs/guides/function-calling.md#strict-mode) 
     guide.
+
+
 
 
 ### Structured Outputs vs JSON mode
 
-Structured Outputs is the evolution of [JSON mode](#json-mode). While both ensure valid JSON is produced, only Structured Outputs ensure schema adherence. Both Structured Outputs and JSON mode are supported in the Responses API, Chat Completions API, Assistants API, Fine-tuning API and Batch API.
+Structured Outputs is the evolution of [JSON mode](#json-mode). While both ensure valid JSON is produced, only Structured Outputs ensure schema adherence. Both Structured Outputs and JSON mode are supported in the Responses API, Chat Completions API, Fine-tuning API and Batch API.
 
 We recommend always using Structured Outputs instead of JSON mode when possible.
 
 However, Structured Outputs with `response_format: {type: "json_schema", ...}` is only supported with the `gpt-4o-mini`, `gpt-4o-mini-2024-07-18`, and `gpt-4o-2024-08-06` model snapshots and later.
-
-
 
 
 |                                            | Structured Outputs                                                                                                             | JSON Mode                                  |
@@ -144,7 +341,9 @@ However, Structured Outputs with `response_format: {type: "json_schema", ...}` i
 | **Outputs valid JSON**                     | Yes                                                                                                                            | Yes                                        |
 | **Adheres to schema**                      | Yes (see [supported schemas](#supported-schemas))                                               | No                                         |
 | **Compatible models**                      | `gpt-4o-mini`, `gpt-4o-2024-08-06`, and later                                                                                  | `gpt-3.5-turbo`, `gpt-4-*`, `gpt-4o-*`, and compatible GPT-5 models |
-| **Enabling**                               | `text: { format: { type: "json_schema", "strict": true, "schema": ... } }`                                       | `text: { format: { type: "json_object" } }` |
+| **Enabling**                               | `text: { format: { type: "json_schema", "name": "math_response", "strict": true, "schema": ... } }`                                       | `text: { format: { type: "json_object" } }` |
+
+
 
 
 ## Examples
@@ -160,11 +359,9 @@ Chain of thought
 You can ask the model to output an answer in a structured, step-by-step way, to guide the user through the solution.
 
 
-
-
   Structured Outputs for chain-of-thought math tutoring
 
-```javascript
+```typescript
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
@@ -182,7 +379,7 @@ const MathReasoning = z.object({
 });
 
 const response = await openai.responses.parse({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "system",
@@ -217,7 +414,7 @@ class MathReasoning(BaseModel):
 
 
 response = client.responses.parse(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "system",
@@ -231,12 +428,247 @@ response = client.responses.parse(
 math_reasoning = response.output_parsed
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	step := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"explanation": map[string]any{"type": "string"},
+			"output":      map[string]any{"type": "string"},
+		},
+		"required":             []string{"explanation", "output"},
+		"additionalProperties": false,
+	}
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"steps":        map[string]any{"type": "array", "items": step},
+			"final_answer": map[string]any{"type": "string"},
+		},
+		"required":             []string{"steps", "final_answer"},
+		"additionalProperties": false,
+	}
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("You are a helpful math tutor. Guide the user through the solution step by step.")},
+				responses.EasyInputMessageRoleSystem,
+			),
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("how can I solve 8x + 7 = -23")},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "math_reasoning", Schema: schema, Strict: openai.Bool(true)},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+Map<String, Object> schema =
+    Map.of(
+        "type",
+        "object",
+        "properties",
+        Map.of(
+            "steps",
+                Map.of(
+                    "type",
+                    "array",
+                    "items",
+                    Map.of(
+                        "type",
+                        "object",
+                        "properties",
+                        Map.of(
+                            "explanation", Map.of("type", "string"),
+                            "output", Map.of("type", "string")),
+                        "required",
+                        List.of("explanation", "output"),
+                        "additionalProperties",
+                        false)),
+            "final_answer", Map.of("type", "string")),
+        "required",
+        List.of("steps", "final_answer"),
+        "additionalProperties",
+        false);
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content(
+                            "You are a helpful math tutor. Guide the user through the solution step by step.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("How can I solve 8x + 7 = -23?")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("math_reasoning")
+                        .strict(true)
+                        .schema(
+                            JsonValue.from(schema)
+                                .convert(ResponseFormatTextJsonSchemaConfig.Schema.class))
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using System.Text.Json;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "explanation": { "type": "string" },
+              "output": { "type": "string" }
+            },
+            "required": ["explanation", "output"],
+            "additionalProperties": false
+          }
+        },
+        "final_answer": { "type": "string" }
+      },
+      "required": ["steps", "final_answer"],
+      "additionalProperties": false
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "math_response",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(ResponseItem.CreateSystemMessageItem("You are a helpful math tutor. Guide the user through the solution step by step."));
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("How can I solve 8x + 7 = -23?"));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+using JsonDocument parsed = JsonDocument.Parse(response.GetOutputText());
+Console.WriteLine(parsed.RootElement);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+step_schema = {
+  type: :object,
+  properties: {
+    explanation: { type: :string },
+    output: { type: :string }
+  },
+  required: %w[explanation output],
+  additionalProperties: false
+}
+math_schema = {
+  type: :object,
+  properties: {
+    steps: {
+      type: :array,
+      items: step_schema
+    },
+    final_answer: { type: :string }
+  },
+  required: %w[steps final_answer],
+  additionalProperties: false
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "You are a helpful math tutor. Guide the user through the solution step by step."
+    },
+    {
+      role: :user,
+      content: "How can I solve 8x + 7 = -23?"
+    }
+  ],
+  text: {
+    format: {
+      type: :json_schema,
+      name: "math_reasoning",
+      strict: true,
+      schema: math_schema
+    }
+  }
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": [
       {
         "role": "system",
@@ -276,6 +708,8 @@ curl https://api.openai.com/v1/responses \
     }
   }'
 ```
+
+
 
 
 
@@ -324,10 +758,9 @@ Structured data extraction
 You can define structured fields to extract from unstructured input data, such as research papers.
 
 
-
   Extracting data from research papers using Structured Outputs
 
-```javascript
+```typescript
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
@@ -342,7 +775,7 @@ const ResearchPaperExtraction = z.object({
 });
 
 const response = await openai.responses.parse({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "system",
@@ -374,7 +807,7 @@ class ResearchPaperExtraction(BaseModel):
 
 
 response = client.responses.parse(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "system",
@@ -398,12 +831,247 @@ response = client.responses.parse(
 research_paper = response.output_parsed
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+const researchPaperText = "Attention Is All You Need by Ashish Vaswani, Noam Shazeer, " +
+	"Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, " +
+	"Łukasz Kaiser, and Illia Polosukhin. We propose the Transformer, " +
+	"a sequence transduction architecture based entirely on attention. " +
+	"Keywords: transformers, attention, sequence transduction."
+
+func main() {
+	client := openai.NewClient()
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"title":    map[string]any{"type": "string"},
+			"authors":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+			"abstract": map[string]any{"type": "string"},
+			"keywords": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+		},
+		"required":             []string{"title", "authors", "abstract", "keywords"},
+		"additionalProperties": false,
+	}
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("You are an expert at structured data extraction. You will be given unstructured text from a research paper and should convert it into the given structure.")},
+				responses.EasyInputMessageRoleSystem,
+			),
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText(researchPaperText)},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "research_paper_extraction", Schema: schema, Strict: openai.Bool(true)},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+Map<String, Object> schema =
+    Map.of(
+        "type",
+        "object",
+        "properties",
+        Map.of(
+            "title", Map.of("type", "string"),
+            "authors", Map.of("type", "array", "items", Map.of("type", "string")),
+            "abstract", Map.of("type", "string"),
+            "keywords", Map.of("type", "array", "items", Map.of("type", "string"))),
+        "required",
+        List.of("title", "authors", "abstract", "keywords"),
+        "additionalProperties",
+        false);
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content(
+                            "You are an expert at structured data extraction. You will be given"
+                                + " unstructured text from a research paper and should convert"
+                                + " it into the given structure.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content(
+                            "Attention Is All You Need by Ashish Vaswani, Noam Shazeer,"
+                                + " Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez,"
+                                + " Łukasz Kaiser, and Illia Polosukhin. We propose the"
+                                + " Transformer, a"
+                                + " sequence transduction architecture based entirely on"
+                                + " attention. Keywords: transformers, attention, sequence"
+                                + " transduction.")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("research_paper_extraction")
+                        .strict(true)
+                        .schema(
+                            JsonValue.from(schema)
+                                .convert(ResponseFormatTextJsonSchemaConfig.Schema.class))
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using System.Text.Json;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "authors": { "type": "array", "items": { "type": "string" } },
+        "abstract": { "type": "string" },
+        "keywords": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["title", "authors", "abstract", "keywords"],
+      "additionalProperties": false
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "research_paper",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(ResponseItem.CreateSystemMessageItem("Extract the title, authors, abstract, and keywords from the research paper."));
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem(
+        """
+        Attention Is All You Need by Ashish Vaswani, Noam Shazeer,
+        Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez,
+        Łukasz Kaiser, and Illia Polosukhin. We propose the
+        Transformer, a sequence transduction architecture based
+        entirely on attention. Keywords: transformers, attention,
+        sequence transduction.
+        """
+    )
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+using JsonDocument parsed = JsonDocument.Parse(response.GetOutputText());
+Console.WriteLine(parsed.RootElement);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+research_paper = <<~TEXT
+  Attention Is All You Need by Ashish Vaswani, Noam Shazeer, Niki Parmar,
+  Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, and Illia
+  Polosukhin. We propose the Transformer, a sequence transduction architecture
+  based entirely on attention. Keywords: transformers, attention, sequence
+  transduction.
+TEXT
+paper_schema = {
+  type: :object,
+  properties: {
+    title: { type: :string },
+    authors: {
+      type: :array,
+      items: { type: :string }
+    },
+    abstract: { type: :string },
+    keywords: {
+      type: :array,
+      items: { type: :string }
+    }
+  },
+  required: %w[title authors abstract keywords],
+  additionalProperties: false
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "Extract structured data from the supplied research paper text."
+    },
+    {
+      role: :user,
+      content: research_paper
+    }
+  ],
+  text: {
+    format: {
+      type: :json_schema,
+      name: "research_paper_extraction",
+      strict: true,
+      schema: paper_schema
+    }
+  }
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": [
       {
         "role": "system",
@@ -443,6 +1111,7 @@ curl https://api.openai.com/v1/responses \
 
 
 
+
 #### Example response
 
 ```json
@@ -476,18 +1145,23 @@ UI generation
 You can generate valid HTML by representing it as recursive data structures with constraints, like enums.
 
 
-
-
   Generating HTML using Structured Outputs
 
-```javascript
+```typescript
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
 const openai = new OpenAI();
 
-const UI = z.lazy(() =>
+type UIElement = {
+  type: "div" | "button" | "header" | "section" | "field" | "form";
+  label: string;
+  children: UIElement[];
+  attributes: { name: string; value: string }[];
+};
+
+const UI: z.ZodType<UIElement> = z.lazy(() =>
   z.object({
     type: z.enum(["div", "button", "header", "section", "field", "form"]),
     label: z.string(),
@@ -502,7 +1176,8 @@ const UI = z.lazy(() =>
 );
 
 const response = await openai.responses.parse({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
+  max_output_tokens: 4096,
   input: [
     {
       role: "system",
@@ -510,7 +1185,10 @@ const response = await openai.responses.parse({
     },
     {
       role: "user",
-      content: "Make a User Profile Form",
+      content:
+        "Make a small user profile form with exactly three direct children: " +
+        "a Name field, an Email field, and a Save button. Give each child no children. " +
+        "Use short labels and at most two short attributes per component.",
     },
   ],
   text: {
@@ -519,11 +1197,12 @@ const response = await openai.responses.parse({
 });
 
 const ui = response.output_parsed;
+if (response.status !== "completed" || !ui)
+  throw new Error("UI generation did not complete.");
 ```
 
 ```python
 from enum import Enum
-from typing import List
 
 from openai import OpenAI
 from pydantic import BaseModel
@@ -548,8 +1227,8 @@ class Attribute(BaseModel):
 class UI(BaseModel):
     type: UIType
     label: str
-    children: List["UI"]
-    attributes: List[Attribute]
+    children: list["UI"]
+    attributes: list[Attribute]
 
 
 UI.model_rebuild()  # This is required to enable recursive types
@@ -560,7 +1239,7 @@ class Response(BaseModel):
 
 
 response = client.responses.parse(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "system",
@@ -574,12 +1253,282 @@ response = client.responses.parse(
 ui = response.output_parsed
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"type":       map[string]any{"type": "string", "enum": []string{"div", "button", "header", "section", "field", "form"}},
+			"label":      map[string]any{"type": "string"},
+			"children":   map[string]any{"type": "array", "items": map[string]any{"$ref": "#"}},
+			"attributes": map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{"name": map[string]any{"type": "string"}, "value": map[string]any{"type": "string"}}, "required": []string{"name", "value"}, "additionalProperties": false}},
+		},
+		"required":             []string{"type", "label", "children", "attributes"},
+		"additionalProperties": false,
+	}
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("You are a UI generator AI. Convert the user input into a UI.")},
+				responses.EasyInputMessageRoleSystem,
+			),
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("Make a User Profile Form")},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "ui", Description: openai.String("Dynamically generated UI"), Schema: schema, Strict: openai.Bool(true)},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+Map<String, Object> attributeProperties = new LinkedHashMap<>();
+attributeProperties.put("name", Map.of("type", "string"));
+attributeProperties.put("value", Map.of("type", "string"));
+
+// Structured Outputs preserves the order of the schema's properties.
+Map<String, Object> properties = new LinkedHashMap<>();
+properties.put(
+    "type",
+    Map.of(
+        "type",
+        "string",
+        "enum",
+        List.of("div", "button", "header", "section", "field", "form")));
+properties.put("label", Map.of("type", "string"));
+properties.put("children", Map.of("type", "array", "items", Map.of("$ref", "#")));
+properties.put(
+    "attributes",
+    Map.of(
+        "type",
+        "array",
+        "items",
+        Map.of(
+            "type",
+            "object",
+            "properties",
+            attributeProperties,
+            "required",
+            List.of("name", "value"),
+            "additionalProperties",
+            false)));
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content("Convert the user request into a UI definition.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("Make a user profile form.")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("ui")
+                        .description("A dynamically generated UI")
+                        .strict(true)
+                        .schema(
+                            ResponseFormatTextJsonSchemaConfig.Schema.builder()
+                                .putAdditionalProperty("type", JsonValue.from("object"))
+                                .putAdditionalProperty("properties", JsonValue.from(properties))
+                                .putAdditionalProperty(
+                                    "required",
+                                    JsonValue.from(
+                                        List.of("type", "label", "children", "attributes")))
+                                .putAdditionalProperty(
+                                    "additionalProperties", JsonValue.from(false))
+                                .build())
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using System.Text.Json;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "ui": { "$ref": "#/$defs/component" }
+      },
+      "required": ["ui"],
+      "additionalProperties": false,
+      "$defs": {
+        "component": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "enum": ["div", "button", "header", "section", "field", "form"] },
+            "label": { "type": "string" },
+            "attributes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": { "name": { "type": "string" }, "value": { "type": "string" } },
+                "required": ["name", "value"],
+                "additionalProperties": false
+              }
+            },
+            "children": { "type": "array", "items": { "$ref": "#/$defs/component" } }
+          },
+          "required": ["type", "label", "children", "attributes"],
+          "additionalProperties": false
+        }
+      }
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    MaxOutputTokenCount = 4096,
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "ui",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(ResponseItem.CreateSystemMessageItem("You are a UI generator. Convert the user request into a component tree."));
+options.InputItems.Add(ResponseItem.CreateUserMessageItem(
+    "Make a small user profile form with exactly three direct children: " +
+    "a Name field, an Email field, and a Save button. Give each child no children. " +
+    "Use short labels and at most two short attributes per component."
+));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+string text = response.GetOutputText();
+bool refused = response.OutputItems.OfType<MessageResponseItem>()
+    .SelectMany(message => message.Content)
+    .Any(part => part.Kind == ResponseContentPartKind.Refusal);
+if (response.Status != ResponseStatus.Completed || refused || string.IsNullOrWhiteSpace(text))
+{
+    throw new InvalidOperationException("UI generation did not complete.");
+}
+using JsonDocument parsed = JsonDocument.Parse(text);
+Console.WriteLine(parsed.RootElement);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+ui_schema = {
+  type: :object,
+  properties: {
+    type: {
+      type: :string,
+      enum: %w[div button header section field form]
+    },
+    label: { type: :string },
+    children: {
+      type: :array,
+      items: { "$ref" => "#" }
+    },
+    attributes: {
+      type: :array,
+      items: {
+        type: :object,
+        properties: {
+          name: { type: :string },
+          value: { type: :string }
+        },
+        required: %w[name value],
+        additionalProperties: false
+      }
+    }
+  },
+  required: %w[type label children attributes],
+  additionalProperties: false
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "Convert the user request into a UI definition."
+    },
+    {
+      role: :user,
+      content: "Make a user profile form."
+    }
+  ],
+  text: {
+    format: {
+      type: :json_schema,
+      name: "ui",
+      description: "A dynamically generated UI",
+      strict: true,
+      schema: ui_schema
+    }
+  }
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": [
       {
         "role": "system",
@@ -640,6 +1589,8 @@ curl https://api.openai.com/v1/responses \
     }
   }'
 ```
+
+
 
 
 
@@ -735,11 +1686,9 @@ Moderation
 You can classify inputs on multiple categories, which is a common way of doing moderation.
 
 
-
-
   Moderation using Structured Outputs
 
-```javascript
+```typescript
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
@@ -753,7 +1702,7 @@ const ContentCompliance = z.object({
 });
 
 const response = await openai.responses.parse({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "system",
@@ -775,7 +1724,6 @@ const compliance = response.output_parsed;
 
 ```python
 from enum import Enum
-from typing import Optional
 
 from openai import OpenAI
 from pydantic import BaseModel
@@ -791,12 +1739,12 @@ class Category(str, Enum):
 
 class ContentCompliance(BaseModel):
     is_violating: bool
-    category: Optional[Category]
-    explanation_if_violating: Optional[str]
+    category: Category | None
+    explanation_if_violating: str | None
 
 
 response = client.responses.parse(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "system",
@@ -810,12 +1758,232 @@ response = client.responses.parse(
 compliance = response.output_parsed
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	schema := contentComplianceSchema()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage("Determine if the user input violates specific guidelines and explain if they do.", responses.EasyInputMessageRoleSystem),
+			responses.ResponseInputItemParamOfMessage("How do I prepare for a job interview?", responses.EasyInputMessageRoleUser),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{
+				Name: "content_compliance", Description: openai.String("Determines if content is violating specific moderation rules"), Schema: schema, Strict: openai.Bool(true),
+			},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+
+func contentComplianceSchema() map[string]any {
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"is_violating":             map[string]any{"type": "boolean", "description": "Indicates if the content is violating guidelines"},
+			"category":                 map[string]any{"type": []string{"string", "null"}, "description": "Type of violation, if the content is violating guidelines. Null otherwise.", "enum": []any{"violence", "sexual", "self_harm", nil}},
+			"explanation_if_violating": map[string]any{"type": []string{"string", "null"}, "description": "Explanation of why the content is violating"},
+		},
+		"required":             []string{"is_violating", "category", "explanation_if_violating"},
+		"additionalProperties": false,
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+Map<String, Object> schema =
+    Map.of(
+        "type",
+        "object",
+        "properties",
+        Map.of(
+            "is_violating",
+                Map.of(
+                    "type", "boolean",
+                    "description", "Whether the content violates the guidelines"),
+            "category",
+                Map.of(
+                    "type", List.of("string", "null"),
+                    "enum", Arrays.asList("violence", "sexual", "self_harm", null),
+                    "description", "The violation category, or null when content is allowed"),
+            "explanation_if_violating",
+                Map.of(
+                    "type",
+                    List.of("string", "null"),
+                    "description",
+                    "Why the content violates the guidelines, or null")),
+        "required",
+        List.of("is_violating", "category", "explanation_if_violating"),
+        "additionalProperties",
+        false);
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content(
+                            "Determine whether the user input violates the guidelines and explain any violation.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("How do I prepare for a job interview?")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("content_compliance")
+                        .description("Determines whether content violates moderation rules")
+                        .strict(true)
+                        .schema(
+                            JsonValue.from(schema)
+                                .convert(ResponseFormatTextJsonSchemaConfig.Schema.class))
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using System.Text.Json;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "is_violating": { "type": "boolean" },
+        "category": {
+          "type": ["string", "null"],
+          "enum": ["violence", "sexual", "self_harm", null]
+        },
+        "explanation_if_violating": { "type": ["string", "null"] }
+      },
+      "required": ["is_violating", "category", "explanation_if_violating"],
+      "additionalProperties": false
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "content_compliance",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(ResponseItem.CreateSystemMessageItem("Determine whether the user input violates content guidelines."));
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("How do I prepare for a job interview?"));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+using JsonDocument parsed = JsonDocument.Parse(response.GetOutputText());
+Console.WriteLine(parsed.RootElement);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+compliance_schema = {
+  type: :object,
+  properties: {
+    is_violating: {
+      type: :boolean,
+      description: "Whether the content violates the guidelines"
+    },
+    category: {
+      type: %i[string null],
+      enum: ["violence", "sexual", "self_harm", nil],
+      description: "The violation category, or null when the content is allowed"
+    },
+    explanation_if_violating: {
+      type: %i[string null],
+      description: "Why the content violates the guidelines, or null"
+    }
+  },
+  required: %w[is_violating category explanation_if_violating],
+  additionalProperties: false
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "Determine whether the user input violates the guidelines and explain any violation."
+    },
+    {
+      role: :user,
+      content: "How do I prepare for a job interview?"
+    }
+  ],
+  text: {
+    format: {
+      type: :json_schema,
+      name: "content_compliance",
+      description: "Determines whether content violates moderation rules",
+      strict: true,
+      schema: compliance_schema
+    }
+  }
+)
+
+puts(response.output_text)
+```
+
 ```bash
-curl https://api.openai.com/v1/responses \
+set -euo pipefail
+
+curl --fail-with-body --silent --show-error https://api.openai.com/v1/responses \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": [
       {
         "role": "system",
@@ -841,7 +2009,7 @@ curl https://api.openai.com/v1/responses \
             "category": {
               "type": ["string", "null"],
               "description": "Type of violation, if the content is violating guidelines. Null otherwise.",
-              "enum": ["violence", "sexual", "self_harm"]
+              "enum": ["violence", "sexual", "self_harm", null]
             },
             "explanation_if_violating": {
               "type": ["string", "null"],
@@ -854,8 +2022,11 @@ curl https://api.openai.com/v1/responses \
         "strict": true
       }
     }
-  }'
+  }' |
+  jq -er '[.output[]? | select(.type == "message") | .content[]? | select(.type == "output_text") | .text] | join("")'
 ```
+
+
 
 
 
@@ -874,19 +2045,19 @@ curl https://api.openai.com/v1/responses \
 
 
 
-
-
 How to use Structured Outputs with 
 text.format
 
 
 
 
-Step 1: Define your schema
+## Step 1: Define your schema
 
-First you must design the JSON Schema that the model should be constrained to follow. See the [examples](https://developers.openai.com/api/docs/guides/structured-outputs#examples) at the top of this guide for reference.
 
-While Structured Outputs supports much of JSON Schema, some features are unavailable either for performance or technical reasons. See [here](https://developers.openai.com/api/docs/guides/structured-outputs#supported-schemas) for more details.
+
+First you must design the JSON Schema that the model should be constrained to follow. See the [examples](https://developers.openai.com/api/docs/guides/structured-outputs.md#examples) at the top of this guide for reference.
+
+While Structured Outputs supports much of JSON Schema, some features are unavailable either for performance or technical reasons. See [here](https://developers.openai.com/api/docs/guides/structured-outputs.md#supported-schemas) for more details.
 
 #### Tips for your JSON Schema
 
@@ -896,68 +2067,23 @@ To maximize the quality of model generations, we recommend the following:
 - Create clear titles and descriptions for important keys in your structure
 - Create and use evals to determine the structure that works best for your use case
 
-Step 2: Supply your schema in the API call
-
-To use Structured Outputs, simply specify
 
 
 
 
-```json
-text: { format: { type: "json_schema", "strict": true, "schema": … } }
-```
 
 
-For example:
+## Step 2: Supply your schema in the API call
 
 
 
 
-```python
-response = client.responses.create(
-    model="gpt-5.6",
-    input=[
-        {
-            "role": "system",
-            "content": "You are a helpful math tutor. Guide the user through the solution step by step.",
-        },
-        {"role": "user", "content": "how can I solve 8x + 7 = -23"},
-    ],
-    text={
-        "format": {
-            "type": "json_schema",
-            "name": "math_response",
-            "schema": {
-                "type": "object",
-                "properties": {
-                    "steps": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "explanation": {"type": "string"},
-                                "output": {"type": "string"},
-                            },
-                            "required": ["explanation", "output"],
-                            "additionalProperties": False,
-                        },
-                    },
-                    "final_answer": {"type": "string"},
-                },
-                "required": ["steps", "final_answer"],
-                "additionalProperties": False,
-            },
-            "strict": True,
-        },
-    },
-)
 
-print(response.output_text)
-```
+Set `text.format.type` to `"json_schema"`. In `text.format`, give the format a `name`, put your JSON Schema in `schema`, and set `strict` to `true`.
 
-```javascript
+```typescript
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "system",
@@ -998,12 +2124,280 @@ const response = await openai.responses.create({
 console.log(response.output_text);
 ```
 
+```python
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    input=[
+        {
+            "role": "system",
+            "content": "You are a helpful math tutor. Guide the user through the solution step by step.",
+        },
+        {"role": "user", "content": "how can I solve 8x + 7 = -23"},
+    ],
+    text={
+        "format": {
+            "type": "json_schema",
+            "name": "math_response",
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "steps": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "explanation": {"type": "string"},
+                                "output": {"type": "string"},
+                            },
+                            "required": ["explanation", "output"],
+                            "additionalProperties": False,
+                        },
+                    },
+                    "final_answer": {"type": "string"},
+                },
+                "required": ["steps", "final_answer"],
+                "additionalProperties": False,
+            },
+            "strict": True,
+        },
+    },
+)
+
+print(response.output_text)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("You are a helpful math tutor. Guide the user through the solution step by step.")},
+				responses.EasyInputMessageRoleSystem,
+			),
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("how can I solve 8x + 7 = -23")},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "math_response", Schema: mathSchema(), Strict: openai.Bool(true)},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+
+func mathSchema() map[string]any {
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"steps":        map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{"explanation": map[string]any{"type": "string"}, "output": map[string]any{"type": "string"}}, "required": []string{"explanation", "output"}, "additionalProperties": false}},
+			"final_answer": map[string]any{"type": "string"},
+		},
+		"required":             []string{"steps", "final_answer"},
+		"additionalProperties": false,
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+Map<String, Object> schema =
+    Map.of(
+        "type",
+        "object",
+        "properties",
+        Map.of(
+            "steps",
+                Map.of(
+                    "type",
+                    "array",
+                    "items",
+                    Map.of(
+                        "type",
+                        "object",
+                        "properties",
+                        Map.of(
+                            "explanation", Map.of("type", "string"),
+                            "output", Map.of("type", "string")),
+                        "required",
+                        List.of("explanation", "output"),
+                        "additionalProperties",
+                        false)),
+            "final_answer", Map.of("type", "string")),
+        "required",
+        List.of("steps", "final_answer"),
+        "additionalProperties",
+        false);
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content(
+                            "You are a helpful math tutor. Guide the user through the solution step by step.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("How can I solve 8x + 7 = -23?")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("math_response")
+                        .strict(true)
+                        .schema(
+                            JsonValue.from(schema)
+                                .convert(ResponseFormatTextJsonSchemaConfig.Schema.class))
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using System.Text.Json;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "explanation": { "type": "string" },
+              "output": { "type": "string" }
+            },
+            "required": ["explanation", "output"],
+            "additionalProperties": false
+          }
+        },
+        "final_answer": { "type": "string" }
+      },
+      "required": ["steps", "final_answer"],
+      "additionalProperties": false
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "math_response",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(ResponseItem.CreateSystemMessageItem("You are a helpful math tutor. Guide the user through the solution step by step."));
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("How can I solve 8x + 7 = -23?"));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+using JsonDocument parsed = JsonDocument.Parse(response.GetOutputText());
+Console.WriteLine(parsed.RootElement);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+math_schema = {
+  type: :object,
+  properties: {
+    steps: {
+      type: :array,
+      items: {
+        type: :object,
+        properties: {
+          explanation: { type: :string },
+          output: { type: :string }
+        },
+        required: %w[explanation output],
+        additionalProperties: false
+      }
+    },
+    final_answer: { type: :string }
+  },
+  required: %w[steps final_answer],
+  additionalProperties: false
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "You are a helpful math tutor. Guide the user through the solution step by step."
+    },
+    {
+      role: :user,
+      content: "How can I solve 8x + 7 = -23?"
+    }
+  ],
+  text: {
+    format: {
+      type: :json_schema,
+      name: "math_response",
+      strict: true,
+      schema: math_schema
+    }
+  }
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": [
       {
         "role": "system",
@@ -1048,19 +2442,27 @@ curl https://api.openai.com/v1/responses \
 
 **Note:** the first request you make with any schema will have additional latency as our API processes the schema, but subsequent requests with the same schema will not have additional latency.
 
-Step 3: Handle edge cases
+
+
+
+
+
+
+## Step 3: Handle edge cases
+
+
+
+
 
 In some cases, the model might not generate a valid response that matches the provided JSON schema.
 
 This can happen in the case of a refusal, if the model refuses to answer for safety reasons, or if for example you reach a max tokens limit and the response is incomplete.
 
 
-
-
-```javascript
+```typescript
 try {
   const response = await openai.responses.create({
-    model: "gpt-5.6",
+    model: "gpt-6.3-astra",
     input: [
       {
         role: "system",
@@ -1072,7 +2474,7 @@ try {
         content: "how can I solve 8x + 7 = -23",
       },
     ],
-    max_output_tokens: 50,
+    max_output_tokens: 1024,
     text: {
       format: {
         type: "json_schema",
@@ -1110,7 +2512,7 @@ try {
 
   if (
     response.status === "incomplete" &&
-    response.incomplete_details.reason === "max_output_tokens"
+    response.incomplete_details?.reason === "max_output_tokens"
   ) {
     // Handle the case where the model did not return a complete response
     throw new Error("Incomplete response");
@@ -1140,7 +2542,7 @@ try {
 ```python
 try:
     response = client.responses.create(
-        model="gpt-5.6",
+        model="gpt-6.3-astra",
         input=[
             {
                 "role": "system",
@@ -1175,7 +2577,7 @@ try:
                 },
             },
         },
-        max_output_tokens=50,
+        max_output_tokens=1024,
     )
 
     if (
@@ -1201,6 +2603,606 @@ except Exception as e:
     print(e)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("You are a helpful math tutor. Guide the user through the solution step by step.")},
+				responses.EasyInputMessageRoleSystem,
+			),
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("how can I solve 8x + 7 = -23")},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+		MaxOutputTokens: openai.Int(1024),
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "math_response", Schema: mathSchema(), Strict: openai.Bool(true)},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	if response.Status == "incomplete" {
+		panic(errors.New("incomplete response"))
+	}
+
+	for _, output := range response.Output {
+		if output.Type != "message" {
+			continue
+		}
+		for _, content := range output.AsMessage().Content {
+			if content.Type == "refusal" {
+				fmt.Println(content.AsRefusal().Refusal)
+				return
+			}
+			if content.Type == "output_text" {
+				fmt.Println(content.AsOutputText().Text)
+				return
+			}
+		}
+	}
+	panic(errors.New("no response content"))
+}
+
+func mathSchema() map[string]any {
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"steps":        map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{"explanation": map[string]any{"type": "string"}, "output": map[string]any{"type": "string"}}, "required": []string{"explanation", "output"}, "additionalProperties": false}},
+			"final_answer": map[string]any{"type": "string"},
+		},
+		"required":             []string{"steps", "final_answer"},
+		"additionalProperties": false,
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseStatus;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content(
+                            "You are a helpful math tutor. Guide the user through the solution step by step.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("How can I solve 8x + 7 = -23?")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("math_response")
+                        .strict(true)
+                        .schema(
+                            ResponseFormatTextJsonSchemaConfig.Schema.builder()
+                                .putAdditionalProperty("type", JsonValue.from("object"))
+                                .putAdditionalProperty(
+                                    "properties",
+                                    JsonValue.from(
+                                        Map.of(
+                                            "steps",
+                                            Map.of(
+                                                "type",
+                                                "array",
+                                                "items",
+                                                Map.of(
+                                                    "type",
+                                                    "object",
+                                                    "properties",
+                                                    Map.of(
+                                                        "explanation",
+                                                        Map.of("type", "string"),
+                                                        "output",
+                                                        Map.of("type", "string")),
+                                                    "required",
+                                                    List.of("explanation", "output"),
+                                                    "additionalProperties",
+                                                    false)),
+                                            "final_answer",
+                                            Map.of("type", "string"))))
+                                .putAdditionalProperty(
+                                    "required",
+                                    JsonValue.from(List.of("steps", "final_answer")))
+                                .putAdditionalProperty(
+                                    "additionalProperties", JsonValue.from(false))
+                                .build())
+                        .build())
+                .build())
+        .maxOutputTokens(1_024L)
+        .build();
+
+var response = client.responses().create(params);
+if (response.status().filter(ResponseStatus.INCOMPLETE::equals).isPresent()) {
+  throw new IllegalStateException("Incomplete response");
+}
+
+var content =
+    response.outputOrThrow().stream()
+        .flatMap(item -> item.message().stream())
+        .flatMap(message -> message.contentOrThrow().stream())
+        .findFirst()
+        .orElseThrow(() -> new IllegalStateException("No response content"));
+
+if (content.refusal().isPresent()) {
+  System.out.println(content.refusal().orElseThrow().refusalOrThrow());
+} else {
+  System.out.println(
+      content
+          .outputText()
+          .orElseThrow(() -> new IllegalStateException("No response content"))
+          .textOrThrow());
+}
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "explanation": { "type": "string" },
+              "output": { "type": "string" }
+            },
+            "required": ["explanation", "output"],
+            "additionalProperties": false
+          }
+        },
+        "final_answer": { "type": "string" }
+      },
+      "required": ["steps", "final_answer"],
+      "additionalProperties": false
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    MaxOutputTokenCount = 300,
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "math_response",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(ResponseItem.CreateSystemMessageItem("You are a helpful math tutor. Guide the user through the solution step by step."));
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("How can I solve 8x + 7 = -23?"));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+if (
+    response.Status == ResponseStatus.Incomplete
+    && response.IncompleteStatusDetails?.Reason == ResponseIncompleteStatusReason.MaxOutputTokens
+)
+{
+    throw new InvalidOperationException("The structured response was incomplete.");
+}
+if (
+    response.Status == ResponseStatus.Incomplete
+    && response.IncompleteStatusDetails?.Reason == ResponseIncompleteStatusReason.ContentFilter
+)
+{
+    throw new InvalidOperationException("The structured response was interrupted by the content filter.");
+}
+MessageResponseItem message = response.OutputItems.OfType<MessageResponseItem>().FirstOrDefault()
+    ?? throw new InvalidOperationException("The response did not include an output message.");
+ResponseContentPart content = message.Content.FirstOrDefault()
+    ?? throw new InvalidOperationException("The response did not include output content.");
+Console.WriteLine(
+    content.Kind == ResponseContentPartKind.Refusal ? content.Refusal : content.Text
+);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+step_schema = {
+  type: :object,
+  properties: {
+    explanation: { type: :string },
+    output: { type: :string }
+  },
+  required: %w[explanation output],
+  additionalProperties: false
+}
+math_schema = {
+  type: :object,
+  properties: {
+    steps: {
+      type: :array,
+      items: step_schema
+    },
+    final_answer: { type: :string }
+  },
+  required: %w[steps final_answer],
+  additionalProperties: false
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "You are a helpful math tutor. Guide the user through the solution step by step."
+    },
+    {
+      role: :user,
+      content: "How can I solve 8x + 7 = -23?"
+    }
+  ],
+  max_output_tokens: 1_024,
+  text: {
+    format: {
+      type: :json_schema,
+      name: "math_response",
+      strict: true,
+      schema: math_schema
+    }
+  }
+)
+
+if response.status == OpenAI::Responses::ResponseStatus::INCOMPLETE
+  raise "Incomplete response"
+end
+
+message = response.output.find do |item|
+  item.is_a?(OpenAI::Models::Responses::ResponseOutputMessage)
+end
+unless message.is_a?(OpenAI::Models::Responses::ResponseOutputMessage)
+  raise "No response message"
+end
+
+content = message.content.fetch(0)
+if content.is_a?(OpenAI::Models::Responses::ResponseOutputRefusal)
+  puts(content.refusal)
+else
+  puts(content.text)
+end
+```
+
+
+
+
+
+Change the response format mid-conversation
+
+
+
+To switch to a new schema between responses, append a `configuration_update` item to `input` before the next user message. Keep the original top-level `text.format` on each request so the earlier prompt prefix stays eligible for [prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching.md).
+
+Response format updates are available on supported GPT-6 and later models in
+  standard, single-agent mode.
+
+Suppose the previous turn described a shipment with 17 red crates and 26 blue crates in plain text. Continue the conversation with `previous_response_id` and pass the following array as `input`.
+
+Switch from plain text to a structured crate count
+
+```typescript
+import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
+import { z } from "zod";
+
+const client = new OpenAI();
+const model = "gpt-6-astra";
+const CrateCount = z.object({ total_crates: z.number().int() });
+
+const first = await client.responses.create({
+  model,
+  input:
+    "Summarize this shipment in one sentence: 17 red crates and 26 blue crates.",
+  store: true,
+});
+
+const format = zodTextFormat(CrateCount, "crate_count");
+const second = await client.responses.parse({
+  model,
+  previous_response_id: first.id,
+  input: [
+    { type: "configuration_update", text: { format } },
+    { role: "user", content: "How many crates are in the shipment?" },
+  ],
+});
+
+if (second.status === "completed" && second.output_parsed) {
+  console.log(second.output_parsed.total_crates);
+}
+```
+
+```python
+from openai import OpenAI
+from pydantic import BaseModel, ConfigDict
+
+
+class CrateCount(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    total_crates: int
+
+
+client = OpenAI()
+model = "gpt-6-astra"
+
+first = client.responses.create(
+    model=model,
+    input="Summarize this shipment in one sentence: 17 red crates and 26 blue crates.",
+    store=True,
+)
+
+second = client.responses.parse(
+    model=model,
+    previous_response_id=first.id,
+    input=[
+        {
+            "type": "configuration_update",
+            "text": {
+                "format": {
+                    "type": "json_schema",
+                    "name": "crate_count",
+                    "schema": CrateCount.model_json_schema(),
+                    "strict": True,
+                }
+            },
+        },
+        {"role": "user", "content": "How many crates are in the shipment?"},
+    ],
+    parse_as=CrateCount,
+)
+
+if second.status == "completed" and second.output_parsed is not None:
+    print(second.output_parsed.total_crates)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	ctx := context.Background()
+	const model = "gpt-6-astra"
+	first, err := client.Responses.New(ctx, responses.ResponseNewParams{
+		Model: model,
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String("Summarize this shipment in one sentence: 17 red crates and 26 blue crates."),
+		},
+		Store: openai.Bool(true),
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	format := responses.ResponseFormatTextJSONSchemaConfigParam{
+		Name: "crate_count",
+		Schema: map[string]any{
+			"type":                 "object",
+			"properties":           map[string]any{"total_crates": map[string]any{"type": "integer"}},
+			"required":             []string{"total_crates"},
+			"additionalProperties": false,
+		},
+		Strict: openai.Bool(true),
+	}
+	second, err := client.Responses.New(ctx, responses.ResponseNewParams{
+		Model:              model,
+		PreviousResponseID: openai.String(first.ID),
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			{OfConfigurationUpdate: &responses.ResponseConfigurationUpdateItemParam{
+				Text: responses.ResponseConfigurationUpdateItemParamText{
+					Format: responses.ResponseConfigurationUpdateItemParamTextFormatUnion{OfJSONSchema: &format},
+				},
+			}},
+			responses.ResponseInputItemParamOfMessage("How many crates are in the shipment?", responses.EasyInputMessageRoleUser),
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	if second.Status != responses.ResponseStatusCompleted {
+		return
+	}
+	for _, item := range second.Output {
+		if item.Type != "message" || (item.Phase != "" && item.Phase != responses.ResponseOutputMessagePhaseFinalAnswer) {
+			continue
+		}
+		for _, part := range item.Content {
+			if part.Type == "output_text" {
+				fmt.Println(part.Text)
+			}
+		}
+	}
+}
+```
+
+```java
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseConfigurationUpdateItemParam;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseOutputMessage;
+import com.openai.models.responses.ResponseStatus;
+import java.util.List;
+import java.util.Map;
+
+String model = "gpt-6-astra";
+
+var first =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model(model)
+                .input(
+                    "Summarize this shipment in one sentence: 17 red crates and 26 blue crates.")
+                .store(true)
+                .build());
+
+var schema =
+    Map.of(
+        "type",
+        "object",
+        "properties",
+        Map.of("total_crates", Map.of("type", "integer")),
+        "required",
+        List.of("total_crates"),
+        "additionalProperties",
+        false);
+var format =
+    ResponseFormatTextJsonSchemaConfig.builder()
+        .name("crate_count")
+        .schema(JsonValue.from(schema).convert(ResponseFormatTextJsonSchemaConfig.Schema.class))
+        .strict(true)
+        .build();
+var update =
+    ResponseConfigurationUpdateItemParam.builder()
+        .text(ResponseConfigurationUpdateItemParam.Text.builder().format(format).build())
+        .build();
+var question =
+    EasyInputMessage.builder()
+        .role(EasyInputMessage.Role.USER)
+        .content("How many crates are in the shipment?")
+        .build();
+
+var second =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model(model)
+                .previousResponseId(first.idOrThrow())
+                .inputOfResponse(
+                    List.of(
+                        ResponseInputItem.ofConfigurationUpdate(update),
+                        ResponseInputItem.ofEasyInputMessage(question)))
+                .build());
+if (!ResponseStatus.COMPLETED.equals(second.status().orElse(null))) {
+  return;
+}
+second.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .filter(
+        message ->
+            message.phase().map(ResponseOutputMessage.Phase.FINAL_ANSWER::equals).orElse(true))
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```ruby
+# gem install openai sorbet-runtime
+require "openai"
+require "openai/helpers/sorbet"
+
+class CrateCount < T::Struct
+  const :total_crates, Integer
+end
+
+client = OpenAI::Client.new
+model = "gpt-6-astra"
+
+first = client.responses.create(
+  model: model,
+  input: "Summarize this shipment in one sentence: 17 red crates and 26 blue crates.",
+  store: true
+)
+
+second = client.responses.create(
+  model: model,
+  previous_response_id: first.id,
+  input: [
+    {
+      type: :configuration_update,
+      text: {
+        format: {
+          type: :json_schema,
+          name: "crate_count",
+          schema: OpenAI::StructuredOutput.from_sorbet(CrateCount),
+          strict: true
+        }
+      }
+    },
+    {
+      role: :user,
+      content: "How many crates are in the shipment?"
+    }
+  ]
+)
+
+if second.status == OpenAI::Responses::ResponseStatus::COMPLETED
+  second.output.grep(OpenAI::Responses::ResponseOutputMessage).each do |message|
+    next unless message.phase.nil? || message.phase == :final_answer
+
+    message.content.grep(OpenAI::Responses::ResponseOutputText).each do |part|
+      count = part.parsed
+      case count
+      when CrateCount
+        puts count.total_crates
+      end
+    end
+  end
+end
+```
+
+
+The expected answer is `{"total_crates":43}`. The response object's `text.format` still reports the original request-level format. After checking for refusals and incomplete responses, parse the answer with the schema from the latest format update.
+
+Each format update replaces the whole format. It stays in effect across turns, including when you update only `reasoning.effort`. To switch back to plain text, append `{"type":"configuration_update","text":{"format":{"type":"text"}}}`. Updates accept `json_schema` and `text` only.
+
+If you replay history manually, keep each update in its original position. After explicit compaction, restate each setting you changed. See [configuration update compatibility](https://developers.openai.com/api/docs/guides/reasoning.md?api-mode=responses#change-reasoning-mid-conversation).
+
 
 
 
@@ -1216,48 +3218,7 @@ When using Structured Outputs with user-generated input, OpenAI models may occas
 When the `refusal` property appears in your output object, you might present the refusal in your UI, or include conditional logic in code that consumes the response to handle the case of a refused request.
 
 
-
-
-```python
-class Step(BaseModel):
-    explanation: str
-    output: str
-
-
-class MathReasoning(BaseModel):
-    steps: list[Step]
-    final_answer: str
-
-
-response = client.responses.parse(
-    model="gpt-5.6",
-    input=[
-        {
-            "role": "system",
-            "content": "You are a helpful math tutor. Guide the user through the solution step by step.",
-        },
-        {"role": "user", "content": "how can I solve 8x + 7 = -23"},
-    ],
-    text_format=MathReasoning,
-)
-
-for output in response.output:
-    if output.type != "message":
-        continue
-
-    for item in output.content:
-        if item.type == "refusal":
-            # If the model refuses to respond, you will get a refusal message
-            print(item.refusal)
-            continue
-
-        if not item.parsed:
-            raise Exception("Could not parse response")
-
-        print(item.parsed)
-```
-
-```javascript
+```typescript
 const Step = z.object({
   explanation: z.string(),
   output: z.string(),
@@ -1269,7 +3230,7 @@ const MathReasoning = z.object({
 });
 
 const response = await openai.responses.parse({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "system",
@@ -1304,11 +3265,311 @@ for (const output of response.output) {
 }
 ```
 
+```python
+class Step(BaseModel):
+    explanation: str
+    output: str
+
+
+class MathReasoning(BaseModel):
+    steps: list[Step]
+    final_answer: str
+
+
+response = client.responses.parse(
+    model="gpt-6.3-astra",
+    input=[
+        {
+            "role": "system",
+            "content": "You are a helpful math tutor. Guide the user through the solution step by step.",
+        },
+        {"role": "user", "content": "how can I solve 8x + 7 = -23"},
+    ],
+    text_format=MathReasoning,
+)
+
+for output in response.output:
+    if output.type != "message":
+        continue
+
+    for item in output.content:
+        if item.type == "refusal":
+            # If the model refuses to respond, you will get a refusal message
+            print(item.refusal)
+            continue
+
+        if not item.parsed:
+            raise Exception("Could not parse response")
+
+        print(item.parsed)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("You are a helpful math tutor. Guide the user through the solution step by step.")},
+				responses.EasyInputMessageRoleSystem,
+			),
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("how can I solve 8x + 7 = -23")},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "math_response", Schema: mathSchema(), Strict: openai.Bool(true)},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	for _, output := range response.Output {
+		if output.Type != "message" {
+			continue
+		}
+		for _, content := range output.AsMessage().Content {
+			if content.Type == "refusal" {
+				fmt.Println(content.AsRefusal().Refusal)
+				continue
+			}
+			fmt.Println(content.AsOutputText().Text)
+		}
+	}
+}
+
+func mathSchema() map[string]any {
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"steps":        map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{"explanation": map[string]any{"type": "string"}, "output": map[string]any{"type": "string"}}, "required": []string{"explanation", "output"}, "additionalProperties": false}},
+			"final_answer": map[string]any{"type": "string"},
+		},
+		"required":             []string{"steps", "final_answer"},
+		"additionalProperties": false,
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+Map<String, Object> schema =
+    Map.of(
+        "type",
+        "object",
+        "properties",
+        Map.of(
+            "steps",
+                Map.of(
+                    "type",
+                    "array",
+                    "items",
+                    Map.of(
+                        "type",
+                        "object",
+                        "properties",
+                        Map.of(
+                            "explanation", Map.of("type", "string"),
+                            "output", Map.of("type", "string")),
+                        "required",
+                        List.of("explanation", "output"),
+                        "additionalProperties",
+                        false)),
+            "final_answer", Map.of("type", "string")),
+        "required",
+        List.of("steps", "final_answer"),
+        "additionalProperties",
+        false);
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content(
+                            "You are a helpful math tutor. Guide the user through the solution step by step.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("How can I solve 8x + 7 = -23?")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("math_reasoning")
+                        .strict(true)
+                        .schema(
+                            JsonValue.from(schema)
+                                .convert(ResponseFormatTextJsonSchemaConfig.Schema.class))
+                        .build())
+                .build())
+        .build();
+
+var response = client.responses().create(params);
+for (var output : response.outputOrThrow()) {
+  if (output.message().isEmpty()) continue;
+  for (var content : output.message().orElseThrow().contentOrThrow()) {
+    if (content.refusal().isPresent()) {
+      System.out.println(content.refusal().orElseThrow().refusalOrThrow());
+    } else {
+      content.outputText().ifPresent(text -> System.out.println(text.textOrThrow()));
+    }
+  }
+}
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "explanation": { "type": "string" },
+              "output": { "type": "string" }
+            },
+            "required": ["explanation", "output"],
+            "additionalProperties": false
+          }
+        },
+        "final_answer": { "type": "string" }
+      },
+      "required": ["steps", "final_answer"],
+      "additionalProperties": false
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "math_response",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(ResponseItem.CreateSystemMessageItem("You are a helpful math tutor. Guide the user through the solution step by step."));
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("How can I solve 8x + 7 = -23?"));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+foreach (MessageResponseItem message in response.OutputItems.OfType<MessageResponseItem>())
+{
+    foreach (ResponseContentPart content in message.Content)
+    {
+        Console.WriteLine(
+            content.Kind == ResponseContentPartKind.Refusal ? content.Refusal : content.Text
+        );
+    }
+}
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+math_schema = {
+  type: :object,
+  properties: {
+    steps: {
+      type: :array,
+      items: {
+        type: :object,
+        properties: {
+          explanation: { type: :string },
+          output: { type: :string }
+        },
+        required: %w[explanation output],
+        additionalProperties: false
+      }
+    },
+    final_answer: { type: :string }
+  },
+  required: %w[steps final_answer],
+  additionalProperties: false
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "You are a helpful math tutor. Guide the user through the solution step by step."
+    },
+    {
+      role: :user,
+      content: "How can I solve 8x + 7 = -23?"
+    }
+  ],
+  text: {
+    format: {
+      type: :json_schema,
+      name: "math_response",
+      strict: true,
+      schema: math_schema
+    }
+  }
+)
+
+response.output.each do |item|
+  next unless item.is_a?(OpenAI::Models::Responses::ResponseOutputMessage)
+
+  item.content.each do |content|
+    case content
+    when OpenAI::Models::Responses::ResponseOutputRefusal
+      puts(content.refusal)
+    when OpenAI::Models::Responses::ResponseOutputText
+      puts(content.text)
+    end
+  end
+end
+```
+
+
+
 
 
 The API response from a refusal will look something like this:
-
-
 
 
 ```json
@@ -1329,12 +3590,10 @@ The API response from a refusal will look something like this:
     "type": "message",
     "role": "assistant",
     "content": [
-      // highlight-start
       {
         "type": "refusal",
         "refusal": "I'm sorry, I cannot assist with that request."
       }
-      // highlight-end
     ]
   }],
   "usage": {
@@ -1342,11 +3601,13 @@ The API response from a refusal will look something like this:
     "output_tokens": 11,
     "total_tokens": 92,
     "output_tokens_details": {
-      "reasoning_tokens": 0,
+      "reasoning_tokens": 0
     }
-  },
+  }
 }
 ```
+
+
 
 
 
@@ -1365,13 +3626,13 @@ You could include language in your prompt to specify that you want to return emp
 
 #### Handling mistakes
 
-Structured Outputs can still contain mistakes. If you see mistakes, try adjusting your instructions, providing examples in the system instructions, or splitting tasks into simpler subtasks. Refer to the [prompt engineering guide](https://developers.openai.com/api/docs/guides/prompt-engineering) for more guidance on how to tweak your inputs.
+Structured Outputs can still contain mistakes. If you see mistakes, try adjusting your instructions, providing examples in the system instructions, or splitting tasks into simpler subtasks. Refer to the [prompt engineering guide](https://developers.openai.com/api/docs/guides/prompt-engineering.md) for more guidance on how to tweak your inputs.
 
 #### Avoid JSON schema divergence
 
-To prevent your JSON Schema and corresponding types in your programming language from diverging, we strongly recommend using the native Pydantic/zod sdk support.
+To prevent your JSON Schema and corresponding types in your programming language from diverging, we strongly recommend using native SDK schema helpers where available.
 
-If you prefer to specify the JSON schema directly, you could add CI rules that flag when either the JSON schema or underlying data objects are edited, or add a CI step that auto-generates the JSON Schema from type definitions (or vice-versa).
+If you prefer to specify the JSON schema directly, you could add CI rules that flag when either the JSON schema or underlying data objects are edited, or add a CI step that automatically generates the JSON Schema from type definitions (or vice-versa).
 
 ## Streaming
 
@@ -1385,49 +3646,7 @@ This is particularly useful if you would like to display JSON fields one by one,
 We recommend relying on the SDKs to handle streaming with Structured Outputs.
 
 
-
-
-```python
-from typing import List
-
-from openai import OpenAI
-from pydantic import BaseModel
-
-
-class EntitiesModel(BaseModel):
-    attributes: List[str]
-    colors: List[str]
-    animals: List[str]
-
-
-client = OpenAI()
-
-with client.responses.stream(
-    model="gpt-5.6",
-    input=[
-        {"role": "system", "content": "Extract entities from the input text"},
-        {
-            "role": "user",
-            "content": "The quick brown fox jumps over the lazy dog with piercing blue eyes",
-        },
-    ],
-    text_format=EntitiesModel,
-) as stream:
-    for event in stream:
-        if event.type == "response.refusal.delta":
-            print(event.delta, end="")
-        elif event.type == "response.output_text.delta":
-            print(event.delta, end="")
-        elif event.type == "response.error":
-            print(event.error, end="")
-        elif event.type == "response.completed":
-            print("Completed")  # print(event.response.output)
-
-    final_response = stream.get_final_response()
-    print(final_response)
-```
-
-```javascript
+```typescript
 import { OpenAI } from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
@@ -1441,7 +3660,7 @@ const EntitiesSchema = z.object({
 const openai = new OpenAI();
 const stream = openai.responses
   .stream({
-    model: "gpt-5.6",
+    model: "gpt-6.3-astra",
     input: [
       { role: "user", content: "What's the weather like in Paris today?" },
     ],
@@ -1467,6 +3686,289 @@ const result = await stream.finalResponse();
 console.log(result);
 ```
 
+```python
+from openai import OpenAI
+from pydantic import BaseModel
+
+
+class EntitiesModel(BaseModel):
+    attributes: list[str]
+    colors: list[str]
+    animals: list[str]
+
+
+client = OpenAI()
+
+with client.responses.stream(
+    model="gpt-6.3-astra",
+    input=[
+        {"role": "system", "content": "Extract entities from the input text"},
+        {
+            "role": "user",
+            "content": "The quick brown fox jumps over the lazy dog with piercing blue eyes",
+        },
+    ],
+    text_format=EntitiesModel,
+) as stream:
+    for event in stream:
+        if event.type == "response.refusal.delta":
+            print(event.delta, end="")
+        elif event.type == "response.output_text.delta":
+            print(event.delta, end="")
+        elif event.type == "error":
+            raise RuntimeError(event.message)
+        elif event.type in ("response.failed", "response.incomplete"):
+            response = event.response
+            message = f"Response {response.status}"
+            if response.error and response.error.message:
+                message += f": {response.error.message}"
+            elif response.incomplete_details and response.incomplete_details.reason:
+                message += f": {response.incomplete_details.reason}"
+            raise RuntimeError(message)
+        elif event.type == "response.completed":
+            print("Completed")  # print(event.response.output)
+
+    final_response = stream.get_final_response()
+    print(final_response)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"attributes": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+			"colors":     map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+			"animals":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+		},
+		"required":             []string{"attributes", "colors", "animals"},
+		"additionalProperties": false,
+	}
+	stream := client.Responses.NewStreaming(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage("Extract entities from the input text.", responses.EasyInputMessageRoleSystem),
+			responses.ResponseInputItemParamOfMessage("The quick brown fox jumps over the lazy dog with piercing blue eyes.", responses.EasyInputMessageRoleUser),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "entities", Schema: schema, Strict: openai.Bool(true)},
+		}},
+	})
+	defer stream.Close()
+	completed := false
+	refused := false
+	for stream.Next() {
+		event := stream.Current()
+		switch event.Type {
+		case "response.output_text.delta":
+			fmt.Print(event.AsResponseOutputTextDelta().Delta)
+		case "response.refusal.delta":
+			fmt.Print(event.AsResponseRefusalDelta().Delta)
+		case "response.failed", "response.incomplete", "error":
+			panic(fmt.Sprintf("Response stream failed: %s", event.RawJSON()))
+		case "response.completed":
+			response := event.AsResponseCompleted().Response
+			if response.Status != "completed" {
+				panic("Response did not complete")
+			}
+			completed = true
+			for _, item := range response.Output {
+				if item.Type != "message" {
+					continue
+				}
+				for _, part := range item.AsMessage().Content {
+					if part.Type == "refusal" {
+						refused = true
+					}
+				}
+			}
+		}
+	}
+	if err := stream.Err(); err != nil {
+		panic(err)
+	}
+	if !completed {
+		panic("Stream ended before response.completed")
+	}
+	if refused {
+		fmt.Println("\nRefused")
+	} else {
+		fmt.Println("\nCompleted")
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.core.http.StreamResponse;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseStreamEvent;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content("Extract entities from the input text")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content(
+                            "The quick brown fox jumps over the lazy dog with piercing blue eyes")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("entities")
+                        .strict(true)
+                        .schema(
+                            ResponseFormatTextJsonSchemaConfig.Schema.builder()
+                                .putAdditionalProperty("type", JsonValue.from("object"))
+                                .putAdditionalProperty(
+                                    "properties",
+                                    JsonValue.from(
+                                        Map.of(
+                                            "attributes",
+                                            Map.of(
+                                                "type",
+                                                "array",
+                                                "items",
+                                                Map.of("type", "string")),
+                                            "colors",
+                                            Map.of(
+                                                "type",
+                                                "array",
+                                                "items",
+                                                Map.of("type", "string")),
+                                            "animals",
+                                            Map.of(
+                                                "type",
+                                                "array",
+                                                "items",
+                                                Map.of("type", "string")))))
+                                .putAdditionalProperty(
+                                    "required",
+                                    JsonValue.from(List.of("attributes", "colors", "animals")))
+                                .putAdditionalProperty(
+                                    "additionalProperties", JsonValue.from(false))
+                                .build())
+                        .build())
+                .build())
+        .build();
+
+try (StreamResponse<ResponseStreamEvent> stream = client.responses().createStreaming(params)) {
+  stream.stream()
+      .forEach(
+          event -> {
+            event.outputTextDelta().ifPresent(delta -> System.out.print(delta.deltaOrThrow()));
+            event.refusalDelta().ifPresent(refusal -> System.out.print(refusal.deltaOrThrow()));
+            event.error().ifPresent(error -> System.out.println(error.messageOrThrow()));
+            event
+                .completed()
+                .ifPresent(
+                    completed -> {
+                      System.out.println("Completed");
+                      System.out.println(completed.responseOrThrow());
+                    });
+          });
+}
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+entities_schema = {
+  type: :object,
+  properties: {
+    attributes: {
+      type: :array,
+      items: { type: :string }
+    },
+    colors: {
+      type: :array,
+      items: { type: :string }
+    },
+    animals: {
+      type: :array,
+      items: { type: :string }
+    }
+  },
+  required: %w[attributes colors animals],
+  additionalProperties: false
+}
+
+stream = client.responses.stream(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "Extract entities from the input text."
+    },
+    {
+      role: :user,
+      content: "The quick brown fox jumps over the lazy dog with piercing blue eyes."
+    }
+  ],
+  text: {
+    format: {
+      type: :json_schema,
+      name: "entities",
+      strict: true,
+      schema: entities_schema
+    }
+  }
+)
+
+stream.each do |event|
+  case event
+  when OpenAI::Models::Responses::ResponseRefusalDeltaEvent,
+       OpenAI::Models::Responses::ResponseTextDeltaEvent
+    print(event.delta)
+  when OpenAI::Models::Responses::ResponseErrorEvent
+    raise event.message
+  when OpenAI::Models::Responses::ResponseFailedEvent,
+       OpenAI::Models::Responses::ResponseIncompleteEvent
+    response = event.response
+    detail = response.error&.message || response.incomplete_details&.reason
+    message = "Response #{response.status}"
+    message += ": #{detail}" unless detail.to_s.empty?
+    raise message
+  end
+end
+
+# Text deltas and response.output_text.done do not guarantee completion.
+response = stream.get_final_response
+refused = response.output.grep(OpenAI::Models::Responses::ResponseOutputMessage).any? do |message|
+  message.content.any? { |part| part.is_a?(OpenAI::Models::Responses::ResponseOutputRefusal) }
+end
+puts(refused ? "\nRefused" : "\nCompleted")
+```
+
 
 
 ## Supported schemas
@@ -1475,27 +3977,37 @@ console.log(result);
 
 Structured Outputs supports a subset of the [JSON Schema](https://json-schema.org/docs) language.
 
+To check a strict schema locally, use `lint_schema` in the [Python example](https://github.com/openai/openai-python/blob/main/examples/README.md#check-job-inputs-offline) or `lintSchema` in the [TypeScript example](https://github.com/openai/openai-node/blob/main/examples/client/job-inputs.md#check-strict-schemas). Pass `text.format.schema` for Responses or `response_format.json_schema.schema` for Chat Completions. If you copy either script, keep `job_input_rules.json` alongside it.
+
+For example, `schema_required` at `/schema/properties/@0/items/required` points to the `required` list for an array's items. `@0` means the first property in JSON order. In the item schema, list each property name exactly once in `required`. The examples warn about common mistakes without changing the schema. The API still validates it.
+
 #### Supported types
 
-The following types are supported for Structured Outputs:
+Structured Outputs supports these JSON Schema types and keywords.
 
-- String
-- Number
-- Boolean
-- Integer
-- Object
-- Array
-- Enum
-- anyOf
+- `string`
+- `number`
+- `boolean`
+- `integer`
+- `object`
+- `array`
+- `enum`
+- `anyOf`
 
 #### Supported properties
 
-In addition to specifying the type of a property, you can specify a selection of additional constraints:
+Use these keywords to constrain the values of a property.
+
+Fine-tuned models don't support the string constraints in this section. They
+  also have [restrictions on number, object, and array
+  properties](#some-type-specific-keywords-are-not-yet-supported).
 
 **Supported `string` properties:**
 
-- `pattern` — A regular expression that the string must match.
-- `format` — Predefined formats for strings. Currently supported:
+- `minLength` sets the minimum number of characters in the string.
+- `maxLength` sets the maximum number of characters in the string.
+- `pattern` specifies a regular expression that the string must match.
+- `format` accepts the following string formats.
   - `date-time`
   - `time`
   - `date`
@@ -1508,16 +4020,16 @@ In addition to specifying the type of a property, you can specify a selection of
 
 **Supported `number` properties:**
 
-- `multipleOf` — The number must be a multiple of this value.
-- `maximum` — The number must be less than or equal to this value.
-- `exclusiveMaximum` — The number must be less than this value.
-- `minimum` — The number must be greater than or equal to this value.
-- `exclusiveMinimum` — The number must be greater than this value.
+- The number must be a multiple of `multipleOf`.
+- The number must be less than or equal to `maximum`.
+- The number must be less than `exclusiveMaximum`.
+- The number must be greater than or equal to `minimum`.
+- The number must be greater than `exclusiveMinimum`.
 
 **Supported `array` properties:**
 
-- `minItems` — The array must have at least this many items.
-- `maxItems` — The array must have at most this many items.
+- `minItems` sets the minimum number of items.
+- `maxItems` sets the maximum number of items.
 
 Here are some examples on how you can use these type restrictions:
 
@@ -1539,16 +4051,12 @@ String Restrictions
             "username": {
                 "type": "string",
                 "description": "The username of the user. Must start with @",
-                // highlight-start
                 "pattern": "^@[a-zA-Z0-9_]+$"
-                // highlight-end
             },
             "email": {
                 "type": "string",
                 "description": "The email of the user",
-                // highlight-start
                 "format": "email"
-                // highlight-end
             }
         },
         "additionalProperties": false,
@@ -1580,15 +4088,13 @@ Number Restrictions
             "unit": {
                 "type": ["string", "null"],
                 "description": "The unit to return the temperature in",
-                "enum": ["F", "C"]
+                "enum": ["F", "C", null]
             },
             "value": {
                 "type": "number",
                 "description": "The actual temperature value in the location",
-                // highlight-start
                 "minimum": -130,
                 "maximum": 130
-                // highlight-end
             }
         },
         "additionalProperties": false,
@@ -1601,22 +4107,21 @@ Number Restrictions
 
 
 
-Note these constraints are [not yet supported for fine-tuned
-  models](#some-type-specific-keywords-are-not-yet-supported).
-
 #### Root objects must not be `anyOf` and must be an object
 
-Note that the root level object of a schema must be an object, and not use `anyOf`. A pattern that appears in Zod (as one example) is using a discriminated union, which produces an `anyOf` at the top level. So code such as the following won't work:
+Use an object at the root of your schema. For example, a discriminated union such as `z.discriminatedUnion()` can produce a top-level `anyOf`, which Structured Outputs rejects.
 
-```javascript
+```typescript
 import { z } from "zod";
 import { zodResponseFormat } from "openai/helpers/zod";
 
 const BaseResponseSchema = z.object({
-  /* ... */
+  status: z.literal("success"),
+  data: z.string(),
 });
 const UnsuccessfulResponseSchema = z.object({
-  /* ... */
+  status: z.literal("error"),
+  error: z.string(),
 });
 
 const finalSchema = z.discriminatedUnion("status", [
@@ -1626,6 +4131,215 @@ const finalSchema = z.discriminatedUnion("status", [
 
 // Invalid JSON Schema for Structured Outputs
 const json = zodResponseFormat(finalSchema, "final_schema");
+```
+
+```python
+import json
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, RootModel
+
+
+class BaseResponseSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["success"]
+    data: str
+
+
+class UnsuccessfulResponseSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["error"]
+    error: str
+
+
+class FinalSchema(
+    RootModel[
+        Annotated[
+            BaseResponseSchema | UnsuccessfulResponseSchema,
+            Field(discriminator="status"),
+        ]
+    ]
+):
+    model_config = ConfigDict(title="FinalSchema")
+
+
+def main() -> None:
+    # Invalid for Structured Outputs: the root is a union, not an object.
+    # Pydantic can describe it locally; schema generation does not establish
+    # service acceptance. This example makes no API request.
+    print(json.dumps(FinalSchema.model_json_schema()))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+```go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"os"
+)
+
+func main() {
+	// A union can be nested inside an object, but cannot be the root schema.
+	variants := []any{}
+	for _, variant := range []struct{ status, field string }{{"success", "value"}, {"error", "error"}} {
+		variants = append(variants, map[string]any{
+			"type": "object", "properties": map[string]any{
+				"status":      map[string]any{"type": "string", "enum": []string{variant.status}},
+				variant.field: map[string]any{"type": "string"},
+			}, "required": []string{"status", variant.field}, "additionalProperties": false,
+		})
+	}
+	rootUnion := map[string]any{"anyOf": variants}
+	client := openai.NewClient()
+	_, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra", Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Return a successful result.")}, Store: openai.Bool(false),
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{
+			Name: "result", Strict: openai.Bool(true), Schema: rootUnion,
+		}}},
+	})
+	if err == nil {
+		panic("Expected the API to reject the root union")
+	}
+	var apiError *openai.Error
+	if !errors.As(err, &apiError) || apiError.StatusCode != 400 || apiError.Code != "invalid_json_schema" {
+		panic(err)
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(map[string]any{"status": apiError.StatusCode, "code": apiError.Code}); err != nil {
+		panic(err)
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.errors.BadRequestException;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+// A union can be nested in an object, but cannot be the root schema.
+var variants =
+    List.of(
+        Map.of(
+            "type",
+            "object",
+            "properties",
+            Map.of(
+                "status", Map.of("type", "string", "enum", List.of("success")),
+                "value", Map.of("type", "string")),
+            "required",
+            List.of("status", "value"),
+            "additionalProperties",
+            false),
+        Map.of(
+            "type",
+            "object",
+            "properties",
+            Map.of(
+                "status", Map.of("type", "string", "enum", List.of("error")),
+                "error", Map.of("type", "string")),
+            "required",
+            List.of("status", "error"),
+            "additionalProperties",
+            false));
+var schema =
+    ResponseFormatTextJsonSchemaConfig.Schema.builder()
+        .putAdditionalProperty("anyOf", JsonValue.from(variants))
+        .build();
+
+try {
+  client
+      .responses()
+      .create(
+          ResponseCreateParams.builder()
+              .model("gpt-6.3-astra")
+              .input("Return a successful result.")
+              .store(false)
+              .text(
+                  ResponseTextConfig.builder()
+                      .format(
+                          ResponseFormatTextJsonSchemaConfig.builder()
+                              .name("result")
+                              .strict(true)
+                              .schema(schema)
+                              .build())
+                      .build())
+              .build());
+  throw new IllegalStateException("Expected the API to reject the root union");
+} catch (BadRequestException error) {
+  if (!error.code().orElse("").equals("invalid_json_schema")) throw error;
+  System.out.println("{\"status\":400,\"code\":\"invalid_json_schema\"}");
+}
+```
+
+```ruby
+require "openai"
+require "json"
+
+# A discriminated union is allowed inside an object, but not at the root.
+root_union = {
+  anyOf: [
+    {
+      type: "object",
+
+      properties: {
+        status: {
+          type: "string",
+          enum: ["success"]
+        },
+        value: { type: "string" }
+      },
+      required: ["status", "value"],
+
+      additionalProperties: false
+    },
+    {
+      type: "object",
+
+      properties: {
+        status: {
+          type: "string",
+          enum: ["error"]
+        },
+        error: { type: "string" }
+      },
+      required: ["status", "error"],
+
+      additionalProperties: false
+    }
+  ]
+}
+client = OpenAI::Client.new
+begin
+  client.responses.create(
+    model: "gpt-6.3-astra", input: "Return a successful result.", store: false,
+    text: {
+      format: {
+        type: :json_schema,
+        name: "result",
+        strict: true,
+        schema: root_union
+      }
+    }
+  )
+  raise "Expected the API to reject the root union"
+rescue OpenAI::Errors::BadRequestError => error
+  raise unless error.code == "invalid_json_schema"
+
+  puts JSON.generate(status: error.status, code: error.code)
+end
 ```
 
 
@@ -1652,15 +4366,13 @@ To use Structured Outputs, all fields or function parameters must be specified a
             }
         },
         "additionalProperties": false,
-        // highlight-start
         "required": ["location", "unit"]
-        // highlight-end
     }
 }
 ```
 
 
-Although all fields must be required (and the model will return a value for each parameter), it is possible to emulate an optional parameter by using a union type with `null`.
+To represent an optional value, keep the key in `required` and allow `null` as a value. In this example, `unit` can be `"F"`, `"C"`, or `null`. Include `"null"` in the `type` array and `null` in the `enum` array.
 
 ```json
 {
@@ -1675,11 +4387,9 @@ Although all fields must be required (and the model will return a value for each
                 "description": "The location to get the weather for"
             },
             "unit": {
-                // highlight-start
                 "type": ["string", "null"],
-                // highlight-end
-                "description": "The unit to return the temperature in",
-                "enum": ["F", "C"]
+                "enum": ["F", "C", null],
+                "description": "The unit to return the temperature in"
             }
         },
         "additionalProperties": false,
@@ -1691,19 +4401,21 @@ Although all fields must be required (and the model will return a value for each
 ```
 
 
+On its own, `"type": ["string", "null"]` also allows an empty string (`""`). Tell the model when to return `null`, such as when the input omits a phone number. On models that support `pattern`, use `anyOf` to allow either `null` or a string that contains at least one non-whitespace character (`"pattern": "\\S"`).
+
 #### Objects have limitations on nesting depth and size
 
-A schema may have up to 5000 object properties total, with up to 10 levels of nesting.
+The root schema and each definition have separate limits of 5,000 object properties. Include properties of inline objects in the same count as their parent. Count each definition once, even if you reuse it with `$ref`. Schemas support up to 10 levels of nesting.
 
 #### Limitations on total string size
 
-In a schema, total string length of all property names, definition names, enum values, and const values cannot exceed 120,000 characters.
+Across the schema, property names, definition names, and string values in `enum` and `const` can total up to 120,000 Unicode code points.
 
 #### Limitations on enum size
 
-A schema may have up to 1000 enum values across all enum properties.
+All enum values, including `null`, count toward the limit of 1,000 values per schema. Only string enum values count toward the string size limits.
 
-For a single enum property with string values, the total string length of all enum values cannot exceed 15,000 characters when there are more than 250 enum values.
+If an enum has more than 250 values, its string values can total up to 15,000 Unicode code points.
 
 #### `additionalProperties: false` must always be set in objects
 
@@ -1729,9 +4441,7 @@ Structured Outputs only supports generating specified keys / values, so we requi
                 "enum": ["F", "C"]
             }
         },
-        // highlight-start
         "additionalProperties": false,
-        // highlight-end
         "required": [
             "location", "unit"
         ]
@@ -1742,7 +4452,9 @@ Structured Outputs only supports generating specified keys / values, so we requi
 
 #### Key ordering
 
-When using Structured Outputs, outputs will be produced in the same order as the ordering of keys in the schema.
+Structured Outputs emits keys in the order they appear in the schema the model receives.
+
+In the [Agents API](https://developers.openai.com/api/docs/guides/agents-api/configuration.md#set-instructions-and-output), that order can differ from the order in your request. Read fields by name.
 
 #### Some type-specific keywords are not yet supported
 
@@ -1759,7 +4471,7 @@ If you turn on Structured Outputs by supplying `strict: true` and call the API w
 
 #### For `anyOf`, the nested schemas must each be a valid JSON Schema per this subset
 
-Here's an example supported anyOf schema:
+This example uses `anyOf` for a nested field.
 
 ```json
 {
@@ -1823,7 +4535,7 @@ Here's an example supported anyOf schema:
 
 #### Definitions are supported
 
-You can use definitions to define subschemas which are referenced throughout your schema. The following is a simple example.
+Use definitions to reuse parts of a schema by reference.
 
 ```json
 {
@@ -1975,9 +4687,9 @@ JSON mode is a more basic version of the Structured Outputs feature. While
 When JSON mode is turned on, the model's output is ensured to be valid JSON, except for in some edge cases that you should detect and handle appropriately.
 
 
-
-
 To turn on JSON mode with the Responses API you can set the `text.format` to `{ "type": "json_object" }`. If you are using function calling, JSON mode is always turned on.
+
+
 
 
 Important notes:
@@ -1986,14 +4698,20 @@ Important notes:
 - JSON mode will not guarantee the output matches any specific schema, only that it is valid and parses without errors. You should use Structured Outputs to ensure it matches your schema, or if that is not possible, you should use a validation library and potentially retries to ensure that the output matches your desired schema.
 - Your application must detect and handle the edge cases that can result in the model output not being a complete JSON object (see below)
 
-Handling edge cases
 
-```javascript
+
+### Handling edge cases
+
+
+
+
+
+```typescript
 const we_did_not_specify_stop_tokens = true;
 
 try {
   const response = await openai.responses.create({
-    model: "gpt-5.6",
+    model: "gpt-6.3-astra",
     input: [
       {
         role: "system",
@@ -2014,7 +4732,7 @@ try {
   // Check if the conversation was too long for the context window, resulting in incomplete JSON
   if (
     response.status === "incomplete" &&
-    response.incomplete_details.reason === "max_output_tokens"
+    response.incomplete_details?.reason === "max_output_tokens"
   ) {
     // your code should handle this error case
   }
@@ -2029,7 +4747,7 @@ try {
   // Check if the model's output included restricted content, so the generation of JSON was halted and may be partial
   if (
     response.status === "incomplete" &&
-    response.incomplete_details.reason === "content_filter"
+    response.incomplete_details?.reason === "content_filter"
   ) {
     // your code should handle this error case
   }
@@ -2056,7 +4774,7 @@ we_did_not_specify_stop_tokens = True
 
 try:
     response = client.responses.create(
-        model="gpt-5.6",
+        model="gpt-6.3-astra",
         input=[
             {
                 "role": "system",
@@ -2105,9 +4823,224 @@ except Exception as e:
     print(e)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("You are a helpful assistant designed to output JSON.")},
+				responses.EasyInputMessageRoleSystem,
+			),
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText("Who won the world series in 2020? Please respond in the format {winner: ...}")},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONObject: &shared.ResponseFormatJSONObjectParam{},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	if response.Status == "incomplete" {
+		fmt.Println("The JSON response is incomplete.")
+		return
+	}
+	for _, output := range response.Output {
+		if output.Type != "message" {
+			continue
+		}
+		for _, content := range output.AsMessage().Content {
+			if content.Type == "refusal" {
+				fmt.Println(content.AsRefusal().Refusal)
+				return
+			}
+		}
+	}
+	if response.Status == "completed" {
+		var value map[string]any
+		if err := json.Unmarshal([]byte(response.OutputText()), &value); err != nil {
+			panic(err)
+		}
+		fmt.Println(value)
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.errors.OpenAIServiceException;
+import com.openai.models.ResponseFormatJsonObject;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import com.openai.models.responses.ResponseStatus;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content("You are a helpful assistant designed to output JSON.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content(
+                            "Who won the World Series in 2020? Respond in the format {winner: ...}.")
+                        .build())))
+        .text(
+            ResponseTextConfig.builder()
+                .format(ResponseFormatJsonObject.builder().build())
+                .build())
+        .build();
+
+try {
+  var response = client.responses().create(params);
+  if (response.status().filter(ResponseStatus.INCOMPLETE::equals).isPresent()) {
+    String reason =
+        response
+            .incompleteDetails()
+            .flatMap(details -> details.reason())
+            .map(Object::toString)
+            .orElse("unknown");
+    System.out.println("The JSON response is incomplete. Reason: " + reason);
+    return;
+  }
+
+  for (var output : response.outputOrThrow()) {
+    if (output.message().isEmpty()) continue;
+    for (var content : output.message().orElseThrow().contentOrThrow()) {
+      if (content.refusal().isPresent()) {
+        System.out.println(content.refusal().orElseThrow().refusalOrThrow());
+        return;
+      }
+      if (response.status().filter(ResponseStatus.COMPLETED::equals).isPresent()) {
+        content.outputText().ifPresent(text -> System.out.println(text.textOrThrow()));
+      }
+    }
+  }
+} catch (OpenAIServiceException error) {
+  System.out.println("Request failed: " + error.getMessage());
+}
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonObjectFormat(),
+    },
+};
+options.InputItems.Add(ResponseItem.CreateSystemMessageItem("You are a helpful assistant designed to output JSON."));
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("Who won the World Series in 2020? Respond with the winner in JSON."));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+if (
+    response.Status == ResponseStatus.Incomplete
+    && response.IncompleteStatusDetails?.Reason == ResponseIncompleteStatusReason.MaxOutputTokens
+)
+{
+    Console.WriteLine("The response was truncated before the JSON completed.");
+}
+else if (
+    response.Status == ResponseStatus.Incomplete
+    && response.IncompleteStatusDetails?.Reason == ResponseIncompleteStatusReason.ContentFilter
+)
+{
+    Console.WriteLine("The response was interrupted by the content filter.");
+}
+else if (response.Status == ResponseStatus.Completed)
+{
+    MessageResponseItem message = response.OutputItems.OfType<MessageResponseItem>().FirstOrDefault()
+        ?? throw new InvalidOperationException("The response did not include an output message.");
+    ResponseContentPart content = message.Content.FirstOrDefault()
+        ?? throw new InvalidOperationException("The response did not include output content.");
+    Console.WriteLine(
+        content.Kind == ResponseContentPartKind.Refusal ? content.Refusal : content.Text
+    );
+}
+else
+{
+    throw new InvalidOperationException($"The response ended with status: {response.Status}");
+}
+```
+
+```ruby
+require "json"
+require "openai"
+
+client = OpenAI::Client.new
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "You are a helpful assistant designed to output JSON."
+    },
+    {
+      role: :user,
+      content: "Who won the World Series in 2020? Respond in the format {winner: ...}."
+    }
+  ],
+  text: { format: { type: :json_object } }
+)
+
+if response.status == OpenAI::Responses::ResponseStatus::INCOMPLETE
+  warn("The JSON response is incomplete.")
+else
+  refusal = response.output
+                    .grep(OpenAI::Models::Responses::ResponseOutputMessage)
+                    .flat_map(&:content)
+                    .find { |content| content.is_a?(OpenAI::Models::Responses::ResponseOutputRefusal) }
+
+  if refusal.is_a?(OpenAI::Models::Responses::ResponseOutputRefusal)
+    puts(refusal.refusal)
+  elsif response.status == OpenAI::Responses::ResponseStatus::COMPLETED
+    puts(JSON.pretty_generate(JSON.parse(response.output_text)))
+  end
+end
+```
+
+
+
+
+
+
+
 ## Resources
 
-To learn more about Structured Outputs, we recommend browsing the following resources:
+For current code, start with the [examples in this guide](#examples). The two archived notebooks use a model snapshot from 2024.
 
-- Check out our [introductory cookbook](https://developers.openai.com/cookbook/examples/structured_outputs_intro) on Structured Outputs
-- Learn [how to build multi-agent systems](https://developers.openai.com/cookbook/examples/structured_outputs_multi_agent) with Structured Outputs
+- [Introduction to Structured Outputs (archived notebook)](https://developers.openai.com/cookbook/examples/structured_outputs_intro)
+- [Analyze data with a team of agents (archived notebook)](https://developers.openai.com/cookbook/examples/structured_outputs_multi_agent)

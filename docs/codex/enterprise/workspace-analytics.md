@@ -12,12 +12,12 @@ for the administration boundaries.
 
 ## Choose a reporting surface
 
-| Surface                     | Use it for                                                    | Contract owner                                                                                           |
-| --------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| ChatGPT workspace analytics | Interactive, workspace-wide adoption and engagement reporting | [Workspace analytics Help Center guidance](https://help.openai.com/en/articles/10875114)                 |
-| Codex analytics             | Interactive reporting focused on Codex adoption and activity  | The authenticated [Codex analytics dashboard](https://admin.openai.com/analytics/codex)                  |
-| Analytics API               | Programmatic, aggregated Codex reporting                      | The authenticated [Codex Analytics API reference](https://chatgpt.com/codex/cloud/settings/apireference) |
-| Compliance API              | Audit, security, legal, and investigation records             | The authenticated [Admin API reference](https://chatgpt.com/admin/api-reference)                         |
+| Surface                     | Use it for                                                    | Contract owner                                                                                                         |
+| --------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| ChatGPT workspace analytics | Interactive, workspace-wide adoption and engagement reporting | [Workspace analytics Help Center guidance](https://help.openai.com/en/articles/10875114)                               |
+| Codex analytics             | Interactive reporting focused on Codex adoption and activity  | The authenticated [Codex analytics dashboard](https://admin.openai.com/analytics/codex)                                |
+| Analytics API               | Programmatic, aggregated Codex reporting                      | The [Codex Analytics API reference](https://chatgpt.com/public/admin/api-reference#tag/Codex%20Enterprise%20Analytics) |
+| Compliance API              | Audit, security, legal, and investigation records             | The [Admin API reference](https://chatgpt.com/public/admin/api-reference)                                              |
 
 ## Review ChatGPT workspace analytics
 
@@ -32,6 +32,26 @@ Apply the organization's access, storage, and retention policy instead of
 assuming that an export has the same privacy characteristics as an aggregated
 dashboard.
 
+### Read Chat and Work usage in the combined view
+
+In **Admin Console > Permissions**, look for **Try new admin experience
+for unified Chat and Work** under the saved preview setting. If available,
+select it to preview reports without enrolling members in the beta.
+In the banner, select **View usage overview**, then open **Chat**.
+
+{/* Match the capitalization of the two chart labels in the Admin Console. */}
+
+Under **Daily active users**, select **Group by type** to compare
+**Non-agentic Chat** (Instant) with **Agentic Chat** (higher reasoning).
+
+
+A member who uses both modes on the same day can appear in both groups.
+Adding the two counts can overstate the number of unique users. To review
+Codex activity, open the **Codex** tab.
+
+These counts measure activity. To estimate costs, check
+[how your plan bills each request](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-usage-and-cost#explain-usage-in-the-combined-composer).
+
 ## Review Codex analytics
 
 The authenticated [Codex analytics dashboard](https://admin.openai.com/analytics/codex)
@@ -39,8 +59,13 @@ focuses on Codex reporting. Use it for interactive exploration, not as a stable
 schema contract. Dashboard categories, fields, filters, and export formats can
 change independently of this page.
 
+For a walkthrough of the Insights dashboard, see
+[Usage Insights](https://learn.chatgpt.com/docs/enterprise/usage-insights).
+Explore Use cases and Tasks, compare activity with consumption and reach, and
+open a category to understand its details.
+
 For automated reporting, use the [Analytics API](https://learn.chatgpt.com/docs/enterprise/analytics-api)
-and follow its authenticated reference. For auditable records, use the
+and follow its API reference. For auditable records, use the
 [Compliance API](https://learn.chatgpt.com/docs/enterprise/compliance-api).
 
 ## Interpret reporting data

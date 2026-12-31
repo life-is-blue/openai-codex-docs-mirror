@@ -2,19 +2,28 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-OpenAI is deprecating reusable prompt objects in the API. Prompt creation will
-  be de-emphasized beginning June 3, 2026, and `v1/prompts` is scheduled to shut
-  down on November 30, 2026. See the [deprecations
-  page](https://developers.openai.com/api/docs/deprecations#2026-06-03-reusable-prompts) for the current
-  timeline.
+The `/v1/prompts` endpoint and reusable prompt objects [shut
+  down](https://developers.openai.com/api/docs/deprecations.md#2026-06-03-reusable-prompts) on November 30,
+  2026.
 
 To migrate away from **Prompts** in the OpenAI API platform, move the prompt content out of the managed `prompt` object and into your application code. This gives you more control over review, testing, deployment, and versioning.
 
-## Before: using a Prompt Object
+Find the prompt IDs and pinned versions in your application. Look for the corresponding text and settings in source control, exports, or test fixtures.
 
-Use a prompt object
+If you previously used the prompt in a Responses API request, select the original project and open [API Logs → Responses](https://platform.openai.com/logs?api=responses). Open a retained run that used the prompt and check whether its instructions are available to copy. Use any available text to help reconstruct the prompt, replacing request-specific values with variables. This can recover text from a run, but it does not restore the original template or version history.
 
-```javascript
+Recreate each version still in use, including its variables, message roles, and model settings. If you only have an ID, rebuild the instructions from the behavior your application requires and compare its output with the expected results in your test cases.
+
+
+
+
+## Before: Use a prompt object
+
+Use this historical example to identify requests that need migrating.
+
+Legacy request with a prompt ID
+
+```typescript
 import OpenAI from "openai";
 
 const client = new OpenAI();
@@ -32,16 +41,16 @@ const response = await client.responses.create({
 ```
 
 ```python
-import os
+# Replace the illustrative IDs and URLs below with your own resource values.
 
 from openai import OpenAI
 
 client = OpenAI()
-prompt_id = os.environ["OPENAI_PROMPT_ID"]
+prompt_id = "pmpt_123"
 
 response = client.responses.create(
     prompt={
-        "prompt_id": prompt_id,
+        "id": prompt_id,
         "version": "1",
         "variables": {
             "customer_name": "Acme",
@@ -51,13 +60,93 @@ response = client.responses.create(
 )
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Prompt: responses.ResponsePromptParam{
+			// Replace with your published prompt ID.
+			ID:      "pmpt_123",
+			Version: openai.String("1"),
+			Variables: map[string]responses.ResponsePromptVariableUnionParam{
+				"customer_name": {OfString: openai.String("Acme")},
+				"issue":         {OfString: openai.String("billing question")},
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponsePrompt;
+
+String promptId = "pmpt_123";
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .prompt(
+            ResponsePrompt.builder()
+                .id(promptId)
+                .version("1")
+                .variables(
+                    ResponsePrompt.Variables.builder()
+                        .putAdditionalProperty("customer_name", JsonValue.from("Acme"))
+                        .putAdditionalProperty("issue", JsonValue.from("billing question"))
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  prompt: {
+    id: "pmpt_123",
+    version: "1",
+    variables: {
+      customer_name: "Acme",
+      issue: "billing question"
+    }
+  }
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
     "prompt": {
-      "prompt_id": "pmpt_123",
+      "id": "pmpt_123",
       "version": "1",
       "variables": {
         "customer_name": "Acme",
@@ -68,17 +157,17 @@ curl https://api.openai.com/v1/responses \
 ```
 
 
-## After: inline the prompt in code
+## After: Inline the prompt in code
 
 Inline the prompt in code
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "system",
@@ -102,7 +191,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "system",
@@ -118,12 +207,117 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage("You are a helpful support assistant. Be concise, accurate, and friendly.", responses.EasyInputMessageRoleSystem),
+			responses.ResponseInputItemParamOfMessage("Customer name: Acme. Issue: billing question. Write a response to the customer.", responses.EasyInputMessageRoleUser),
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.SYSTEM)
+                        .content(
+                            "You are a helpful support assistant. Be concise, accurate, and friendly.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content(
+                            "Customer name: Acme. Issue: billing question. Write a response to the customer.")
+                        .build())))
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    [
+        ResponseItem.CreateSystemMessageItem(
+            "You are a helpful support assistant. Be concise, accurate, and friendly."
+        ),
+        ResponseItem.CreateUserMessageItem(
+            "Customer name: Acme. Issue: billing question. Write a response to the customer."
+        ),
+    ]
+);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :system,
+      content: "You are a helpful support assistant. Be concise, accurate, and friendly."
+    },
+    {
+      role: :user,
+      content: "Customer name: Acme. Issue: billing question. Write a response to the customer."
+    }
+  ]
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": [
       {
         "role": "system",
@@ -160,13 +354,18 @@ Instead of referencing a saved prompt object from an API request, store the prom
 
 Build prompts with a helper function
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const client = new OpenAI();
 
-/** @returns {OpenAI.Responses.ResponseInput} */
-function buildSupportPrompt({ customerName, issue }) {
+function buildSupportPrompt({
+  customerName,
+  issue,
+}: {
+  customerName: string;
+  issue: string;
+}): OpenAI.Responses.ResponseInput {
   return [
     {
       role: "system",
@@ -181,7 +380,7 @@ function buildSupportPrompt({ customerName, issue }) {
 }
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: buildSupportPrompt({
     customerName: "Acme",
     issue: "billing question",
@@ -209,12 +408,134 @@ def build_support_prompt(customer_name, issue):
 
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=build_support_prompt(
         customer_name="Acme",
         issue="billing question",
     ),
 )
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: buildSupportPrompt("Acme", "billing question")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+
+func buildSupportPrompt(customerName string, issue string) responses.ResponseInputParam {
+	return responses.ResponseInputParam{
+		responses.ResponseInputItemParamOfMessage("You are a helpful support assistant. Be concise, accurate, and friendly. Do not invent policy details.", responses.EasyInputMessageRoleSystem),
+		responses.ResponseInputItemParamOfMessage(fmt.Sprintf("Customer name: %s. Issue: %s. Write a response to the customer.", customerName, issue), responses.EasyInputMessageRoleUser),
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+private static List<ResponseInputItem> buildSupportPrompt(String customerName, String issue) {
+  return List.of(
+      ResponseInputItem.ofEasyInputMessage(
+          EasyInputMessage.builder()
+              .role(EasyInputMessage.Role.SYSTEM)
+              .content(
+                  "You are a helpful support assistant. Be concise, accurate, and friendly. Do not invent policy details.")
+              .build()),
+      ResponseInputItem.ofEasyInputMessage(
+          EasyInputMessage.builder()
+              .role(EasyInputMessage.Role.USER)
+              .content(
+                  "Customer name: "
+                      + customerName
+                      + ". Issue: "
+                      + issue
+                      + ". Write a response to the customer.")
+              .build()));
+}
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(buildSupportPrompt("Acme", "billing question"))
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+static ResponseItem[] BuildSupportPrompt(string customerName, string issue) =>
+[
+    ResponseItem.CreateSystemMessageItem(
+        "You are a helpful support assistant. Be concise, accurate, and friendly. Do not invent policy details."
+    ),
+    ResponseItem.CreateUserMessageItem(
+        $"Customer name: {customerName}. Issue: {issue}. Write a response to the customer."
+    ),
+];
+
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    BuildSupportPrompt("Acme", "billing question")
+);
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+def build_support_prompt(customer_name, issue)
+  [
+    {
+      role: :system,
+      content: "You are a helpful support assistant. Be concise, accurate, and friendly. Do not invent policy details."
+    },
+    {
+      role: :user,
+      content: "Customer name: #{customer_name}. Issue: #{issue}. Write a response to the customer."
+    }
+  ]
+end
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: build_support_prompt("Acme", "billing question")
+)
+
+puts(response.output_text)
 ```
 
 

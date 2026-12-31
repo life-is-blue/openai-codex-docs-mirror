@@ -28,11 +28,11 @@ Use WebSockets when your server already receives raw audio, such as Twilio Media
 
 ## Create a browser WebRTC session
 
-For browser apps, create a short-lived client secret on your server. Don't expose your standard API key in the browser.
+For browser apps, create a short-lived client secret on your server. Keep your standard API key on the server. In your Express app, enable `express.json()` and authenticate each request before it reaches the `POST /session` handler. Replace `hashed-user-id` with a stable hash of the signed-in user's ID.
 
 Create a translation client secret
 
-```javascript
+```typescript
 app.post("/session", async (req, res) => {
   const language = req.body.targetLanguage ?? "es";
 
@@ -56,6 +56,7 @@ app.post("/session", async (req, res) => {
     }
   );
 
+  res.set("Cache-Control", "no-store");
   res.status(response.status).json(await response.json());
 });
 ```
@@ -65,12 +66,17 @@ In the browser, capture audio, create a peer connection, and post the SDP offer 
 
 Connect a browser translation call
 
-```javascript
-const { value: clientSecret } = await fetch("/session", {
+```typescript
+const tokenResponse = await fetch("/session", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ targetLanguage: "es" }),
-}).then((response) => response.json());
+});
+if (!tokenResponse.ok) {
+  throw new Error("Token request failed: " + tokenResponse.status);
+}
+const { value: clientSecret } = await tokenResponse.json();
+if (!clientSecret) throw new Error("Missing client secret");
 
 const sourceStream = await navigator.mediaDevices.getUserMedia({
   audio: true,
@@ -84,6 +90,9 @@ translatedAudio.autoplay = true;
 pc.ontrack = ({ streams }) => {
   translatedAudio.srcObject = streams[0];
 };
+
+const subtitles = document.createElement("p");
+document.body.append(subtitles);
 
 const events = pc.createDataChannel("oai-events");
 events.onmessage = ({ data }) => {
@@ -123,11 +132,49 @@ await pc.setRemoteDescription({
 
 Connect to the dedicated translation endpoint and select the model in the URL:
 
-Install the `ws` package for Node.js or the `websocket-client` package for Python before running this example.
+
+
+
+Before running this example, install `ws` for Node.js.
+
+
+
+
+
+
+
+Before running this example, install `websocket-client` and `sounddevice` for Python.
+
+
+
+
+
+
+
+Install the Ruby dependencies with `gem install openai async-websocket base64`. If you use Bundler, include all three gems in your `Gemfile`.
+
+
+
+
+
+
+
+Before running this example, add the Maven dependency `com.openai:openai-java:5.0.0`.
+
+
+
+
+
+
+
+The Java examples cover connection setup, language configuration, audio input, event reception, and session completion in separate snippets. Keep the same translation connection across these steps in your application.
+
+
+
 
 Connect to a translation session
 
-```javascript
+```typescript
 import WebSocket from "ws";
 
 const ws = new WebSocket(
@@ -155,12 +202,101 @@ ws.connect(
 )
 ```
 
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+defer cancel()
+client := openai.NewClient()
+session, err := client.Realtime.ConnectTranslation(ctx, "gpt-realtime-translate", realtime.TranslationConnectionOptions{}, option.WithHeader("OpenAI-Safety-Identifier", "hashed-user-id"))
+if err != nil {
+	return err
+}
+defer session.Abort()
+created, err := session.Recv(ctx)
+if err != nil {
+	return err
+}
+fmt.Println(created.Type)
+if created.Type != "session.created" {
+	return fmt.Errorf("expected session.created, got %s", created.Type)
+}
+```
+
+```java
+import com.openai.client.okhttp.OkHttpClient;
+import com.openai.core.ClientOptions;
+import com.openai.helpers.TranslationConnection;
+import com.openai.helpers.TranslationWebSocketOptions;
+import com.openai.models.realtime.*;
+
+var http = OkHttpClient.builder().build();
+var options =
+    ClientOptions.builder()
+        .fromEnv()
+        .httpClient(http)
+        .putHeader("OpenAI-Safety-Identifier", "hashed-user-id")
+        .build();
+try (http;
+    var connection =
+        TranslationConnection.connect(
+            options,
+            TranslationWebSocketOptions.builder()
+                .model("gpt-realtime-translate")
+                .sendTimeout(java.time.Duration.ofSeconds(30))
+                .build())) {
+  while (true) {
+    var event = connection.receive();
+    if (event.error().isPresent())
+      throw new IllegalStateException(event.error().orElseThrow().toString());
+    if (event.sessionCreated().isPresent()) {
+      System.out.println("Connected to translation session.");
+      System.out.println(event);
+      break;
+    }
+  }
+}
+```
+
+```ruby
+require "openai"
+require "base64"
+
+client = OpenAI::Client.new
+client.realtime.connect_translation(
+  model: "gpt-realtime-translate",
+  request_options: { extra_headers: { "OpenAI-Safety-Identifier" => "hashed-user-id" } }
+) do |session|
+  created = session.receive
+  unless created.is_a?(OpenAI::Realtime::RealtimeTranslationSessionCreatedEvent)
+    raise "Connection closed before session creation"
+  end
+
+  puts created.type
+  # Insert the configuration, audio, listener, and closing steps here.
+end
+```
+
+
+
+
+
+For Ruby, insert the configuration, audio-append, listener, and closing snippets below inside the same `client.realtime.connect_translation` block, after the session-created check. The listener snippet defines the event handler. The closing snippet calls that handler while `session.finish` drains the existing connection through `session.closed`. Keep all four steps inside the block so they use the configured Spanish session.
+
+
+
+
+
+
+
+The Java connection example closes the socket when its `try` block ends. The Java configuration and audio-input examples require an open `TranslationConnection`; keep it open while sending audio and receiving output. Before leaving the block, finish the session and drain its events through `session.closed` as described in [Close a WebSocket session](#close-a-websocket-session).
+
+
+
 
 Configure the target language after the socket opens:
 
 Configure the target language
 
-```javascript
+```typescript
 ws.on("open", () => {
   ws.send(
     JSON.stringify({
@@ -196,12 +332,57 @@ ws.send(
 )
 ```
 
+```go
+if err := session.Send(ctx, realtime.RealtimeTranslationClientEventParamOfSessionUpdate(realtime.RealtimeTranslationSessionUpdateRequestParam{
+	Audio: realtime.RealtimeTranslationSessionUpdateRequestAudioParam{
+		Output: realtime.RealtimeTranslationSessionUpdateRequestAudioOutputParam{
+			Language: openai.String("es"),
+		},
+	},
+})); err != nil {
+	return err
+}
+```
+
+```java
+import com.openai.client.okhttp.OkHttpClient;
+import com.openai.core.ClientOptions;
+import com.openai.helpers.TranslationConnection;
+import com.openai.helpers.TranslationWebSocketOptions;
+import com.openai.models.realtime.*;
+
+connection.send(
+    RealtimeTranslationClientEvent.ofSessionUpdate(
+        RealtimeTranslationSessionUpdateEvent.builder()
+            .session(
+                RealtimeTranslationSessionUpdateRequest.builder()
+                    .audio(
+                        RealtimeTranslationSessionUpdateRequest.Audio.builder()
+                            .output(
+                                RealtimeTranslationSessionUpdateRequest.Audio.Output.builder()
+                                    .language("es")
+                                    .build())
+                            .build())
+                    .build())
+            .build()));
+```
+
+```ruby
+session.send_event(type: "session.update", session: { audio: { output: { language: "es" } } })
+updated = session.receive
+unless updated.is_a?(OpenAI::Realtime::RealtimeTranslationSessionUpdatedEvent)
+  raise "Connection closed before session update"
+end
+
+puts updated.type
+```
+
 
 Then append audio continuously:
 
 Append source audio
 
-```javascript
+```typescript
 ws.send(
   JSON.stringify({
     type: "session.input_audio_buffer.append",
@@ -221,14 +402,60 @@ ws.send(
 )
 ```
 
+```go
+// audio contains mono PCM16 samples at 24 kHz.
+for start := 0; start < len(audio); start += 4800 {
+	end := min(start+4800, len(audio))
+	if err := session.Send(ctx, realtime.RealtimeTranslationClientEventParamOfSessionInputAudioBufferAppend(base64.StdEncoding.EncodeToString(audio[start:end]))); err != nil {
+		return err
+	}
+}
+```
+
+```java
+import com.openai.client.okhttp.OkHttpClient;
+import com.openai.core.ClientOptions;
+import com.openai.helpers.TranslationConnection;
+import com.openai.helpers.TranslationWebSocketOptions;
+import com.openai.models.realtime.*;
+import java.util.Base64;
+
+// Call for each PCM16, 24 kHz, mono chunk supplied by your audio source.
+static void appendAudio(TranslationConnection connection, byte[] pcmAudio) {
+  String base64Pcm16 = Base64.getEncoder().encodeToString(pcmAudio);
+  connection.send(
+      RealtimeTranslationClientEvent.ofSessionInputAudioBufferAppend(
+          RealtimeTranslationInputAudioBufferAppendEvent.builder().audio(base64Pcm16).build()));
+}
+```
+
+```ruby
+# speech.pcm contains nonempty mono PCM16 audio sampled at 24 kHz.
+raise "Expected nonempty PCM16 audio" unless File.size("speech.pcm").positive? && File.size("speech.pcm").even?
+
+File.open("speech.pcm", "rb") do |input|
+  while (chunk = input.read(4800))
+    session.send_event(type: "session.input_audio_buffer.append", audio: Base64.strict_encode64(chunk))
+  end
+end
+```
+
 
 Listen for translated audio and transcripts:
 
+
+
+
+Provide two callbacks in your app. In `playPcm16`, decode the base64-encoded audio and play mono PCM16 at 24 kHz. In `updateSourceTranscript`, append each text delta to the source transcript.
+
+
+
+
 Listen for translated audio and transcripts
 
-```javascript
+```typescript
 ws.on("message", (data) => {
-  const event = JSON.parse(data);
+  const event = JSON.parse(data.toString());
 
   if (event.type === "session.output_audio.delta") {
     playPcm16(event.delta);
@@ -245,30 +472,151 @@ ws.on("message", (data) => {
 ```
 
 ```python
-while True:
-    event = json.loads(ws.recv())
+import base64
+import json
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
+from queue import SimpleQueue
 
-    if event["type"] == "session.output_audio.delta":
-        play_pcm16(event["delta"])
+import sounddevice as sd
 
-    if event["type"] == "session.output_transcript.delta":
-        print(event["delta"], end="", flush=True)
+audio_queue = SimpleQueue()
 
-    if event["type"] == "session.input_transcript.delta":
-        update_source_transcript(event["delta"])
+
+def play_audio():
+    try:
+        # Closing the stream waits for PortAudio's pending buffers to finish.
+        with sd.RawOutputStream(samplerate=24000, channels=1, dtype="int16") as stream:
+            while (pcm := audio_queue.get()) is not None:
+                stream.write(pcm)
+    except Exception:
+        # The receiver may have already closed the socket.
+        with suppress(OSError):
+            ws.abort()  # Wake recv() so the receiver can report the playback failure.
+        raise
+
+
+with ThreadPoolExecutor(max_workers=1) as executor:
+    playback = executor.submit(play_audio)
+    try:
+        while True:
+            event = json.loads(ws.recv())
+            if playback.done():
+                playback.result()  # Report a playback failure on the receiver.
+
+            if event["type"] == "session.output_audio.delta":
+                audio_queue.put(base64.b64decode(event["delta"]))
+
+            if event["type"] in (
+                "session.output_transcript.delta",
+                "session.input_transcript.delta",
+            ):
+                print(event["delta"], end="", flush=True)
+
+            if event["type"] == "error":
+                raise RuntimeError(f"Translation error: {event['error']['code']}")
+
+            if event["type"] == "session.closed":
+                break
+    finally:
+        ws.close()
+        audio_queue.put(None)
+        playback.result()
+```
+
+```go
+// Run this listener while another goroutine sends audio into the session.
+func listen(ctx context.Context, session *realtime.TranslationSession) error {
+	for {
+		event, err := session.Recv(ctx)
+		if err != nil {
+			return err
+		}
+		switch event.Type {
+		case "error":
+			return fmt.Errorf("translation error: %s", event.OfRealtimeErrorEvent.Error.Message)
+		case "session.output_transcript.delta":
+			fmt.Print(event.OfRealtimeTranslationOutputTranscriptDeltaEvent.Delta)
+		case "session.output_audio.delta":
+			pcm, err := base64.StdEncoding.DecodeString(event.OfRealtimeTranslationOutputAudioDeltaEvent.Delta)
+			if err != nil {
+				return err
+			}
+			// Feed pcm into your application's 24 kHz audio player.
+			fmt.Fprintln(log.Writer(), "Received audio bytes:", len(pcm))
+		case "session.closed":
+			return session.Close()
+		}
+	}
+}
+```
+
+```java
+static void listen(TranslationConnection connection) {
+  while (true) {
+    var event = connection.receive();
+    if (event.error().isPresent())
+      throw new IllegalStateException(event.error().orElseThrow().toString());
+    if (event.sessionCreated().isPresent()) System.out.println("session.created");
+    if (event.sessionUpdated().isPresent()) System.out.println("session.updated");
+    event
+        .sessionOutputTranscriptDelta()
+        .ifPresent(delta -> System.out.print(delta.deltaOrThrow()));
+    event
+        .sessionOutputAudioDelta()
+        .ifPresent(
+            delta -> {
+              byte[] pcm = Base64.getDecoder().decode(delta.deltaOrThrow());
+              // Feed pcm to your application's 24 kHz audio player.
+              System.err.println("Received audio bytes: " + pcm.length);
+            });
+    if (event.sessionClosed().isPresent()) {
+      System.out.println();
+      return;
+    }
+  }
+}
+```
+
+```ruby
+handle_translation_event = lambda do |event, output|
+  case event
+  when OpenAI::Realtime::RealtimeErrorEvent
+    raise "Translation error: #{event.error.message}"
+  when OpenAI::Realtime::RealtimeTranslationOutputTranscriptDeltaEvent
+    print event.delta
+    $stdout.flush
+  when OpenAI::Realtime::RealtimeTranslationOutputAudioDeltaEvent
+    pcm = Base64.strict_decode64(event.delta)
+    output.write(pcm)
+    warn "Received audio bytes: #{pcm.bytesize}"
+  end
+end
 ```
 
 
+In Go, run `listen` concurrently while sending audio. It closes the transport after receiving `session.closed`.
+
 ## Close a WebSocket session
 
-When your source stream ends, send a [`session.close`](https://developers.openai.com/api/reference/resources/realtime/translation-client-events#session-close) event before closing the WebSocket. The event tells the service to flush pending input audio, emit any remaining translated audio and transcript output, and then send a `session.closed` event. The `session.close` event is only supported for translation sessions.
+When your source stream ends, send a [`session.close`](https://developers.openai.com/api/reference/resources/realtime/translation-client-events#session.close) event before closing the WebSocket. The event tells the service to flush pending input audio, emit any remaining translated audio and transcript output, and then send a `session.closed` event. The `session.close` event is only supported for translation sessions.
 
 After you send `session.close`, stop appending audio and continue reading events in your normal receive loop until you receive `session.closed`. Closing the socket immediately can drop translated output still draining from the session.
 
 Close a translation session
 
-```javascript
+```typescript
 let translationSessionClosing = false;
+let gotTranslationClosed = false;
+let drainDeadline: ReturnType<typeof setTimeout> | undefined;
+
+ws.on("close", () => {
+  clearTimeout(drainDeadline);
+  if (!gotTranslationClosed) {
+    console.error("Translation disconnected before final session.closed");
+    process.exitCode = 1;
+  }
+});
 
 function closeTranslationSession() {
   if (translationSessionClosing) {
@@ -276,15 +624,18 @@ function closeTranslationSession() {
   }
 
   translationSessionClosing = true;
-  ws.send(
-    JSON.stringify({
-      type: "session.close",
-    })
-  );
+  // Adjust this deadline for your application's finalization requirements.
+  drainDeadline = setTimeout(() => {
+    console.error("Translation finalization timed out");
+    process.exitCode = 1;
+    ws.close();
+  }, 15_000);
+  ws.send(JSON.stringify({ type: "session.close" }));
 }
 
+// Use this in place of the earlier output handler, so audio plays only once.
 ws.on("message", (data) => {
-  const event = JSON.parse(data);
+  const event = JSON.parse(data.toString());
 
   if (event.type === "session.output_audio.delta") {
     playPcm16(event.delta);
@@ -298,7 +649,16 @@ ws.on("message", (data) => {
     updateSourceTranscript(event.delta);
   }
 
+  if (event.type === "error") {
+    clearTimeout(drainDeadline);
+    console.error("Translation error", event.error?.code);
+    process.exitCode = 1;
+    ws.close();
+  }
+
   if (event.type === "session.closed") {
+    clearTimeout(drainDeadline);
+    gotTranslationClosed = true;
     ws.close();
   }
 });
@@ -308,6 +668,31 @@ closeTranslationSession();
 ```
 
 ```python
+import base64
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
+from queue import SimpleQueue
+
+import sounddevice as sd
+
+audio_queue = SimpleQueue()
+
+
+def play_audio():
+    try:
+        # Closing the stream waits for PortAudio's pending buffers to finish.
+        with sd.RawOutputStream(samplerate=24000, channels=1, dtype="int16") as stream:
+            while (pcm := audio_queue.get()) is not None:
+                stream.write(pcm)
+    except Exception:
+        # The receiver may have already closed the socket.
+        with suppress(OSError):
+            ws.abort()  # Wake recv() so the receiver can report the playback failure.
+        raise
+
+
 translation_session_closing = False
 
 
@@ -320,24 +705,71 @@ def close_translation_session():
     ws.send(json.dumps({"type": "session.close"}))
 
 
-# Call this when the source stream ends.
-close_translation_session()
+with ThreadPoolExecutor(max_workers=1) as executor:
+    playback = executor.submit(play_audio)
+    try:
+        # Call this when the source stream ends.
+        close_translation_session()
+        # Adjust this deadline for your application's finalization requirements.
+        drain_deadline = time.monotonic() + 15.0
 
-while True:
-    event = json.loads(ws.recv())
+        while True:
+            remaining = drain_deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Translation finalization timed out")
+            ws.settimeout(remaining)
+            data = ws.recv()
+            if not data:
+                raise RuntimeError("Translation disconnected before session.closed")
+            event = json.loads(data)
+            if playback.done():
+                playback.result()  # Report a playback failure on the receiver.
 
-    if event["type"] == "session.output_audio.delta":
-        play_pcm16(event["delta"])
+            if event["type"] == "error":
+                raise RuntimeError(f"Translation error: {event['error']['code']}")
 
-    if event["type"] == "session.output_transcript.delta":
-        print(event["delta"], end="", flush=True)
+            if event["type"] == "session.output_audio.delta":
+                audio_queue.put(base64.b64decode(event["delta"]))
 
-    if event["type"] == "session.input_transcript.delta":
-        update_source_transcript(event["delta"])
+            if event["type"] in (
+                "session.output_transcript.delta",
+                "session.input_transcript.delta",
+            ):
+                print(event["delta"], end="", flush=True)
 
-    if event["type"] == "session.closed":
+            if event["type"] == "session.closed":
+                break
+    finally:
+        # The server deadline covers receiving events, not local playback.
         ws.close()
-        break
+        audio_queue.put(None)
+        playback.result()
+```
+
+```go
+// Stop sending audio first. The listener closes the transport after session.closed.
+if err := session.Send(ctx, realtime.RealtimeTranslationClientEventUnionParam{
+	OfSessionClose: &realtime.RealtimeTranslationSessionCloseEventParam{},
+}); err != nil {
+	return err
+}
+```
+
+```java
+// Stop sending audio, then drain events until the server acknowledges closure.
+var finished = connection.finishAsync(java.time.Duration.ofSeconds(30));
+listen(connection);
+finished.join();
+```
+
+```ruby
+# Finish the existing session and consume its trailing output through session.closed.
+File.open("translated.pcm", "wb") do |output|
+  session.finish(timeout: 15) do |event|
+    handle_translation_event.call(event, output)
+  end
+end
+# translated.pcm is ready for your application's 24 kHz PCM16 audio player.
 ```
 
 
@@ -350,6 +782,7 @@ The typical architecture is:
 ```text
 source audio -> translation session -> translated audio + subtitles
 ```
+
 
 Create one translation session for each target language. If the same English source needs Spanish and French output, create one English-to-Spanish session and one English-to-French session.
 
@@ -368,11 +801,13 @@ Caller A audio -> translate into Caller B language -> play to Caller B
 Caller B audio -> translate into Caller A language -> play to Caller A
 ```
 
+
 For group rooms, session count depends on active speakers and target languages:
 
 ```text
 translation sessions ~= active source speaker tracks x distinct target languages
 ```
+
 
 For small rooms, each listener can create browser-side translation sidecars for the remote speakers they want translated. For larger rooms, use a server-side participant or media worker that subscribes to each source speaker once, creates one translation session per target language, and republishes translated tracks.
 
@@ -410,26 +845,24 @@ If your use case depends on exact names or domain terms, build a golden set befo
 
 ## Related guides
 
-[Realtime and audio overview
+[Realtime and audio overview](https://developers.openai.com/api/docs/guides/realtime.md)
+
+Compare voice-agent, translation, and transcription sessions.
 
 
 
-      Compare voice-agent, translation, and transcription sessions.](https://developers.openai.com/api/docs/guides/realtime)
+[WebRTC connection](https://developers.openai.com/api/docs/guides/voice-webrtc.md?api=realtime)
 
-[WebRTC connection
-
-
-
-      Connect browser media to a realtime session.](https://developers.openai.com/api/docs/guides/realtime-webrtc)
-
-[WebSocket connection
+Connect browser media to a realtime session.
 
 
 
-      Stream raw audio through a server-side media pipeline.](https://developers.openai.com/api/docs/guides/realtime-websocket)
+[WebSocket connection](https://developers.openai.com/api/docs/guides/voice-websockets.md?api=realtime)
 
-[Realtime transcription
+Stream raw audio through a server-side media pipeline.
 
 
 
-      Stream transcript deltas from live audio.](https://developers.openai.com/api/docs/guides/realtime-transcription)
+[Realtime transcription](https://developers.openai.com/api/docs/guides/realtime-transcription.md)
+
+Stream transcript deltas from live audio.

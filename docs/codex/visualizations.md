@@ -11,7 +11,7 @@ act on.
 The Visualizations preview is rolling out. Availability can depend on your
   plan, platform, account, and workspace settings.
 
-
+<ContentModeSwitch group="codex-surface" id="app">
 
 The Visualizations preview is rolling out in the ChatGPT desktop app. When
 **Visualize** is available, type `@` in the composer, start entering
@@ -21,9 +21,18 @@ The Visualizations preview is rolling out in the ChatGPT desktop app. When
 If **Visualize** doesn't appear, use ChatGPT on the web or try again after the
 preview reaches your account.
 
+</ContentModeSwitch>
 
+<ContentModeSwitch group="codex-surface" id="web">
 
+In a supported ChatGPT chat, type `@` in the composer,
+start entering `Visualize`, and select **Visualize** under **Plugins**. Its
+description is **Create visualizations and interactive tools**. The composer
+adds a **Visualize** tag before your request.
 
+You can also type `@Visualize` and select the matching suggestion.
+
+</ContentModeSwitch>
 
 
 
@@ -33,7 +42,7 @@ preview reaches your account.
 
 | Surface                     | Current availability                                                          |
 | --------------------------- | ----------------------------------------------------------------------------- |
-| ChatGPT on the web          | Available to supported accounts in Chat and ChatGPT Work                      |
+| ChatGPT on the web          | Available to supported accounts                                               |
 | ChatGPT desktop app         | Rolling out in preview                                                        |
 | ChatGPT mobile apps         | Rolling out to eligible accounts; composer controls can differ by app version |
 | Codex CLI and IDE extension | Visualization rendering isn't supported                                       |
@@ -62,14 +71,13 @@ Ask for the smallest format that fits the job:
 A strong request names the outcome, source material, question, and useful
 interactions. Try this example:
 
-<CodexPromptComposer
-  client:load
-  id="visualization-prompt-example"
-  destination="web"
-  placeholder="Message ChatGPT"
-  prompt="@Visualize how supply and demand determine a market price. Let me shift each curve, mark the equilibrium, and explain how price and quantity change."
-  className="!mt-3 !mb-8 w-full max-w-3xl min-w-0"
-/>
+
+
+**Prompt:**
+
+```text
+@Visualize how supply and demand determine a market price. Let me shift each curve, mark the equilibrium, and explain how price and quantity change.
+```
 
 Tell ChatGPT which information to use, such as content already in the
 chat, pasted data, an attached file, or an available connected source.
@@ -81,9 +89,11 @@ These examples reproduce three visualizations from the GPT-5.6 launch page.
 Use their controls to see how a focused prompt can become an interactive
 explanation, lab, or teaching tool.
 
-<Illustration description="Three interactive ChatGPT visualization examples: a spirograph with adjustable geometry, a wave interference lab with a movable probe, and a tokenizer explainer with editable text and tokenization steps.">
-  <VisualizationExampleGallery client:visible />
-</Illustration>
+
+
+> Illustration: Three interactive ChatGPT visualization examples: a spirograph with adjustable geometry, a wave interference lab with a movable probe, and a tokenizer explainer with editable text and tokenization steps.
+
+
 
 ## Refine and continue
 
@@ -102,6 +112,17 @@ A follow-up can create a replacement visualization instead of editing the
 original result in place. Review the new version before relying on it.
 
 ## Share or reuse a result
+
+### Add a visualization to a page in Space
+
+You can also create a visualization inside a page in ChatGPT Space. While
+editing the page, type `/visualize` followed by your request and choose the
+matching menu option. Use this to place an interactive explanation alongside
+your notes, research, or project plan. See
+[Add interactive visualizations to a page](https://learn.chatgpt.com/docs/space/pages#add-interactive-visualizations)
+for an example.
+
+### Share from a chat
 
 Use the chat's standard **Share** action when it's available. Review
 the entire shared chat first, including its source data and earlier

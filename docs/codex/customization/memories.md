@@ -7,34 +7,61 @@ future work.
 ChatGPT web uses ChatGPT memory, while local Codex clients use a separate local
 memory store and controls.
 
-
+<ContentModeSwitch group="codex-surface" ids="app,cli,ide">
 
 Keep required team guidance in `AGENTS.md` or checked-in documentation. Treat
 memories as a helpful recall layer, not as the only source for rules that must
 always apply.
 
+</ContentModeSwitch>
 
-
-
+<ContentModeSwitch group="codex-surface" id="app">
 
 In the ChatGPT desktop app, use `/memories` to choose whether a chat can use
-local memories or contribute to future memories. Manage the feature from
-**Settings > Personalization** when you need to turn it on or off.
+local memories or contribute to future memories. In **Settings >
+Personalization**, use **Enable Codex memories** to turn the feature on or off
+for the selected machine. Use **Allow memories from tool-assisted chats** to
+choose whether chats that use MCP tools or web search can contribute to future
+memories.
 
+To reset the selected machine's memory store, select **Delete Codex memories**
+and confirm. On the local machine, this also clears Computer History when that
+feature is available.
 
+</ContentModeSwitch>
 
+<ContentModeSwitch group="codex-surface" id="web">
 
+Manage ChatGPT memory from **Settings > Personalization**. On the web, ChatGPT uses
+the memory settings available to your account and workspace; it doesn't use a
+local Codex memory store or local memory controls.
 
+</ContentModeSwitch>
 
+<ContentModeSwitch group="codex-surface" id="cli">
 
+In Codex CLI, use `/memories` in an interactive session to control whether the
+current chat can use existing local memories or become an input for future
+memories. See [Configure local memories](#configure-local-memories) if the
+command isn't available.
 
+</ContentModeSwitch>
 
+<ContentModeSwitch group="codex-surface" id="ide">
 
+The IDE extension uses the connected Codex host's local memory store. When
+memories are enabled for that host, use the same chat-level controls as Codex
+CLI.
 
-[Chronicle](https://learn.chatgpt.com/docs/customization/chronicle) is a desktop-only feature that helps
-Codex recover recent working context from your screen to build up memory.
+</ContentModeSwitch>
 
+<ContentModeSwitch group="codex-surface" id="app">
 
+[Computer History](https://learn.chatgpt.com/docs/customization/computer-history) is a macOS desktop
+feature that turns activity across allowed apps and websites into memories and
+a timeline that ChatGPT and Codex can reference.
+
+</ContentModeSwitch>
 
 <a id="how-memories-work"></a>
 <a id="memory-storage"></a>
@@ -43,7 +70,7 @@ Codex recover recent working context from your screen to build up memory.
 <a id="control-memories-per-task"></a>
 <a id="review-memories"></a>
 
-
+<ContentModeSwitch group="codex-surface" ids="app,cli,ide">
 
 ## How local Codex memories work
 
@@ -66,8 +93,16 @@ Codex stores memories under your Codex home directory. By default, that's
 `~/.codex`. See [Config and state locations](https://learn.chatgpt.com/docs/config-file/config-advanced#config-and-state-locations)
 for how Codex uses `CODEX_HOME`.
 
-The main memory files live under `~/.codex/memories/` and include summaries,
-durable entries, recent inputs, and supporting evidence from prior chats.
+When you enable memories in a fresh Codex home, the CLI uses
+`$CODEX_HOME/memories_v2/` by default. If `$CODEX_HOME/memories/` already
+exists, the CLI continues to use that store by default. Set
+`memories.version` to choose a version explicitly. With no explicit version,
+`memories.dual_write = false` keeps even a fresh profile on v1.
+
+In the desktop app, check both `$CODEX_HOME/memories/` and
+`$CODEX_HOME/memories_v2/` for generated summaries and supporting evidence
+from prior chats. During the migration, a new local chat with memories enabled
+can read from `memories/` and write to both directories, even on a fresh profile.
 
 Treat these files as generated state. You can inspect them when troubleshooting
 or before sharing your Codex home directory, but don't rely on editing them by
@@ -96,7 +131,7 @@ directory or generated memory artifacts.
 ## Configure local memories
 
 Local Codex memories are off by default. In the ChatGPT desktop app, open
-**Settings > Personalization** and turn on **Enable memories**.
+**Settings > Personalization** and turn on **Enable Codex memories**.
 
 For config-based setup, add the feature flag to `config.toml`:
 
@@ -125,3 +160,5 @@ Common memory-specific settings include:
   extraction.
 - `memories.consolidation_model`: overrides the model used for global memory
   consolidation.
+
+</ContentModeSwitch>

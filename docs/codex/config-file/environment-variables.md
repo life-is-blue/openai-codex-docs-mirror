@@ -19,6 +19,7 @@ provider-specific secret names you choose yourself with
 
 For more about the files stored under `CODEX_HOME`, see
 [Config and state locations](https://learn.chatgpt.com/docs/config-file/config-advanced#config-and-state-locations).
+If multiple Linux hosts open the same databases, see [Run Codex with an NFS home directory](https://learn.chatgpt.com/docs/environments/network-file-systems).
 
 ## Installer variables
 
@@ -44,12 +45,15 @@ $env:CODEX_NON_INTERACTIVE=1; irm https://chatgpt.com/codex/install.ps1 | iex
 
 ## Authentication and network
 
-| Variable               | Used by                             | Description                                                                                                                                                               |
-| ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CODEX_API_KEY`        | `codex exec`                        | Provides an API key for a single non-interactive run. This is only supported in `codex exec`; set it inline rather than job-wide when running repository-controlled code. |
-| `CODEX_ACCESS_TOKEN`   | CLI, app-server, trusted automation | Provides a ChatGPT or Codex access token for trusted automation. For persisted login, pipe it to `codex login --with-access-token`.                                       |
-| `CODEX_CA_CERTIFICATE` | HTTPS, login, and WebSocket clients | Points to a PEM CA bundle for environments with corporate TLS interception or private root CAs. Takes precedence over `SSL_CERT_FILE`.                                    |
-| `SSL_CERT_FILE`        | HTTPS, login, and WebSocket clients | Fallback PEM CA bundle path when `CODEX_CA_CERTIFICATE` is unset.                                                                                                         |
+| Variable                           | Used by                                          | Description                                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CODEX_API_KEY`                    | Exec, review, TypeScript SDK, remote exec-server | Provides an API key to a non-interactive Codex process. Set it inline rather than job-wide when running repository-controlled code.             |
+| `CODEX_ACCESS_TOKEN`               | CLI, app-server, trusted automation              | Provides a ChatGPT or Codex access token for trusted automation. For persisted login, pipe it to `codex login --with-access-token`.             |
+| `OPENAI_FEDERATION_RULE_ID`        | Workload identity                                | Selects the federation rule configured for the workload.                                                                                        |
+| `OPENAI_IDENTITY_TOKEN_FILE`       | Workload identity                                | Points to the absolute path of the file that contains the current OIDC token or SPIFFE JWT-SVID.                                                |
+| `OPENAI_WORKLOAD_IDENTITY_CONTEXT` | Workload identity                                | Optionally supplies bounded JSON identifiers for client-reported audit attribution. It does not affect authentication or authorization.         |
+| `CODEX_CA_CERTIFICATE`             | HTTPS, login, and WebSocket clients              | Points to a PEM CA bundle for environments with corporate TLS interception or private root certificates. Takes precedence over `SSL_CERT_FILE`. |
+| `SSL_CERT_FILE`                    | HTTPS, login, and WebSocket clients              | Fallback PEM CA bundle path when `CODEX_CA_CERTIFICATE` is unset.                                                                               |
 
 For provider API keys, set
 [`env_key`](https://learn.chatgpt.com/docs/config-file/config-advanced#custom-model-providers) in the model provider

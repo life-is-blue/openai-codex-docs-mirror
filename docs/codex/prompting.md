@@ -33,6 +33,7 @@ Turn these meeting notes into a short update for the project team.
 Put the decisions and next steps first.
 ```
 
+
 This prompt explains what to create and who will read it. Describe a process when
 the process itself matters. Otherwise, leave ChatGPT room to search, compare
 information, and adjust its approach.
@@ -64,6 +65,7 @@ Use the latest project plan in Drive and relevant decisions and updates from
 the project's Slack channel to prepare a status update.
 ```
 
+
 Connected sources require the matching plugin, and availability can depend on
 your plan and workspace settings.
 
@@ -75,14 +77,11 @@ plugins from the same universal directory. Ask for the result you need and let
 the active surface choose from the tools available to it. In ChatGPT, type `@`
 in the composer to choose a specific plugin.
 
-[Learn about plugins
+[Learn about plugins](https://learn.chatgpt.com/docs/plugins)
+
+Find, install, and use plugins in ChatGPT and Codex.
 
 
-
-      <Plugin />
-    
-
-    Find, install, and use plugins in ChatGPT and Codex.](https://learn.chatgpt.com/docs/plugins)
 
 ### Personalize ChatGPT
 
@@ -90,14 +89,11 @@ Put preferences that should apply across chats in **Settings > Personalization**
 as custom instructions. Keep details that matter only to the current chat in the
 prompt.
 
-[Review personalization settings
+[Review personalization settings](https://learn.chatgpt.com/docs/reference/settings#personalization)
+
+Set a default personality, custom instructions, and other app preferences.
 
 
-
-      <Settings />
-    
-
-    Set a default personality, custom instructions, and other app preferences.](https://learn.chatgpt.com/docs/reference/settings#personalization)
 
 ## Set boundaries that prevent real problems
 
@@ -139,6 +135,7 @@ the specific change you want.
 Make the opening more direct, keep the evidence, and move the recommendation
 above the background section.
 ```
+
 
 You can add a missing source, correct the direction, ask for another option, or
 change the level of detail without starting over.
@@ -182,29 +179,32 @@ publish anything.
 Before you finish, check that every next step has an owner and due date.
 ```
 
+
 This prompt covers the **Goal**, **Context**, **Output**, and **Boundaries**, then
 asks for a final check without spelling out every step.
 
 ## Use voice dictation
 
-In the ChatGPT desktop app, hold <kbd>Ctrl</kbd>+<kbd>M</kbd> while the composer is
-visible, then start talking. ChatGPT transcribes your speech into the composer so
-you can review and edit it before sending the prompt.
+In the ChatGPT desktop app, select **Dictate** in the composer, then start
+talking. ChatGPT transcribes your speech into the composer
+so you can review and edit it before sending the prompt.
 
-<CodexScreenshot
-  alt="Voice dictation indicator in the composer with a transcribed prompt"
-  lightSrc="/images/codex/app/voice-dictation-light.webp"
-  darkSrc="/images/codex/app/voice-dictation-dark.webp"
-  maxHeight="400px"
-  class="my-8"
-/>
+
+  
+
+> Illustration: Voice dictation indicator in the composer with a transcribed prompt
+
+
+
 
 <a id="threads"></a>
 <a id="chats"></a>
 
-## Prompting examples for Chat
+<a id="prompting-examples-for-chat"></a>
 
-Use Chat for questions, ideas, drafts, and everyday decisions. Start with the
+## Ask for a quick answer
+
+Use **Instant** for questions, ideas, drafts, and everyday decisions. Start with the
 outcome you want, then add detail only when it changes the answer.
 
 ### Understand a topic
@@ -214,12 +214,14 @@ Explain how compound interest works for someone who has never invested.
 Use one concrete example and define any financial terms you introduce.
 ```
 
+
 ### Draft and refine writing
 
 ```text
 Draft a friendly email declining this invitation because I will be traveling.
 Keep it under 120 words and leave the door open for a future event.
 ```
+
 
 ### Compare options
 
@@ -229,6 +231,7 @@ a year. Show the important differences in a table, then recommend one and explai
 the tradeoff.
 ```
 
+
 ### Make a practical plan
 
 ```text
@@ -236,25 +239,30 @@ Plan five weekday dinners that take less than 30 minutes. Avoid peanuts, reuse
 ingredients across meals, and finish with one consolidated shopping list.
 ```
 
+
 <a id="prompting-for-work"></a>
 <a id="prompting-in-work-mode"></a>
 
-## Prompting for ChatGPT Work
+<a id="prompting-for-chatgpt-work"></a>
 
-Use Chat for quick questions, short rewrites, brainstorming, and lightweight
-drafts. Use ChatGPT Work for tasks that draw on different sources or tools, involve a
-sequence of steps, make changes, or produce a larger deliverable.
+## Give ChatGPT a multi-step task
 
-In ChatGPT Work, describe the result you need, provide the source material, name
+Consider a higher [reasoning setting](https://learn.chatgpt.com/docs/get-started-with-chatgpt#choose-how-you-want-to-work)
+for tasks that draw on different sources or tools, involve a
+sequence of steps, or produce a file you want to use.
+
+Describe the result you need, provide the source material, name
 the audience, and explain how you'll review the work. Ask ChatGPT to plan,
 gather the needed information, create files, and check them before it finishes.
 
 <a id="use-work-efficiently"></a>
 <a id="use-work-mode-efficiently"></a>
 
-### Use ChatGPT Work efficiently
+<a id="use-chatgpt-work-efficiently"></a>
 
-ChatGPT Work is useful for time-consuming or recurring tasks, or for finished files you
+### Scope the task
+
+Higher effort is useful for time-consuming or recurring tasks, or for finished files you
 can reuse. A task that uses more credits can still be worthwhile if it saves
 time, improves quality, or helps you make an important decision.
 
@@ -281,6 +289,7 @@ make, distinguish reported facts from your analysis, cite each number to its
 source file, and check that the brief and slides agree before you finish.
 ```
 
+
 ### Research a decision
 
 ```text
@@ -290,6 +299,7 @@ Deliver a recommendation memo with links, assumptions, and the questions we
 should answer before signing a contract.
 ```
 
+
 ### Coordinate a launch
 
 ```text
@@ -297,6 +307,7 @@ Create a launch plan for the attached product brief. Include the timeline,
 owners, dependencies, risks, announcement draft, customer FAQ, and a checklist
 for launch day. Flag any missing decisions before producing the final files.
 ```
+
 
 For recurring work, first refine the prompt in a normal chat. After the output is
 reliable, [schedule a task inside that chat](https://learn.chatgpt.com/docs/automations#schedule-a-task-inside-a-chat).
@@ -311,6 +322,10 @@ Use Codex when you want ChatGPT to work with code, a codebase, or developer tool
 A useful Codex prompt names the behavior you want, points to the relevant code or
 reproduction steps, preserves important constraints, and says how to verify the
 change.
+
+Start with [GPT-6.2 Sol](https://learn.chatgpt.com/docs/models?surface=app#app-gpt-62-sol) for everyday coding.
+For a bug that spans several services, try [GPT-6.3 Astra](https://learn.chatgpt.com/docs/models?surface=app#app-gpt-63-astra)
+and ask it to trace the failure, fix it, and verify the result.
 
 <a id="goal-mode"></a>
 
@@ -347,14 +362,15 @@ Use this when you are onboarding, inheriting a service, or trying to reason abou
 2. Select the code you care about (optional but recommended).
 3. Prompt Codex:
 
-```text
+   ```text
    Explain how the request flows through the selected code.
 
    Include:
    - a short summary of the responsibilities of each module involved
    - what data is validated and where
    - one or two "gotchas" to watch for when changing this
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -366,21 +382,24 @@ Verification:
 Summarize the request flow as a numbered list of steps. Then list the files involved.
 ```
 
+
 #### CLI workflow (good when you want a transcript + shell commands)
 
 <WorkflowSteps>
 
 1. Start an interactive session:
 
-```bash
+   ```bash
    codex
-```
+   ```
+
 
 2. Attach the files (optional) and prompt:
 
-```text
+   ```text
    I need to understand the protocol used by this service. Read @foo.ts @schema.ts and explain the schema and request/response flow. Focus on required vs optional fields and backward compatibility rules.
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -398,13 +417,14 @@ Use this when you have a failing behavior you can reproduce locally.
 
 1. Start Codex at the repo root:
 
-```bash
+   ```bash
    codex
-```
+   ```
+
 
 2. Give Codex a reproduction recipe, plus the file(s) you suspect:
 
-```text
+   ```text
    Bug: Clicking "Save" on the settings screen sometimes shows "Saved" but doesn't persist the change.
 
    Repro:
@@ -419,7 +439,8 @@ Use this when you have a failing behavior you can reproduce locally.
    - Keep the fix minimal and add a regression test if feasible.
 
    Start by reproducing the bug locally, then propose a patch and run checks.
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -437,6 +458,7 @@ Verification:
 After the fix, run lint + the smallest relevant test suite. Report the commands and results.
 ```
 
+
 #### IDE extension workflow
 
 <WorkflowSteps>
@@ -444,9 +466,10 @@ After the fix, run lint + the smallest relevant test suite. Report the commands 
 1. Open the file where you think the bug lives, plus its nearest caller.
 2. Prompt Codex:
 
-```text
+   ```text
    Find the bug causing "Saved" to show without persisting changes. After proposing the fix, tell me how to verify it in the UI.
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -462,9 +485,10 @@ Use this when you want to define the exact scope to test.
 2. Select the lines that define the function. Choose "Add to Codex Thread" from command palette to add these lines to the context.
 3. Prompt Codex:
 
-```text
+   ```text
    Write a unit test for this function. Follow conventions used in other tests.
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -478,15 +502,17 @@ Context notes:
 
 1. Start Codex:
 
-```bash
+   ```bash
    codex
-```
+   ```
+
 
 2. Prompt with a function name:
 
-```text
+   ```text
    Add a test for the invert_list function in @transform.ts. Cover the happy path plus edge cases.
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -501,15 +527,16 @@ Use this when you want to turn a design mock, screenshot, or UI reference into a
 1. Save your screenshot locally (for example `./specs/ui.png`).
 2. Run Codex:
 
-```bash
+   ```bash
    codex
-```
+   ```
+
 
 3. Drag the image file into the terminal to attach it to the prompt.
 
 4. Follow up with constraints and structure:
 
-```text
+   ```text
    Create a new dashboard based on this image.
 
    Constraints:
@@ -520,7 +547,8 @@ Use this when you want to turn a design mock, screenshot, or UI reference into a
    - A new route/page that renders the UI
    - Any small components needed
    - README.md with instructions to run it locally
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -537,6 +565,7 @@ Verification:
 Start the dev server and tell me the local URL/route to view the prototype.
 ```
 
+
 #### IDE extension workflow (image + existing files)
 
 <WorkflowSteps>
@@ -544,10 +573,11 @@ Start the dev server and tell me the local URL/route to view the prototype.
 1. Attach the image in the Codex chat (drag-and-drop or paste).
 2. Prompt Codex:
 
-```text
+   ```text
    Create a new settings page. Use the attached screenshot as the target UI.
    Follow design and visual patterns from other files in this project.
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -561,39 +591,44 @@ Use this when you want a tight "design → tweak → refresh → tweak" loop whi
 
 1. Start Codex:
 
-```bash
+   ```bash
    codex
-```
+   ```
+
 
 2. Start the dev server in a separate terminal window:
 
-```bash
+   ```bash
    npm run dev
-```
+   ```
+
 
 3. Prompt Codex to make changes:
 
-```text
+   ```text
    Propose 2-3 styling improvements for the landing page.
-```
+   ```
+
 
 4. Pick a direction and iterate with small, specific prompts:
 
-```text
+   ```text
    Go with option 2.
 
    Change only the header:
    - make the typography more editorial
    - increase whitespace
    - ensure it still looks good on mobile
-```
+   ```
+
 
 5. Repeat with focused requests:
 
-```text
+   ```text
    Next iteration: reduce visual noise.
    Keep the layout, but simplify colors and remove any redundant borders.
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -614,7 +649,7 @@ Use this when you want to design an approach with local context, then delegate t
 1. Make sure your current work is committed or at least stashed so you can compare changes cleanly.
 2. Ask Codex to produce a refactor plan. If you have the `$plan` skill available, invoke it explicitly:
 
-```text
+   ```text
    $plan
 
    We need to refactor the auth subsystem to:
@@ -626,15 +661,17 @@ Use this when you want to design an approach with local context, then delegate t
    - No user-visible behavior changes
    - Keep public APIs stable
    - Include a step-by-step migration plan
-```
+   ```
+
 
 3. Review the plan and negotiate changes:
 
-```text
+   ```text
    Revise the plan to:
    - specify exactly which files move in each milestone
    - include a rollback strategy
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -650,9 +687,10 @@ Context notes:
 2. Click on the cloud icon beneath the prompt composer and select your cloud environment.
 3. When you enter the next prompt, Codex creates a new chat in the cloud that carries over the existing chat context (including the plan and any local source changes).
 
-```text
+   ```text
    Implement Milestone 1 from the plan.
-```
+   ```
+
 
 4. Review the cloud diff, iterate if needed.
 
@@ -676,21 +714,24 @@ Use this when you want a second set of eyes before committing or creating a PR.
 
 1. Start Codex:
 
-```bash
+   ```bash
    codex
-```
+   ```
+
 
 2. Run the review command:
 
-```text
+   ```text
    /review
-```
+   ```
+
 
 3. Optional: provide custom focus instructions:
 
-```text
+   ```text
    /review Focus on edge cases and security issues
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -711,15 +752,17 @@ Before you can use this, enable Codex **Code review** on your repository. See [C
 1. Open the pull request on GitHub.
 2. Leave a comment that tags Codex with explicit focus areas:
 
-```text
+   ```text
    @codex review
-```
+   ```
+
 
 3. Optional: Provide more explicit instructions.
 
-```text
+   ```text
    @codex review for security vulnerabilities and security concerns
-```
+   ```
+
 
 </WorkflowSteps>
 
@@ -734,9 +777,10 @@ Use this when you need an accurate, clear documentation change.
 1. Identify the doc file(s) to change and open them (IDE) or `@` mention them (IDE or CLI).
 2. Prompt Codex with scope and validation requirements:
 
-```text
+   ```text
    Update the "advanced features" documentation to provide authentication troubleshooting guidance. Verify that all links are valid.
-```
+   ```
+
 
 3. After Codex drafts the changes, review the documentation and iterate as needed.
 

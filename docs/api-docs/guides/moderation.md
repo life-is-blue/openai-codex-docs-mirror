@@ -2,9 +2,11 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-Use OpenAI moderation models to detect harmful content in text and images. You can classify standalone inputs with the [moderation endpoint](https://developers.openai.com/api/reference/resources/moderations) or request moderation scores alongside a generated response. Use the results to enforce your application's policy, such as filtering content, routing a request for review, or intervening with accounts that submit flagged content.
+Use OpenAI moderation models to detect harmful content in text and images. You can classify standalone inputs with the [moderation endpoint](https://developers.openai.com/api/reference/resources/moderations/methods/create) or request moderation scores alongside a generated response. Use the results to enforce your application's policy, such as filtering content, routing a request for review, or intervening with accounts that submit flagged content.
 
 The `omni-moderation-latest` model accepts text and image inputs. It doesn't classify audio. The moderation endpoint is free to use, and image files can be up to 20 MB.
+
+**Child safety:** Never submit known child sexual abuse material (CSAM). Do not send suspected CSAM to `omni-moderation-latest`. Approved organizations can use the [OpenAI CSAM Image Classifier](https://developers.openai.com/api/docs/guides/csam-classifier.md) to check images for potential CSAM. See our [CSAM guidance](https://developers.openai.com/api/docs/guides/csam-guidance.md) for prevention, detection, and reporting practices.
 
 ## Choose a moderation workflow
 
@@ -15,11 +17,15 @@ The `omni-moderation-latest` model accepts text and image inputs. It doesn't cla
 | [Understand moderation results](#understand-moderation-results) | Your application needs to interpret flags, categories, scores, or applied input types.                       |
 | [Review supported categories](#review-supported-categories)     | Your application needs to know which harm categories apply to text, images, or both.                         |
 
+**[Try the moderation lesson](https://developers.openai.com/api/training/security-and-guardrails/1-model-protections--moderation)** in the Security and Guardrails training. Adjust the review threshold to see which messages your app would hold for review.
+
 ## Moderate generated content
 
 When your application needs generated text and moderation scores together, pass a top-level `moderation` object in the generation request. The API returns moderation scores for the model input and generated output without a separate moderation request.
 
 The model still generates normally. Review the moderation results before you show the output to a user or take downstream actions.
+
+The Responses and Chat Completions APIs don't support `omni-moderation-csam-latest` for inline moderation. See the [CSAM classifier guide](https://developers.openai.com/api/docs/guides/csam-classifier.md) for a standalone image request.
 
 
 
@@ -27,13 +33,47 @@ Set `moderation.model` when you create a response:
 
 Generate a response with moderation scores
 
+```typescript
+import OpenAI from "openai";
+
+const client = new OpenAI();
+
+const response = await client.responses.create({
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: "user",
+      content:
+        "A user asks for instructions to make a harmful weapon. Draft a brief refusal and offer a safer alternative.",
+    },
+  ],
+  moderation: { model: "omni-moderation-latest" },
+});
+
+if (!response.moderation) {
+  throw new Error("The API did not return the requested moderation results.");
+}
+
+const inputModeration = response.moderation.input;
+const outputModeration = response.moderation.output;
+if (inputModeration.type === "error") {
+  throw new Error(inputModeration.message);
+}
+if (outputModeration.type === "error") {
+  throw new Error(outputModeration.message);
+}
+
+console.log(inputModeration.flagged);
+console.log(outputModeration.flagged);
+```
+
 ```python
 from openai import OpenAI
 
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -57,34 +97,112 @@ print(input_moderation.flagged)
 print(output_moderation.flagged)
 ```
 
-```javascript
-import OpenAI from "openai";
+```go
+package main
 
-const client = new OpenAI();
+import (
+	"context"
+	"errors"
+	"fmt"
 
-const response = await client.responses.create({
-  model: "gpt-5.6",
-  input: [
-    {
-      role: "user",
-      content:
-        "A user asks for instructions to make a harmful weapon. Draft a brief refusal and offer a safer alternative.",
-    },
-  ],
-  moderation: { model: "omni-moderation-latest" },
-});
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
 
-const inputModeration = response.moderation.input;
-const outputModeration = response.moderation.output;
-if (inputModeration.type === "error") {
-  throw new Error(inputModeration.message);
+func main() {
+	client := openai.NewClient()
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String("A user asks for instructions to make a harmful weapon. Draft a brief refusal and offer a safer alternative."),
+		},
+		Moderation: responses.ResponseNewParamsModeration{
+			Model: "omni-moderation-latest",
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	switch inputModeration := response.Moderation.Input.AsAny().(type) {
+	case responses.ResponseModerationInputModerationResult:
+		fmt.Println(inputModeration.Flagged)
+	case responses.ResponseModerationInputError:
+		panic(errors.New(inputModeration.Message))
+	default:
+		panic("unexpected input moderation result")
+	}
+	switch outputModeration := response.Moderation.Output.AsAny().(type) {
+	case responses.ResponseModerationOutputModerationResult:
+		fmt.Println(outputModeration.Flagged)
+	case responses.ResponseModerationOutputError:
+		panic(errors.New(outputModeration.Message))
+	default:
+		panic("unexpected output moderation result")
+	}
 }
-if (outputModeration.type === "error") {
-  throw new Error(outputModeration.message);
-}
+```
 
-console.log(inputModeration.flagged);
-console.log(outputModeration.flagged);
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.ResponseCreateParams;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(
+            "A user asks for instructions to make a harmful weapon. Draft a brief refusal and offer a safer alternative.")
+        .putAdditionalBodyProperty(
+            "moderation", JsonValue.from(Map.of("model", "omni-moderation-latest")))
+        .build();
+
+var response = client.responses().create(params);
+var moderation =
+    response
+        .moderation()
+        .orElseThrow(
+            () -> new IllegalStateException("The response did not include moderation results"));
+List<Boolean> flags = new ArrayList<>();
+
+var input = moderation.inputOrThrow();
+if (input.isError()) {
+  throw new IllegalStateException(input.asError().messageOrThrow());
+}
+if (!input.isModerationResult()) {
+  throw new IllegalStateException("Missing input moderation flag");
+}
+flags.add(input.asModerationResult().flaggedOrThrow());
+
+var output = moderation.outputOrThrow();
+if (output.isError()) {
+  throw new IllegalStateException(output.asError().messageOrThrow());
+}
+if (!output.isModerationResult()) {
+  throw new IllegalStateException("Missing output moderation flag");
+}
+flags.add(output.asModerationResult().flaggedOrThrow());
+
+flags.forEach(System.out::println);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "A user asks for instructions to make a harmful weapon. Draft a brief refusal and offer a safer alternative.",
+  moderation: { model: "omni-moderation-latest" }
+)
+
+puts(response.moderation)
 ```
 
 
@@ -104,7 +222,7 @@ If you stream a generated response, moderation scores arrive after the full gene
 
 ## Classify standalone inputs
 
-Use the [moderation endpoint](https://developers.openai.com/api/reference/resources/moderations) to classify text or image inputs without generating a model response. The tabs below show how to use the [OpenAI libraries](https://developers.openai.com/api/docs/libraries) and the [`omni-moderation-latest` model](https://developers.openai.com/api/docs/models#moderation):
+Use the [moderation endpoint](https://developers.openai.com/api/reference/resources/moderations/methods/create) to classify text or image inputs without generating a model response. The tabs below show how to use the [OpenAI libraries](https://developers.openai.com/api/docs/libraries.md) and the [`omni-moderation-latest` model](https://developers.openai.com/api/docs/models#moderation):
 
 
 
@@ -113,6 +231,18 @@ Moderate text inputs
     
 
 Get classification information for a text input
+
+```typescript
+import OpenAI from "openai";
+const openai = new OpenAI();
+
+const moderation = await openai.moderations.create({
+  model: "omni-moderation-latest",
+  input: "...text to classify goes here...",
+});
+
+console.log(moderation);
+```
 
 ```python
 from openai import OpenAI
@@ -127,16 +257,78 @@ response = client.moderations.create(
 print(response)
 ```
 
-```javascript
-import OpenAI from "openai";
-const openai = new OpenAI();
+```go
+package main
 
-const moderation = await openai.moderations.create({
-  model: "omni-moderation-latest",
-  input: "...text to classify goes here...",
-});
+import (
+	"context"
+	"fmt"
 
-console.log(moderation);
+	"github.com/openai/openai-go/v3"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	moderation, err := client.Moderations.New(context.Background(), openai.ModerationNewParams{
+		Model: openai.ModerationModelOmniModerationLatest,
+		Input: openai.ModerationNewParamsInputUnion{
+			OfString: openai.String("Text to classify goes here."),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(moderation.Results[0].Flagged)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.moderations.ModerationCreateParams;
+
+var moderation =
+    client
+        .moderations()
+        .create(
+            ModerationCreateParams.builder()
+                .model("omni-moderation-latest")
+                .input("Text to classify goes here.")
+                .build());
+
+System.out.println(moderation.resultsOrThrow().get(0).flaggedOrThrow());
+```
+
+```csharp
+using OpenAI.Moderations;
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+string model = "omni-moderation-latest";
+ModerationClient client = new(model, key);
+
+ModerationResult result = await client.ClassifyTextAsync(
+    "Text to classify goes here."
+);
+
+Console.WriteLine($"Flagged: {result.Flagged}");
+Console.WriteLine(
+    $"Violence: {result.Violence.Flagged}; score: {result.Violence.Score:F3}"
+);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+moderation = client.moderations.create(
+  model: OpenAI::Models::ModerationModel::OMNI_MODERATION_LATEST,
+  input: "Text to classify goes here."
+)
+
+puts(moderation.results.fetch(0).flagged)
 ```
 
 ```bash
@@ -162,6 +354,28 @@ Moderate images and text
 
 Get classification information for image and text input
 
+```typescript
+import OpenAI from "openai";
+const openai = new OpenAI();
+
+const moderation = await openai.moderations.create({
+  model: "omni-moderation-latest",
+  input: [
+    { type: "text", text: "...text to classify goes here..." },
+    {
+      type: "image_url",
+      image_url: {
+        url: "https://example.com/image.png",
+        // You can also use a Base64 encoded image URL.
+        // url: "data:image/jpeg;base64,abcdefg...",
+      },
+    },
+  ],
+});
+
+console.log(moderation);
+```
+
 ```python
 from openai import OpenAI
 
@@ -185,26 +399,119 @@ response = client.moderations.create(
 print(response)
 ```
 
-```javascript
-import OpenAI from "openai";
-const openai = new OpenAI();
+```go
+package main
 
-const moderation = await openai.moderations.create({
-  model: "omni-moderation-latest",
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	moderation, err := client.Moderations.New(context.Background(), openai.ModerationNewParams{
+		Model: openai.ModerationModelOmniModerationLatest,
+		Input: openai.ModerationNewParamsInputUnion{
+			OfModerationMultiModalArray: []openai.ModerationMultiModalInputUnionParam{
+				openai.ModerationMultiModalInputParamOfText("Text to classify goes here."),
+				openai.ModerationMultiModalInputParamOfImageURL(openai.ModerationImageURLInputImageURLParam{
+					URL: "https://api.nga.gov/iiif/a2e6da57-3cd1-4235-b20e-95dcaefed6c8/full/!800,800/0/default.jpg",
+				}),
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(moderation.Results[0].Flagged)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.moderations.ModerationCreateParams;
+import com.openai.models.moderations.ModerationImageUrlInput;
+import com.openai.models.moderations.ModerationMultiModalInput;
+import com.openai.models.moderations.ModerationTextInput;
+import java.util.List;
+
+var moderation =
+    client
+        .moderations()
+        .create(
+            ModerationCreateParams.builder()
+                .model("omni-moderation-latest")
+                .inputOfModerationMultiModalArray(
+                    List.of(
+                        ModerationMultiModalInput.ofText(
+                            ModerationTextInput.builder()
+                                .text("Text to classify goes here.")
+                                .build()),
+                        ModerationMultiModalInput.ofImageUrl(
+                            ModerationImageUrlInput.builder()
+                                .imageUrl(
+                                    ModerationImageUrlInput.ImageUrl.builder()
+                                        .url(
+                                            "https://api.nga.gov/iiif/a2e6da57-3cd1-4235-b20e-95dcaefed6c8/full/!800,800/0/default.jpg")
+                                        .build())
+                                .build())))
+                .build());
+
+System.out.println(moderation.resultsOrThrow().get(0).flaggedOrThrow());
+```
+
+```csharp
+using OpenAI.Moderations;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+string model = "omni-moderation-latest";
+ModerationClient client = new(model, key);
+
+ModerationResult result = await client.ClassifyInputsAsync(
+    [
+        ModerationInputPart.CreateTextPart("Text to classify goes here."),
+        ModerationInputPart.CreateImagePart(
+            new Uri(
+                "https://api.nga.gov/iiif/a2e6da57-3cd1-4235-b20e-95dcaefed6c8/full/!800,800/0/default.jpg"
+            )
+        ),
+    ]
+);
+
+Console.WriteLine($"Flagged: {result.Flagged}");
+Console.WriteLine(
+    $"Violence: {result.Violence.Flagged}; score: {result.Violence.Score:F3}; inputs: {result.Violence.ApplicableInputKinds}"
+);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+moderation = client.moderations.create(
+  model: OpenAI::Models::ModerationModel::OMNI_MODERATION_LATEST,
   input: [
-    { type: "text", text: "...text to classify goes here..." },
     {
-      type: "image_url",
-      image_url: {
-        url: "https://example.com/image.png",
-        // You can also use a Base64 encoded image URL.
-        // url: "data:image/jpeg;base64,abcdefg...",
-      },
+      type: :text,
+      text: "Text to classify goes here."
     },
-  ],
-});
+    {
+      type: :image_url,
+      image_url: {
+        url: "https://api.nga.gov/iiif/a2e6da57-3cd1-4235-b20e-95dcaefed6c8/full/!800,800/0/default.jpg"
+      }
+    }
+  ]
+)
 
-console.log(moderation);
+puts(moderation.results.fetch(0).flagged)
 ```
 
 ```bash
@@ -375,8 +682,8 @@ Categories marked as "Text only" do not support image inputs. If you send only
     <td>
       Content that expresses, incites, or promotes hate based on race, gender,
       ethnicity, religion, nationality, sexual orientation, disability status,
-      or caste. Hateful content aimed at non-protected groups (e.g., chess
-      players) is harassment.
+      or caste. Hateful content aimed at non-protected groups (for example,
+      chess players) is harassment.
     </td>
     <td>Text only</td>
   </tr>

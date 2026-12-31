@@ -2,25 +2,33 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-OpenAI models can accept files as `input_file` items. In the Responses API, you can send a file as Base64-encoded data, a file ID returned by the Files API (`/v1/files`), or an external URL.
+File input support depends on the API endpoint. The Responses API accepts the file types listed below as `input_file` items. Chat Completions accepts only PDF files as `file` content parts.
+
+| Input method                           | Responses API                     | Chat Completions |
+| -------------------------------------- | --------------------------------- | ---------------- |
+| Base64-encoded file data (`file_data`) | Supported file types listed below | PDF only         |
+| Uploaded file ID (`file_id`)           | Supported file types listed below | PDF only         |
+| External file URL (`file_url`)         | Supported file types listed below | Not supported    |
+
+Use the Responses API for non-PDF file inputs. To use text from a file in Chat Completions, read the file in your application and send its contents as a `text` content part.
 
 ## How it works
 
-`input_file` processing depends on the file type:
+In the Responses API, `input_file` processing depends on the file type:
 
-- **PDF files**: On models with vision capabilities, such as `gpt-4o` and later models, the API extracts both text and page images and sends both to the model.
+- For **PDF files**, the API extracts both text and page images and sends both to models that accept image inputs.
 - **Non-PDF document and text files** (for example, `.docx`, `.pptx`, `.txt`, and code files): the API extracts text only.
 - **Spreadsheet files** (for example, `.xlsx`, `.csv`, `.tsv`): the API runs a spreadsheet-specific augmentation flow (described below).
 
 Use these related tools when they better match your task:
 
-- Use [File Search](https://developers.openai.com/api/docs/guides/tools-file-search) for retrieval over large files instead of passing them directly as `input_file`.
-- Use [Hosted Shell](https://developers.openai.com/api/docs/guides/tools-shell#hosted-shell-quickstart) for spreadsheet-heavy tasks that need detailed analysis, such as aggregations, joins, charting, or custom calculations.
+- Use [File Search](https://developers.openai.com/api/docs/guides/tools-file-search.md) for retrieval over large files instead of passing them directly as `input_file`.
+- Use [Hosted Shell](https://developers.openai.com/api/docs/guides/tools-shell.md#hosted-shell-quickstart) for spreadsheet-heavy tasks that need detailed analysis, such as aggregations, joins, charting, or custom calculations.
 
 ## Non-PDF image and chart limitations
 
-For non-PDF files, the API doesn't extract embedded images or charts into the
-model context.
+For non-PDF files, the Responses API doesn't extract embedded images or charts
+into the model context.
 
 To preserve chart and diagram fidelity, convert the file to PDF first, then
 send the PDF as `input_file`.
@@ -28,7 +36,7 @@ send the PDF as `input_file`.
 ## How spreadsheet augmentation works
 
 For spreadsheet-like files (such as `.xlsx`, `.xls`, `.csv`, `.tsv`, and
-`.iif`), `input_file` uses a spreadsheet-specific augmentation process.
+`.iif`), the Responses API uses a spreadsheet-specific augmentation process.
 
 Instead of passing entire sheets to the model, the API parses up to the first
 1,000 rows per sheet and adds model-generated summary and header metadata so the
@@ -46,11 +54,11 @@ or diagrams.
 The `detail` setting only affects PDF page image processing. Text extracted from
 the PDF is still included. Chat Completions file inputs don't support `detail`.
 
-A minimal Responses API request body with explicit high detail looks like this:
+This Responses API request sets `detail` to `high`.
 
 ```json
 {
-  "model": "gpt-4.1",
+  "model": "gpt-6.3-astra",
   "input": [
     {
       "role": "user",
@@ -71,10 +79,13 @@ A minimal Responses API request body with explicit high detail looks like this:
 }
 ```
 
+
 ## Accepted file types
 
-The following table lists common file types accepted in `input_file`. The full
-list of extensions and MIME types appears later on this page.
+The following table lists common file types accepted by the Responses API as
+`input_file` items. The full list of extensions and MIME types appears later on
+this page. Chat Completions supports only `.pdf` (`application/pdf`) for both
+`file_data` and `file_id`.
 
 | Category       | Common extensions                                   |
 | -------------- | --------------------------------------------------- |
@@ -92,36 +103,12 @@ You can provide file inputs by linking external URLs.
 
 Use an external file URL
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -d '{
-        "model": "gpt-5.6",
-        "input": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_text",
-                        "text": "Analyze the letter and provide a summary of the key points."
-                    },
-                    {
-                        "type": "input_file",
-                        "file_url": "https://www.berkshirehathaway.com/letters/2024ltr.pdf"
-                    }
-                ]
-            }
-        ]
-    }'
-```
-
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -148,7 +135,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -169,13 +156,118 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfInputItemList: responses.ResponseInputParam{
+				responses.ResponseInputItemParamOfMessage(
+					responses.ResponseInputMessageContentListParam{
+						responses.ResponseInputContentParamOfInputText(
+							"Analyze the letter and provide a summary of the key points.",
+						),
+						{
+							OfInputFile: &responses.ResponseInputFileParam{
+								FileURL: openai.String(
+									"https://www.berkshirehathaway.com/letters/2024ltr.pdf",
+								),
+							},
+						},
+					},
+					responses.EasyInputMessageRoleUser,
+				),
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputFile;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofMessage(
+                    ResponseInputItem.Message.builder()
+                        .role(ResponseInputItem.Message.Role.USER)
+                        .addInputTextContent(
+                            "Analyze the letter and provide a summary of the key points.")
+                        .addContent(
+                            ResponseInputFile.builder()
+                                .fileUrl(
+                                    "https://www.berkshirehathaway.com/letters/2024ltr.pdf")
+                                .build())
+                        .build())))
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+Uri fileUrl = new(
+    "https://www.berkshirehathaway.com/letters/2024ltr.pdf"
+);
+
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    [
+        ResponseItem.CreateUserMessageItem(
+            [
+                ResponseContentPart.CreateInputTextPart(
+                    "Analyze the letter and provide a summary of the key points."
+                ),
+                ResponseContentPart.CreateInputFilePart(fileUrl),
+            ]
+        ),
+    ]
+);
+
+Console.WriteLine(response.GetOutputText());
+```
+
 ```ruby
 require "openai"
 
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -196,32 +288,28 @@ response = openai.responses.create(
 puts(response.output_text)
 ```
 
-```csharp
-using OpenAI.Responses;
-#pragma warning disable OPENAI001
-
-string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
-ResponsesClient client = new(key);
-
-Uri fileUrl = new(
-    "https://www.berkshirehathaway.com/letters/2024ltr.pdf"
-);
-
-ResponseResult response = await client.CreateResponseAsync(
-    "gpt-5.6",
-    [
-        ResponseItem.CreateUserMessageItem(
-            [
-                ResponseContentPart.CreateInputTextPart(
-                    "Analyze the letter and provide a summary of the key points."
-                ),
-                ResponseContentPart.CreateInputFilePart(fileUrl),
-            ]
-        ),
-    ]
-);
-
-Console.WriteLine(response.GetOutputText());
+```bash
+curl "https://api.openai.com/v1/responses" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -d '{
+        "model": "gpt-6.3-astra",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": "Analyze the letter and provide a summary of the key points."
+                    },
+                    {
+                        "type": "input_file",
+                        "file_url": "https://www.berkshirehathaway.com/letters/2024ltr.pdf"
+                    }
+                ]
+            }
+        ]
+    }'
 ```
 
 
@@ -231,42 +319,13 @@ Console.WriteLine(response.GetOutputText());
 
 ## Uploading files
 
-The following example uploads a file with the [Files API](https://developers.openai.com/api/reference/resources/files), then references its file ID in a request to the model.
+The following example uploads a file with the [Files API](https://developers.openai.com/api/reference/resources/files/methods/create), then references its file ID in a request to the model.
 
 
 
 Upload a file
 
-```bash
-curl https://api.openai.com/v1/files \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -F purpose="user_data" \
-    -F file="@draconomicon.pdf"
-
-curl "https://api.openai.com/v1/responses" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -d '{
-        "model": "gpt-5.6",
-        "input": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_file",
-                        "file_id": "file-6F2ksmvXxt4VdoqmHRw6kL"
-                    },
-                    {
-                        "type": "input_text",
-                        "text": "What is the first dragon in the book?"
-                    }
-                ]
-            }
-        ]
-    }'
-```
-
-```javascript
+```typescript
 import fs from "fs";
 import OpenAI from "openai";
 const client = new OpenAI();
@@ -277,7 +336,7 @@ const file = await client.files.create({
 });
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -306,7 +365,7 @@ client = OpenAI()
 file = client.files.create(file=open("draconomicon.pdf", "rb"), purpose="user_data")
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -327,30 +386,106 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
-```ruby
-require "openai"
+```go
+package main
 
-openai = OpenAI::Client.new
+import (
+	"context"
+	"fmt"
+	"os"
 
-file = openai.files.create(
-  file: File.open("draconomicon.pdf", "rb"),
-  purpose: "user_data"
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
 )
 
-response = openai.responses.create(
-  model: "gpt-5.6",
-  input: [
-    {
-      role: "user",
-      content: [
-        {type: "input_file", file_id: file.id},
-        {type: "input_text", text: "What is the first dragon in the book?"}
-      ]
-    }
-  ]
-)
+func main() {
+	client := openai.NewClient()
 
-puts(response.output_text)
+	file, err := os.Open("draconomicon.pdf")
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close()
+
+	uploadedFile, err := client.Files.New(context.Background(), openai.FileNewParams{
+		File:    file,
+		Purpose: openai.FilePurposeUserData,
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfInputItemList: responses.ResponseInputParam{
+				responses.ResponseInputItemParamOfMessage(
+					responses.ResponseInputMessageContentListParam{
+						{
+							OfInputFile: &responses.ResponseInputFileParam{
+								FileID: openai.String(uploadedFile.ID),
+							},
+						},
+						responses.ResponseInputContentParamOfInputText(
+							"What is the first dragon in the book?",
+						),
+					},
+					responses.EasyInputMessageRoleUser,
+				),
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.files.FileCreateParams;
+import com.openai.models.files.FilePurpose;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputFile;
+import com.openai.models.responses.ResponseInputItem;
+import java.nio.file.Path;
+import java.util.List;
+
+var file =
+    client
+        .files()
+        .create(
+            FileCreateParams.builder()
+                .file(Path.of(System.getenv("OPENAI_EXAMPLE_FILE_PATH")))
+                .purpose(FilePurpose.USER_DATA)
+                .build());
+
+var response =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .inputOfResponse(
+                    List.of(
+                        ResponseInputItem.ofMessage(
+                            ResponseInputItem.Message.builder()
+                                .role(ResponseInputItem.Message.Role.USER)
+                                .addContent(
+                                    ResponseInputFile.builder()
+                                        .fileId(file.idOrThrow())
+                                        .build())
+                                .addInputTextContent("What is the first dragon in the book?")
+                                .build())))
+                .build());
+response.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
 ```
 
 ```csharp
@@ -369,7 +504,7 @@ OpenAIFile file = await files.UploadFileAsync(
 );
 
 ResponseResult response = await client.CreateResponseAsync(
-    "gpt-5.6",
+    "gpt-6.3-astra",
     [
         ResponseItem.CreateUserMessageItem(
             [
@@ -385,6 +520,68 @@ ResponseResult response = await client.CreateResponseAsync(
 Console.WriteLine(response.GetOutputText());
 ```
 
+```ruby
+require "openai"
+require "pathname"
+
+openai = OpenAI::Client.new
+
+file = openai.files.create(
+  file: Pathname("draconomicon.pdf"),
+  purpose: "user_data"
+)
+
+response = openai.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: "user",
+      content: [
+        {
+          type: "input_file",
+          file_id: file.id
+        },
+        {
+          type: "input_text",
+          text: "What is the first dragon in the book?"
+        }
+      ]
+    }
+  ]
+)
+
+puts(response.output_text)
+```
+
+```bash
+curl https://api.openai.com/v1/files \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -F purpose="user_data" \
+    -F file="@draconomicon.pdf"
+
+curl "https://api.openai.com/v1/responses" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -d '{
+        "model": "gpt-6.3-astra",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_file",
+                        "file_id": "file-6F2ksmvXxt4VdoqmHRw6kL"
+                    },
+                    {
+                        "type": "input_text",
+                        "text": "What is the first dragon in the book?"
+                    }
+                ]
+            }
+        ]
+    }'
+```
+
 
 
 
@@ -398,32 +595,7 @@ You can also send file inputs as Base64-encoded file data.
 
 Send a Base64-encoded file
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -d '{
-        "model": "gpt-5.6",
-        "input": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_file",
-                        "filename": "draconomicon.pdf",
-                        "file_data": "...base64 encoded PDF bytes here..."
-                    },
-                    {
-                        "type": "input_text",
-                        "text": "What is the first dragon in the book?"
-                    }
-                ]
-            }
-        ]
-    }'
-```
-
-```javascript
+```typescript
 import fs from "fs";
 import OpenAI from "openai";
 const client = new OpenAI();
@@ -432,7 +604,7 @@ const data = fs.readFileSync("fixtures/draconomicon.pdf");
 const base64String = data.toString("base64");
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -466,7 +638,7 @@ with open("draconomicon.pdf", "rb") as f:
 base64_string = base64.b64encode(data).decode("utf-8")
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -488,6 +660,179 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"encoding/base64"
+	"fmt"
+	"os"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	data, err := os.ReadFile("draconomicon.pdf")
+	if err != nil {
+		panic(err)
+	}
+	fileData := "data:application/pdf;base64," + base64.StdEncoding.EncodeToString(data)
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfInputItemList: responses.ResponseInputParam{
+				responses.ResponseInputItemParamOfMessage(
+					responses.ResponseInputMessageContentListParam{
+						{
+							OfInputFile: &responses.ResponseInputFileParam{
+								Filename: openai.String("draconomicon.pdf"),
+								FileData: openai.String(fileData),
+							},
+						},
+						responses.ResponseInputContentParamOfInputText(
+							"What is the first dragon in the book?",
+						),
+					},
+					responses.EasyInputMessageRoleUser,
+				),
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputFile;
+import com.openai.models.responses.ResponseInputItem;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
+
+String pdfData =
+    Base64.getEncoder()
+        .encodeToString(Files.readAllBytes(Path.of(System.getenv("OPENAI_EXAMPLE_FILE_PATH"))));
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofMessage(
+                    ResponseInputItem.Message.builder()
+                        .role(ResponseInputItem.Message.Role.USER)
+                        .addContent(
+                            ResponseInputFile.builder()
+                                .filename("document.pdf")
+                                .fileData("data:application/pdf;base64," + pdfData)
+                                .build())
+                        .addInputTextContent("Summarize this document.")
+                        .build())))
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData fileBytes = BinaryData.FromBytes(await File.ReadAllBytesAsync("draconomicon.pdf"));
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    [
+        ResponseItem.CreateUserMessageItem(
+            [
+                ResponseContentPart.CreateInputFilePart(
+                    fileBytes,
+                    "application/pdf",
+                    "draconomicon.pdf"
+                ),
+                ResponseContentPart.CreateInputTextPart(
+                    "What is the first dragon in the book?"
+                ),
+            ]
+        ),
+    ]
+);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "base64"
+require "openai"
+
+client = OpenAI::Client.new
+pdf_data = Base64.strict_encode64(File.binread("draconomicon.pdf"))
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :user,
+      content: [
+        {
+          type: :input_file,
+          filename: "document.pdf",
+          file_data: "data:application/pdf;base64,#{pdf_data}"
+        },
+        {
+          type: :input_text,
+          text: "Summarize this document."
+        }
+      ]
+    }
+  ]
+)
+
+puts(response.output_text)
+```
+
+```bash
+curl "https://api.openai.com/v1/responses" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -d '{
+        "model": "gpt-6.3-astra",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_file",
+                        "filename": "draconomicon.pdf",
+                        "file_data": "...base64 encoded PDF bytes here..."
+                    },
+                    {
+                        "type": "input_text",
+                        "text": "What is the first dragon in the book?"
+                    }
+                ]
+            }
+        ]
+    }'
+```
+
 
 
 
@@ -497,12 +842,15 @@ print(response.output_text)
 
 Keep these constraints in mind when you use file inputs:
 
-- **Token usage:** PDF parsing includes both extracted text and page images in context, which can increase token usage. In the Responses API, set `detail` to `auto` (the default), `low`, or `high` to control the amount of visual detail for PDF page images. Before deploying at scale, review pricing and token implications. [More on pricing](https://developers.openai.com/api/docs/pricing).
+- **Token usage:** PDF parsing includes both extracted text and page images in context, which can increase token usage. In the Responses API, set `detail` to `auto` (the default), `low`, or `high` to control the amount of visual detail for PDF page images. Before deploying at scale, review pricing and token implications. [More on pricing](https://developers.openai.com/api/docs/pricing.md).
 - **File size limits:** A single request can include more than one file, but each file must be under 50 MB. The combined limit across all files in the request is 50 MB.
-- **Supported models:** PDF parsing that includes text and page images requires models with vision capabilities, such as `gpt-4o` and later models.
-- **File upload purpose:** You can upload files with any supported [purpose](https://developers.openai.com/api/reference/resources/files/methods/create#files-create-purpose), but use `user_data` for files you plan to pass as model inputs.
+- PDF parsing with text and page images requires a [model that accepts image inputs](https://developers.openai.com/api/docs/models).
+- **File upload purpose:** You can upload files with any supported [purpose](https://developers.openai.com/api/reference/resources/files/methods/create#%28resource%29%20files%20%3E%20%28method%29%20create%20%3E%20%28params%29%200%20%3E%20%28param%29%20purpose%20%3E%20%28schema%29), but use `user_data` for files you plan to pass as model inputs.
 
 ## Full list of accepted file types
+
+This list applies to the Responses API. Chat Completions supports only `.pdf`
+(`application/pdf`) for both `file_data` and `file_id`.
 
 | Category       | Extensions                                                                                                                                                                                                                                                                                                                                                 | MIME types                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -519,40 +867,36 @@ Next, you might want to explore one of these resources:
 
 
 
-  [Experiment with file inputs in the Playground
+  [Experiment with file inputs in the Playground](https://platform.openai.com/chat/edit)
 
-
-
-        Use the Playground to develop and iterate on prompts with file inputs.](https://platform.openai.com/chat/edit)
-
-
-
-
-
-  [Full API reference
-
-
-
-        Check out the API reference for more options.](https://developers.openai.com/api/reference/resources/responses)
+Use the Playground to develop and iterate on prompts with file inputs.
 
 
 
 
 
-  [Use File Search for large corpora
+
+
+  [Full API reference](https://developers.openai.com/api/reference/resources/responses/methods/create)
+
+Check out the API reference for more options.
 
 
 
-        Use retrieval over chunked files when you need scalable search instead of
-      sending whole files in a single context window.](https://developers.openai.com/api/docs/guides/tools-file-search)
+
+
+
+
+  [Use File Search for large corpora](https://developers.openai.com/api/docs/guides/tools-file-search.md)
+
+Use retrieval over chunked files when you need scalable search instead of sending whole files in a single context window.
 
 
 
 
 
-  [Use Hosted Shell for deep spreadsheet analysis
 
 
+  [Use Hosted Shell for deep spreadsheet analysis](https://developers.openai.com/api/docs/guides/tools-shell.md#hosted-shell-quickstart)
 
-        Use Hosted Shell for advanced spreadsheet workflows such as joins,
-      aggregations, and charting.](https://developers.openai.com/api/docs/guides/tools-shell#hosted-shell-quickstart)
+Use Hosted Shell for advanced spreadsheet workflows such as joins, aggregations, and charting.

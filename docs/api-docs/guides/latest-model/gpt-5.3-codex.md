@@ -2,6 +2,12 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
+GPT-5.3-Codex is
+  [deprecated](https://developers.openai.com/api/docs/deprecations#2026-10-01-gpt-53-codex-gpt-51-gpt-54-nano)
+  and shuts down on **April 1, 2027**. The examples below cover existing
+  integrations. For new projects, start with
+  [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol).
+
 ## Introduction
 
 GPT-5.3-Codex advances the frontier of intelligence and efficiency for agentic coding. Follow this guide closely to ensure you’re getting the best performance possible from this model. This guide is for anyone using the model directly via the API for maximum customizability; we also have the [Codex SDK](https://developers.openai.com/codex/codex-sdk/) for simpler integrations.
@@ -50,7 +56,6 @@ Key steps to migrate your harness to codex-cli:
 - It is available in the Responses API.
 - `reasoning.effort` supports `low`, `medium`, `high`, and `xhigh`.
 - Supported tools include function calling, web search, hosted shell, and skills.
-
 
 ## Prompting best practices
 
@@ -235,13 +240,69 @@ For endpoint details see our `/responses/compact` [docs](https://developers.open
 
 ### Tools
 
-1. We strongly recommend using our exact `apply_patch` implementation as the model has been trained to excel at this diff format. For terminal commands we recommend our `shell` tool, and for plan/TODO items our `update_plan` tool should be most performant.
+1. Use the `apply_patch` diff format that the model was trained on. For terminal commands we recommend our `shell` tool, and for plan/TODO items our `update_plan` tool should be most performant.
 2. If you prefer your agent to use more “terminal-like tools” (like `file_read()` instead of calling \`sed\` in the terminal), this model can reliably call them instead of terminal (following the instructions below)
 3. For other tools, including semantic search, MCPs, or other custom tools, they can work but it requires more tuning and experimentation.
 
 #### Apply_patch
 
-The easiest way to implement apply_patch is with our first-class implementation in the Responses API, but you can also use our freeform tool implementation with [context-free grammar](https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_new_params_and_tools?utm_source=chatgpt.com#3-contextfree-grammar-cfg). Both are demonstrated below.
+Use the built-in `apply_patch` tool in the Responses API or define a freeform tool with a context-free grammar. The [archived GPT-5 grammar example](https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_new_params_and_tools?utm_source=chatgpt.com#3-contextfree-grammar-cfg) shows how to constrain the tool’s input. The examples below show both approaches.
+
+```typescript
+import OpenAI from "openai";
+import type { Tool } from "openai/resources/responses/responses";
+
+const client = new OpenAI();
+const grammar = `
+start: begin_patch hunk+ end_patch
+begin_patch: "*** Begin Patch" LF
+end_patch: "*** End Patch" LF?
+
+hunk: add_hunk | delete_hunk | update_hunk
+add_hunk: "*** Add File: " filename LF add_line+
+delete_hunk: "*** Delete File: " filename LF
+update_hunk: "*** Update File: " filename LF change_move? change?
+
+filename: /(.+)/
+add_line: "+" /(.*)/ LF -> line
+
+change_move: "*** Move to: " filename LF
+change: (change_context | change_line)+ eof_line?
+change_context: ("@@" | "@@ " /(.+)/) LF
+change_line: ("+" | "-" | " ") /(.*)/ LF
+eof_line: "*** End of File" LF
+
+%import common.LF`;
+const input =
+  "Add a cancel button next to the save button in app/page.tsx.\nCurrent file contents:\nexport default function Page() { return <button>Save</button>; }";
+const toolSets: Tool[][] = [
+  [{ type: "apply_patch" }],
+  [
+    {
+      type: "custom",
+      name: "apply_patch",
+      description: "Apply a patch to update files.",
+      format: { type: "grammar", syntax: "lark", definition: grammar },
+    },
+  ],
+];
+for (const tools of toolSets) {
+  const response = await client.responses.create({
+    model: "gpt-5.3-codex",
+    input,
+    tools,
+    tool_choice: "required",
+    parallel_tool_calls: false,
+  });
+  if (response.status !== "completed")
+    throw new Error("Response did not complete");
+  for (const item of response.output) {
+    if (item.type === "apply_patch_call")
+      console.log(JSON.stringify(item.operation));
+    if (item.type === "custom_tool_call") console.log(item.input);
+  }
+}
+```
 
 ```python
 # Sample script to demonstrate the server-defined apply_patch tool
@@ -256,7 +317,7 @@ from openai.types.responses import ResponseInputParam, ToolParam
 client = OpenAI()
 
 ## Shared tools and prompt
-user_request = """Add a cancel button that logs when clicked"""
+user_request = """In app/page.tsx, add a cancel button that logs when clicked."""
 file_excerpt = """\
 export default function Page() {
 return (
@@ -274,7 +335,7 @@ input_items: ResponseInputParam = [
         "type": "function_call",
         "call_id": "call_read_file_1",
         "name": "read_file",
-        "arguments": json.dumps({"path": ("/app/page.tsx")}),
+        "arguments": json.dumps({"path": "app/page.tsx"}),
     },
     {
         "type": "function_call_output",
@@ -283,23 +344,8 @@ input_items: ResponseInputParam = [
     },
 ]
 
-read_file_tool: ToolParam = cast(
-    ToolParam,
-    {
-        "type": "function",
-        "name": "read_file",
-        "description": "Reads a file from disk",
-        "parameters": {
-            "type": "object",
-            "properties": {"path": {"type": "string"}},
-            "required": ["path"],
-        },
-    },
-)
-
 ### Get patch with built-in responses tool
 tools: list[ToolParam] = [
-    read_file_tool,
     cast(ToolParam, {"type": "apply_patch"}),
 ]
 
@@ -307,6 +353,7 @@ response = client.responses.create(
     model="gpt-5.3-codex",
     input=input_items,
     tools=tools,
+    tool_choice="required",
     parallel_tool_calls=False,
 )
 
@@ -324,7 +371,7 @@ for item in response.output:
         #          '     </div>\n'
         #          '   );\n'
         #          ' }\n',
-        #  'path': '/app/page.tsx',
+        #  'path': 'app/page.tsx',
         #  'type': 'update_file'}
 
 ### Get patch with custom tool implementation, including freeform tool definition and context-free grammar
@@ -351,7 +398,6 @@ eof_line: "*** End of File" LF
 """
 
 tools_with_cfg: list[ToolParam] = [
-    read_file_tool,
     cast(
         ToolParam,
         {
@@ -371,6 +417,7 @@ response_cfg = client.responses.create(
     model="gpt-5.3-codex",
     input=input_items,
     tools=tools_with_cfg,
+    tool_choice="required",
     parallel_tool_calls=False,
 )
 
@@ -380,7 +427,7 @@ for item in response_cfg.output:
         print(item.input)
         #  Output
         # *** Begin Patch
-        # *** Update File: /app/page.tsx
+        # *** Update File: app/page.tsx
         # @@
         #      <div>
         #        <p>Page component not implemented</p>
@@ -392,8 +439,279 @@ for item in response_cfg.output:
         # *** End Patch
 ```
 
+```go
+package main
 
-Patches objects the Responses API tool can be implemented by following this [example](https://github.com/openai/openai-agents-python/blob/main/examples/tools/apply_patch.py) and patches from the freeform tool can be applied with the logic in our canonical GPT-5 [apply_patch.py](https://github.com/openai/openai-cookbook/blob/main/examples/gpt-5/apply_patch.py%20) implementation.
+import (
+	"context"
+	"fmt"
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+const applyPatchGrammar = `
+start: begin_patch hunk+ end_patch
+begin_patch: "*** Begin Patch" LF
+end_patch: "*** End Patch" LF?
+
+hunk: add_hunk | delete_hunk | update_hunk
+add_hunk: "*** Add File: " filename LF add_line+
+delete_hunk: "*** Delete File: " filename LF
+update_hunk: "*** Update File: " filename LF change_move? change?
+
+filename: /(.+)/
+add_line: "+" /(.*)/ LF -> line
+
+change_move: "*** Move to: " filename LF
+change: (change_context | change_line)+ eof_line?
+change_context: ("@@" | "@@ " /(.+)/) LF
+change_line: ("+" | "-" | " ") /(.*)/ LF
+eof_line: "*** End of File" LF
+
+%import common.LF`
+
+func main() {
+	client := openai.NewClient()
+	ctx := context.Background()
+	input := "Add a cancel button next to the save button in app/page.tsx.\nCurrent file contents:\nexport default function Page() { return <button>Save</button>; }"
+	params := responses.ResponseNewParams{
+		Model:             "gpt-5.3-codex",
+		Input:             responses.ResponseNewParamsInputUnion{OfString: openai.String(input)},
+		Tools:             []responses.ToolUnionParam{{OfApplyPatch: &responses.ApplyPatchToolParam{}}},
+		ToolChoice:        responses.ResponseNewParamsToolChoiceUnion{OfToolChoiceMode: openai.Opt(responses.ToolChoiceOptionsRequired)},
+		ParallelToolCalls: openai.Bool(false),
+	}
+	response, err := client.Responses.New(ctx, params)
+	if err != nil {
+		panic(err)
+	}
+	if response.Status != "completed" {
+		panic("Response did not complete")
+	}
+	for _, item := range response.Output {
+		if item.Type == "apply_patch_call" {
+			fmt.Println(item.AsApplyPatchCall().Operation.RawJSON())
+		}
+	}
+	params.Tools = []responses.ToolUnionParam{{OfCustom: &responses.CustomToolParam{
+		Name:        "apply_patch",
+		Description: openai.String("Apply a patch to update files."),
+		Format:      shared.CustomToolInputFormatParamOfGrammar(applyPatchGrammar, "lark"),
+	}}}
+	response, err = client.Responses.New(ctx, params)
+	if err != nil {
+		panic(err)
+	}
+	if response.Status != "completed" {
+		panic("Response did not complete")
+	}
+	for _, item := range response.Output {
+		if item.Type == "custom_tool_call" {
+			fmt.Println(item.AsCustomToolCall().Input)
+		}
+	}
+}
+```
+
+```java
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.ObjectMappers;
+import com.openai.models.CustomToolInputFormat;
+import com.openai.models.responses.*;
+import java.util.*;
+
+// Use your configured OpenAIClient named client.
+try {
+  String input =
+      "Add a cancel button next to the save button in app/page.tsx.\nCurrent file contents:\nexport default function Page() { return <button>Save</button>; }";
+  var first =
+      client
+          .responses()
+          .create(
+              ResponseCreateParams.builder()
+                  .model("gpt-5.3-codex")
+                  .input(input)
+                  .addTool(ApplyPatchTool.builder().build())
+                  .toolChoice(ToolChoiceOptions.REQUIRED)
+                  .parallelToolCalls(false)
+                  .build());
+  for (var item : first.outputOrThrow())
+    if (item.applyPatchCall().isPresent())
+      System.out.println(
+          ObjectMappers.jsonMapper()
+              .writeValueAsString(item.applyPatchCall().orElseThrow().operationOrThrow()));
+  String grammar =
+      "\nstart: begin_patch hunk+ end_patch\nbegin_patch: \"*** Begin Patch\" LF\nend_patch: \"*** End Patch\" LF?\n\nhunk: add_hunk | delete_hunk | update_hunk\nadd_hunk: \"*** Add File: \" filename LF add_line+\ndelete_hunk: \"*** Delete File: \" filename LF\nupdate_hunk: \"*** Update File: \" filename LF change_move? change?\n\nfilename: /(.+)/\nadd_line: \"+\" /(.*)/ LF -> line\n\nchange_move: \"*** Move to: \" filename LF\nchange: (change_context | change_line)+ eof_line?\nchange_context: (\"@@\" | \"@@ \" /(.+)/) LF\nchange_line: (\"+\" | \"-\" | \" \") /(.*)/ LF\neof_line: \"*** End of File\" LF\n\n%import common.LF\n";
+  var second =
+      client
+          .responses()
+          .create(
+              ResponseCreateParams.builder()
+                  .model("gpt-5.3-codex")
+                  .input(input)
+                  .addTool(
+                      CustomTool.builder()
+                          .name("apply_patch")
+                          .description("Apply a patch to update files.")
+                          .format(
+                              CustomToolInputFormat.Grammar.builder()
+                                  .syntax(CustomToolInputFormat.Grammar.Syntax.LARK)
+                                  .definition(grammar)
+                                  .build())
+                          .build())
+                  .toolChoice(ToolChoiceOptions.REQUIRED)
+                  .parallelToolCalls(false)
+                  .build());
+  for (var item : second.outputOrThrow())
+    if (item.customToolCall().isPresent())
+      System.out.println(item.customToolCall().orElseThrow().inputOrThrow());
+} finally {
+  client.close();
+}
+```
+
+```csharp
+using System.ClientModel.Primitives;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+const string fileExcerpt = """
+    export default function Page() {
+    return (
+    <div>
+        <p>Page component not implemented</p>
+        <button onClick={() => console.log("clicked")}>Click me</button>
+    </div>
+    );
+    }
+    """;
+List<ResponseItem> input =
+[
+    ResponseItem.CreateUserMessageItem("In app/page.tsx, add a cancel button that logs when clicked."),
+    ResponseItem.CreateFunctionCallItem("call_read_file_1", "read_file",
+        BinaryData.FromString("""{"path":"app/page.tsx"}""")),
+    ResponseItem.CreateFunctionCallOutputItem("call_read_file_1", fileExcerpt)
+];
+CreateResponseOptions options = new("gpt-5.3-codex", input)
+{
+    ToolChoice = ResponseToolChoice.CreateRequiredChoice(),
+    ParallelToolCallsEnabled = false
+};
+options.Tools.Add(new ApplyPatchTool());
+ResponseResult response = await client.CreateResponseAsync(options);
+foreach (ApplyPatchCallItem item in response.OutputItems.OfType<ApplyPatchCallItem>())
+{
+    Console.WriteLine("Responses API apply_patch patch:");
+    Console.WriteLine(ModelReaderWriter.Write(item.Operation));
+}
+const string grammar = """
+    start: begin_patch hunk+ end_patch
+    begin_patch: "*** Begin Patch" LF
+    end_patch: "*** End Patch" LF?
+    
+    hunk: add_hunk | delete_hunk | update_hunk
+    add_hunk: "*** Add File: " filename LF add_line+
+    delete_hunk: "*** Delete File: " filename LF
+    update_hunk: "*** Update File: " filename LF change_move? change?
+    
+    filename: /(.+)/
+    add_line: "+" /(.*)/ LF -> line
+    
+    change_move: "*** Move to: " filename LF
+    change: (change_context | change_line)+ eof_line?
+    change_context: ("@@" | "@@ " /(.+)/) LF
+    change_line: ("+" | "-" | " ") /(.*)/ LF
+    eof_line: "*** End of File" LF
+    
+    %import common.LF
+    """;
+CreateResponseOptions customOptions = new("gpt-5.3-codex", input)
+{
+    ToolChoice = ResponseToolChoice.CreateRequiredChoice(),
+    ParallelToolCallsEnabled = false
+};
+customOptions.Tools.Add(new CustomTool("apply_patch_grammar")
+{
+    ToolDescription = "Use the `apply_patch` tool to edit files. This is a FREEFORM tool, so do not wrap the patch in JSON.",
+    ToolFormat = new CustomToolGrammarFormat(grammar, CustomToolGrammarFormatSyntax.Lark)
+});
+ResponseResult custom = await client.CreateResponseAsync(customOptions);
+foreach (CustomToolCallItem item in custom.OutputItems.OfType<CustomToolCallItem>())
+{
+    Console.WriteLine("Context-free grammar apply_patch patch:");
+    Console.WriteLine(item.Input);
+}
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+input = <<~PROMPT
+  Add a cancel button next to the save button in app/page.tsx.
+  Current file contents:
+  export default function Page() { return <button>Save</button>; }
+PROMPT
+response = client.responses.create(
+  model: "gpt-5.3-codex", input: input,
+  tools: [{ type: :apply_patch }], tool_choice: :required, parallel_tool_calls: false
+)
+response.output.each do |item|
+  puts(item.operation.to_json) if item.is_a?(OpenAI::Responses::ResponseApplyPatchToolCall)
+end
+
+APPLY_PATCH_GRAMMAR = <<~GRAMMAR
+
+  start: begin_patch hunk+ end_patch
+  begin_patch: "*** Begin Patch" LF
+  end_patch: "*** End Patch" LF?
+
+  hunk: add_hunk | delete_hunk | update_hunk
+  add_hunk: "*** Add File: " filename LF add_line+
+  delete_hunk: "*** Delete File: " filename LF
+  update_hunk: "*** Update File: " filename LF change_move? change?
+
+  filename: /(.+)/
+  add_line: "+" /(.*)/ LF -> line
+
+  change_move: "*** Move to: " filename LF
+  change: (change_context | change_line)+ eof_line?
+  change_context: ("@@" | "@@ " /(.+)/) LF
+  change_line: ("+" | "-" | " ") /(.*)/ LF
+  eof_line: "*** End of File" LF
+
+  %import common.LF
+
+GRAMMAR
+
+response = client.responses.create(
+  model: "gpt-5.3-codex", input: input,
+  tools: [
+    {
+      type: :custom,
+      name: "apply_patch",
+      description: "Apply a patch to update files.",
+      format: {
+        type: :grammar,
+        syntax: :lark,
+        definition: APPLY_PATCH_GRAMMAR
+      }
+    }
+  ],
+  tool_choice: :required, parallel_tool_calls: false
+)
+response.output.each do |item|
+  puts(item.input) if item.is_a?(OpenAI::Responses::ResponseCustomToolCall)
+end
+```
+
+
+For the Responses API tool, see how the [Agents SDK example](https://github.com/openai/openai-agents-python/blob/main/examples/tools/apply_patch.py) handles patch operations. For the freeform tool, see how the [archived Cookbook parser](https://github.com/openai/openai-cookbook/blob/06e8eb7f290531f69c21ef2fee1648733d3cae63/examples/gpt-5/apply_patch.py) reads patch text. Review the proposed edits before applying them in an isolated workspace.
 
 #### Shell_command
 
@@ -518,6 +836,29 @@ This is a basic function used in codex-cli for the model to view images.
 
 If you would prefer your codex agent to use terminal-wrapping tools (like a dedicated `list_dir(‘.’)` tool instead of `terminal(‘ls .’)`, this generally works well. We see the best results when the name of the tool, the arguments, and the output are as close as possible to those from the underlying command, so it’s as in-distribution as possible for the model (which was primarily trained using a dedicated terminal tool). For example, if you notice the model using git via the terminal and would prefer it to use a dedicated tool, we found that creating a related tool, and adding a directive in the prompt to only use that tool for git commands, fully mitigated the model’s terminal usage for git commands.
 
+```typescript
+const gitTool = {
+  type: "function",
+  name: "git",
+  description:
+    "Execute a git command in the repository root. Accepts a full git invocation or just its arguments.",
+  parameters: {
+    type: "object",
+    properties: {
+      command: {
+        type: "string",
+        description: "The git command or arguments to execute.",
+      },
+      timeout_sec: { type: "integer", minimum: 1, maximum: 1800 },
+    },
+    required: ["command"],
+  },
+};
+const tools = [gitTool];
+const promptToolUseDirective =
+  "- Strictly avoid raw cmd/terminal for Git operations. Use the dedicated git tool instead.";
+```
+
 ```python
 GIT_TOOL = {
     "type": "function",
@@ -555,6 +896,117 @@ PROMPT_TOOL_USE_DIRECTIVE = (
     "- Strictly avoid raw `cmd`/terminal for Git operations. Use the dedicated "
     "`git` tool instead."
 )
+```
+
+```go
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+func main() {
+	gitTool := map[string]any{
+		"type":        "function",
+		"name":        "git",
+		"description": "Execute a git command in the repository root. Accepts a full git invocation or just its arguments.",
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"command":     map[string]any{"type": "string", "description": "The git command or arguments to execute."},
+				"timeout_sec": map[string]any{"type": "integer", "minimum": 1, "maximum": 1800},
+			},
+			"required": []string{"command"},
+		},
+	}
+	tools := []map[string]any{gitTool}
+	promptToolUseDirective := "- Strictly avoid raw cmd/terminal for Git operations. Use the dedicated git tool instead."
+	if err := json.NewEncoder(os.Stdout).Encode(tools); err != nil {
+		panic(err)
+	}
+	fmt.Println(promptToolUseDirective)
+}
+```
+
+```java
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Map;
+
+var gitTool =
+    Map.of(
+        "type",
+        "function",
+        "name",
+        "git",
+        "description",
+        "Execute a git command in the repository root. Accept a full git invocation or arguments after git.",
+        "parameters",
+        Map.of(
+            "type",
+            "object",
+            "properties",
+            Map.of(
+                "command",
+                Map.of("type", "string", "description", "The git command to execute."),
+                "timeout_sec",
+                Map.of("type", "integer", "minimum", 1, "maximum", 1800)),
+            "required",
+            List.of("command")));
+var tools = List.of(gitTool);
+String directive =
+    "- Strictly avoid raw `cmd`/terminal for Git operations. Use the dedicated `git` tool instead.";
+System.out.println(new ObjectMapper().writeValueAsString(tools));
+System.out.println(directive);
+```
+
+```csharp
+using System.ClientModel.Primitives;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+        ResponseTool gitTool = ResponseTool.CreateFunctionTool("git", functionDescription:
+            """
+Execute a git command in the repository root. Behaves like running git in the terminal; supports any subcommand and flags. The command can be provided as a full git invocation (e.g., `git status -sb`) or just the arguments after git (e.g., `status -sb`).
+""",
+            functionParameters: BinaryData.FromString("""
+{"type": "object", "properties": {"command": {"type": "string", "description": "The git command to execute. Accepts either a full git invocation or only the subcommand/args."}, "timeout_sec": {"type": "integer", "minimum": 1, "maximum": 1800, "description": "Optional timeout in seconds for the git command."}}, "required": ["command"]}
+"""), strictModeEnabled: false);
+        ResponseTool[] tools = [gitTool];
+        string promptToolUseDirective = "- Strictly avoid raw `cmd`/terminal for Git operations. Use the dedicated `git` tool instead.";
+```
+
+```ruby
+require "json"
+
+GIT_TOOL = {
+  "type" => "function",
+  "name" => "git",
+  "description" => "Execute a git command in the repository root. Behaves like running git in the terminal; supports any subcommand and flags. The command can be provided as a full git invocation (e.g., `git status -sb`) or just the arguments after git (e.g., `status -sb`).",
+  "parameters" => {
+    "type" => "object",
+    "properties" => {
+      "command" => {
+        "type" => "string",
+        "description" => "The git command to execute. Accepts either a full git invocation or only the subcommand/args."
+      },
+      "timeout_sec" => {
+        "type" => "integer",
+        "minimum" => 1,
+        "maximum" => 1800,
+        "description" => "Optional timeout in seconds for the git command."
+      }
+    },
+    "required" => ["command"]
+  }
+}
+
+TOOLS = [GIT_TOOL]
+PROMPT_TOOL_USE_DIRECTIVE = "- Strictly avoid raw `cmd`/terminal for Git operations. Use the dedicated `git` tool instead."
+puts(JSON.generate(TOOLS))
+puts(PROMPT_TOOL_USE_DIRECTIVE)
 ```
 
 
@@ -601,7 +1053,7 @@ We recommend doing tool call response truncation as follows to be as in-distribu
 - Limit to 10k tokens. You can cheaply approximate this by computing `num_bytes/4`.
 - If you hit the truncation limit, you should use half of the budget for the beginning, half for the end, and truncate in the middle with `…3 tokens truncated…`
 
-### New features in GPT-5.3 Codex
+### New features in GPT-5.3-Codex
 
 #### Preamble messages
 
@@ -713,4 +1165,3 @@ When metaprompting inside a specific context, it is important to generate respon
 
 - For overthinking / slow starts: ask it to propose instruction changes that reduce time-to-first-tool-call or first concrete plan.
 - For overly loggy preambles: ask it to rewrite your user updates instructions to satisfy your particular preference constraints.
-

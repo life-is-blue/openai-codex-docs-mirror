@@ -10,6 +10,8 @@ Actions are a way for the ChatKit SDK frontend to trigger a streaming response w
 
 Actions can be triggered by attaching an `ActionConfig` to any widget node that supports it. For example, you can respond to click events on Buttons. When a user clicks on this button, the action will be sent to your server where you can update the widget, run inference, stream new thread items, etc.
 
+Python server SDK: attach a widget action
+
 ```python
 button = Button(
     label="Example",
@@ -21,20 +23,25 @@ button = Button(
 ```
 
 
-Actions can also be sent imperatively by your frontend with `sendAction()`. This is probably most useful when you need ChatKit to respond to interaction happening outside ChatKit, but it can also be used to chain actions when you need to respond on both the client and the server (more on that below).
+Actions can also be sent imperatively by your frontend with `sendCustomAction()`. This is probably most useful when you need ChatKit to respond to interaction happening outside ChatKit, but it can also be used to chain actions when you need to respond on both the client and the server (more on that below).
 
-```tsx
-await chatKit.sendAction({
+Client: send an action to the server
+
+```typescript
+await chatKit.sendCustomAction({
   type: "example",
   payload: { id: 123 },
 });
 ```
+
 
 ## Handling actions
 
 ### On the server
 
 By default, actions are sent to your server. You can handle actions on your server by implementing the `action` method on `ChatKitServer`.
+
+Python server SDK: handle an action
 
 ```python
 class MyChatKitServer(ChatKitServer[RequestContext]):
@@ -53,7 +60,8 @@ class MyChatKitServer(ChatKitServer[RequestContext]):
             await self.store.add_thread_item(
                 thread.id,
                 HiddenContextItem(
-                    id="item_123",
+                    id=self.store.generate_item_id("message", thread, context),
+                    thread_id=thread.id,
                     created_at=datetime.now(),
                     content="<USER_ACTION>The user did a thing</USER_ACTION>",
                 ),
@@ -73,6 +81,8 @@ Treat actions and their payloads as untrusted data because the client sends them
 
 Sometimes you’ll want to handle actions in your client integration. To do that you need to specify that the action should be sent to your client-side action handler by adding `handler="client"` to the `ActionConfig`.
 
+Python server SDK: configure a client-handled action
+
 ```python
 button = Button(
     label="Example",
@@ -83,29 +93,34 @@ button = Button(
 
 Then, when the action is triggered, it will then be passed to a callback that you provide when instantiating ChatKit.
 
-```ts
-async function handleWidgetAction(action: {type: string, Record<string, unknown>}) {
+Client: handle the action and notify the server
+
+```typescript
+async function handleWidgetAction(action: { type: string }) {
   if (action.type === "example") {
-    const res = await doSomething(action)
+    const res = await doSomething(action);
 
     // You can fire off actions to your server from here as well.
-    // e.g. if you want to stream new thread items or update a widget.
-    await chatKit.sendAction({
+    // For example, stream new thread items or update a widget.
+    await chatKit.sendCustomAction({
       type: "example_complete",
-      payload: res
-    })
+      payload: res,
+    });
   }
 }
 
 chatKit.setOptions({
-  // other options...
-  widgets: { onAction: handleWidgetAction }
-})
+  // Other options...
+  widgets: { onAction: handleWidgetAction },
+});
 ```
+
 
 ## Strongly typed actions
 
 By default `Action` and `ActionConfig` are not strongly typed. However, we do expose a `create` helper on `Action` that generates `ActionConfig`s from a set of strongly-typed actions.
+
+Python server SDK: define and validate typed actions
 
 ```python
 class ExamplePayload(BaseModel):
@@ -169,10 +184,11 @@ Form values are keyed in the `payload` by their `name` e.g.
 - `Select(name="title")` → `action.payload.title`
 - `Select(name="todo.title")` → `action.payload.todo.title`
 
+Python server SDK: define a form and handle submission
+
 ```python
 form = Form(
     direction="col",
-    validation="native",
     onSubmitAction=ActionConfig(
         type="update_todo",
         payload={"id": todo.id},
@@ -238,6 +254,8 @@ If there is a naming collision with some other existing pre-defined key on your 
 ## Control loading state interactions in widgets
 
 Use `ActionConfig.loadingBehavior` to control how actions trigger different loading states in a widget.
+
+Python server SDK: configure widget loading behavior
 
 ```python
 button = Button(

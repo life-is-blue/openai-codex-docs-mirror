@@ -4,16 +4,13 @@
 
 The OpenAI API provides a consistent interface to state-of-the-art AI [models](https://developers.openai.com/api/docs/models) for text generation, natural language processing, computer vision, and more. Get started by creating an API Key and running your first API call. Discover how to generate text, analyze images, build agents, and more.
 
+To explore commands in your terminal, [install the OpenAI CLI](https://developers.openai.com/api/docs/libraries/openai-cli.md#installation).
+
 ## Create and export an API key
 
+To create your first API key, you need a supported mobile number for [phone verification](https://help.openai.com/en/articles/8983040-what-does-phone-verification-look-like).
 
-
-StatsigClient.logEvent("quickstart_create_api_key_click", null, null)
-  }
->
-  Create an API Key
-
-
+[Create an API Key](https://platform.openai.com/api-keys)
 
 
 
@@ -54,13 +51,15 @@ Each OpenAI SDK automatically reads your API key from the system environment.
 
 ## Install the OpenAI SDK and Run an API Call
 
+API usage is billed to the organization that owns your API key, separately from ChatGPT. Before running these examples, select that organization and check its [billing settings](https://platform.openai.com/settings/organization/billing/overview) for available credits. [Eligible ChatGPT subscribers](https://developers.openai.com/api/docs/guides/chatgpt-api-credits.md#eligibility) can [claim API credits and verify the grant](https://developers.openai.com/api/docs/guides/chatgpt-api-credits.md#claim-your-credits). If no credits remain, [add paid API credits](https://developers.openai.com/api/docs/guides/chatgpt-api-credits.md#when-your-free-credits-run-out).
 
 
-JavaScript
+
+TypeScript
 
     
 
-To use the OpenAI API in server-side JavaScript environments like Node.js, Deno, or Bun, you can use the official [OpenAI SDK for TypeScript and JavaScript](https://github.com/openai/openai-node). Get started by installing the SDK using [npm](https://www.npmjs.com/) or your preferred package manager:
+To use the OpenAI API in TypeScript applications running on Node.js, Deno, or Bun, you can use the official [OpenAI SDK for TypeScript](https://github.com/openai/openai-node). The same `openai` package also supports plain JavaScript. Get started by installing the SDK using [npm](https://www.npmjs.com/) or your preferred package manager:
 
 Install the OpenAI SDK with npm
 
@@ -69,16 +68,17 @@ npm install openai
 ```
 
 
-With the OpenAI SDK installed, create a file called `example.mjs` and copy the example code into it:
+
+With the OpenAI SDK installed, create a file called `example.mts` and copy the example code into it. The `.mts` extension makes this TypeScript file an ES module, including in CommonJS projects:
 
 Test a basic API request
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "Write a one-sentence bedtime story about a unicorn.",
 });
 
@@ -86,13 +86,14 @@ console.log(response.output_text);
 ```
 
 
-Execute the code with `node example.mjs` (or the equivalent command for Deno or Bun). In a few moments, you should see the output of your API request.
 
-[Learn more on GitHub
+Execute the code with `node --experimental-strip-types example.mts` on Node.js 22.6 or later (or use the equivalent command for Deno or Bun). In a few moments, you should see the output of your API request.
 
+To run this example as plain JavaScript, save the same code as `example.mjs` and run `node example.mjs`.
 
+[Learn more on GitHub](https://github.com/openai/openai-node)
 
-      Discover more SDK capabilities and options on the library's GitHub README.](https://github.com/openai/openai-node)
+Discover more SDK capabilities and options on the library's GitHub README.
 
 
   
@@ -113,6 +114,7 @@ pip install openai
 ```
 
 
+
 With the OpenAI SDK installed, create a file called `example.py` and copy the example code into it:
 
 Test a basic API request
@@ -123,7 +125,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input="Write a one-sentence bedtime story about a unicorn.",
 )
 
@@ -131,13 +133,12 @@ print(response.output_text)
 ```
 
 
+
 Execute the code with `python example.py`. In a few moments, you should see the output of your API request.
 
-[Learn more on GitHub
+[Learn more on GitHub](https://github.com/openai/openai-python)
 
-
-
-      Discover more SDK capabilities and options on the library's GitHub README.](https://github.com/openai/openai-python)
+Discover more SDK capabilities and options on the library's GitHub README.
 
 
   
@@ -151,11 +152,12 @@ Execute the code with `python example.py`. In a few moments, you should see the 
 
 In collaboration with Microsoft, OpenAI provides an officially supported API client for C#. You can install it with the .NET CLI from [NuGet](https://www.nuget.org/).
 
-```
+```bash
 dotnet add package OpenAI
 ```
 
-A simple API request to the [Responses API](https://developers.openai.com/api/reference/resources/responses) would look like this:
+
+An API request to the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) would look like this:
 
 Test a basic API request
 
@@ -167,12 +169,13 @@ string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
 ResponsesClient client = new(key);
 
 ResponseResult response = await client.CreateResponseAsync(
-    "gpt-5.6",
+    "gpt-6.3-astra",
     "Say 'this is a test.'"
 );
 
 Console.WriteLine($"[ASSISTANT]: {response.GetOutputText()}");
 ```
+
 
 
   
@@ -184,17 +187,21 @@ Java
 
     
 
-OpenAI provides an API helper for the Java programming language, currently in beta. You can include the Maven dependency using the following configuration:
+Add the OpenAI Java SDK to your project's `pom.xml`.
 
 ```xml
 <dependency>
   <groupId>com.openai</groupId>
   <artifactId>openai-java</artifactId>
-  <version>4.0.0</version>
+  <version>5.13.0</version>
 </dependency>
 ```
 
-A simple API request to [Responses API](https://developers.openai.com/api/reference/resources/responses) would look like this:
+
+
+If you're upgrading from v4, see [Migrate to OpenAI SDK v5 for Java](https://developers.openai.com/api/docs/guides/java-sdk-migration.md).
+
+An API request to the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) looks like this:
 
 Test a basic API request
 
@@ -209,26 +216,25 @@ public class Main {
     OpenAIClient client = OpenAIOkHttpClient.fromEnv();
 
     ResponseCreateParams params =
-        ResponseCreateParams.builder().input("Say this is a test").model("gpt-5.6").build();
+        ResponseCreateParams.builder().input("Say this is a test").model("gpt-6.3-astra").build();
 
     Response response = client.responses().create(params);
-    response.output().stream()
+    response.outputOrThrow().stream()
         .flatMap(item -> item.message().stream())
-        .flatMap(message -> message.content().stream())
+        .flatMap(message -> message.contentOrThrow().stream())
         .flatMap(content -> content.outputText().stream())
-        .forEach(outputText -> System.out.println(outputText.text()));
+        .forEach(outputText -> System.out.println(outputText.textOrThrow()));
   }
 }
 ```
 
 
+
 To learn more about using the OpenAI API in Java, check out the GitHub repo linked below!
 
-[Learn more on GitHub
+[Learn more on GitHub](https://github.com/openai/openai-java)
 
-
-
-      Discover more SDK capabilities and options on the library's GitHub README.](https://github.com/openai/openai-java)
+Discover more SDK capabilities and options on the library's GitHub README.
 
 
   
@@ -240,16 +246,7 @@ Go
 
     
 
-OpenAI provides an API helper for the Go programming language, currently in beta. You can import the library using the code below:
-
-```go
-import (
-	"github.com/openai/openai-go/v3" // imported as openai
-)
-```
-
-
-A first API request to the [Responses API](https://developers.openai.com/api/reference/resources/responses) would look like this:
+Use the Go SDK to make your first request to the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create):
 
 Test a basic API request
 
@@ -261,17 +258,14 @@ import (
 	"fmt"
 
 	"github.com/openai/openai-go/v3"
-	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/responses"
 )
 
 func main() {
-	client := openai.NewClient(
-		option.WithAPIKey("My API Key"), // or set OPENAI_API_KEY in your env
-	)
+	client := openai.NewClient()
 
 	resp, err := client.Responses.New(context.TODO(), responses.ResponseNewParams{
-		Model: "gpt-5.6",
+		Model: "gpt-6.3-astra",
 		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Say this is a test")},
 	})
 	if err != nil {
@@ -283,13 +277,12 @@ func main() {
 ```
 
 
+
 To learn more about using the OpenAI API in Go, check out the GitHub repo linked below!
 
-[Learn more on GitHub
+[Learn more on GitHub](https://github.com/openai/openai-go)
 
-
-
-      Discover more SDK capabilities and options on the library's GitHub README.](https://github.com/openai/openai-go)
+Discover more SDK capabilities and options on the library's GitHub README.
 
 
   
@@ -301,13 +294,14 @@ Ruby
 
     
 
-To use the OpenAI API in Ruby, you can use the official [OpenAI SDK for Ruby](https://github.com/openai/openai-ruby). Get started by adding the gem to your application:
+The official [OpenAI SDK for Ruby](https://github.com/openai/openai-ruby) requires Ruby 3.3.0 or later. If you use an earlier version of the gem, read the [Ruby SDK 1.0 migration guide](https://developers.openai.com/api/docs/guides/ruby-sdk-migration.md). To get started, add the gem to your application:
 
 Install the OpenAI SDK with Bundler
 
 ```ruby
 gem "openai"
 ```
+
 
 
 With the OpenAI SDK installed, create a file called `example.rb` and copy the example code into it:
@@ -320,7 +314,7 @@ require "openai"
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "Write a one-sentence bedtime story about a unicorn."
 )
 
@@ -328,40 +322,31 @@ puts(response.output_text)
 ```
 
 
+
 Execute the code with `ruby example.rb`. In a few moments, you should see the output of your API request.
 
-[Learn more on GitHub
+[Learn more on GitHub](https://github.com/openai/openai-ruby)
+
+Discover more SDK capabilities and options on the library's GitHub README.
+
+
+[Responses starter app](https://github.com/openai/openai-responses-starter-app)
+
+Start building with the Responses API.
 
 
 
-      Discover more SDK capabilities and options on the library's GitHub README.](https://github.com/openai/openai-ruby)
+[Text generation and prompting](https://developers.openai.com/api/docs/guides/text.md)
+
+Learn more about prompting, message roles, and building conversational apps.
 
 
-[Responses starter app
-
-
-
-      Start building with the Responses API.](https://github.com/openai/openai-responses-starter-app)
-
-[Text generation and prompting
-
-
-
-      Learn more about prompting, message roles, and building conversational apps.](https://developers.openai.com/api/docs/guides/text)
 
 ## Add credits to keep building
 
+[Go to billing](https://platform.openai.com/account/billing/overview)
 
-
-StatsigClient.logEvent("quickstart_add_credits_billing_click", null, null)
-  }
->
-  Go to billing
-
-
-{/* prettier-ignore */}
-
-Congrats on running a free test API request! Start building real applications with higher limits and use [our models](https://developers.openai.com/api/docs/models) to generate text, audio, images, videos and more.
+Congrats on running your first API request! Start building real applications with higher limits and use [our models](https://developers.openai.com/api/docs/models) to generate text, audio, images, videos and more.
 
 
 
@@ -369,23 +354,16 @@ Congrats on running a free test API request! Start building real applications wi
   Explore tools and docs designed to help you ship faster:
 
 
-[StatsigClient.logEvent(
-      "quickstart_add_credits_chat_playground_click",
-      null,
-      null
-    )
-  }
->
-  Chat Playground
+[Chat Playground](https://platform.openai.com/chat)
+
+Build & test conversational prompts and embed them in your app.
 
 
+[Build agents](https://developers.openai.com/api/docs/guides/agents.md)
 
-      Build & test conversational prompts and embed them in your app.](https://platform.openai.com/chat)
-[Build agents
+Use the Agents SDK to build, run, and observe agent workflows.
 
 
-
-      Use the Agents SDK to build, run, and observe agent workflows.](https://developers.openai.com/api/docs/guides/agents)
 
 ## Analyze images and files
 
@@ -397,12 +375,12 @@ Image URL
 
     Analyze the content of an image
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -425,52 +403,13 @@ const response = await client.responses.create({
 console.log(response.output_text);
 ```
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -d '{
-        "model": "gpt-5.6",
-        "input": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_text",
-                        "text": "What is in this image?"
-                    },
-                    {
-                        "type": "input_image",
-                        "image_url": "https://openai-documentation.vercel.app/images/cat_and_otter.png"
-                    }
-                ]
-            }
-        ]
-}'
-```
-
-```cli
-openai responses create \
-  --model gpt-5.6 \
-  --raw-output \
-  --transform 'output.#(type=="message").content.0.text' <<'YAML'
-input:
-  - role: user
-    content:
-      - type: input_text
-        text: What is in this image?
-      - type: input_image
-        image_url: https://openai-documentation.vercel.app/images/cat_and_otter.png
-YAML
-```
-
 ```python
 from openai import OpenAI
 
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -491,6 +430,75 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage(
+				responses.ResponseInputMessageContentListParam{
+					responses.ResponseInputContentParamOfInputText("What is in this image?"),
+					{OfInputImage: &responses.ResponseInputImageParam{
+						Detail:   responses.ResponseInputImageDetailAuto,
+						ImageURL: openai.String("https://openai-documentation.vercel.app/images/cat_and_otter.png"),
+					}},
+				},
+				responses.EasyInputMessageRoleUser,
+			),
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputImage;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+ResponseInputItem imageInput =
+    ResponseInputItem.ofMessage(
+        ResponseInputItem.Message.builder()
+            .role(ResponseInputItem.Message.Role.USER)
+            .addInputTextContent("What teams are playing in this image?")
+            .addContent(
+                ResponseInputImage.builder()
+                    .detail(ResponseInputImage.Detail.AUTO)
+                    .imageUrl(
+                        "https://api.nga.gov/iiif/a2e6da57-3cd1-4235-b20e-95dcaefed6c8/full/!800,800/0/default.jpg")
+                    .build())
+            .build());
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(List.of(imageInput))
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
 ```csharp
 using OpenAI.Responses;
 #pragma warning disable OPENAI001
@@ -503,7 +511,7 @@ Uri imageUrl = new(
 );
 
 ResponseResult response = await client.CreateResponseAsync(
-    "gpt-5.6",
+    "gpt-6.3-astra",
     [
         ResponseItem.CreateUserMessageItem(
             [
@@ -523,7 +531,7 @@ require "openai"
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -544,6 +552,45 @@ response = openai.responses.create(
 puts(response.output_text)
 ```
 
+```bash
+curl "https://api.openai.com/v1/responses" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -d '{
+        "model": "gpt-6.3-astra",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": "What is in this image?"
+                    },
+                    {
+                        "type": "input_image",
+                        "image_url": "https://openai-documentation.vercel.app/images/cat_and_otter.png"
+                    }
+                ]
+            }
+        ]
+}'
+```
+
+```bash
+openai responses create \
+  --model gpt-6.3-astra \
+  --raw-output \
+  --transform 'output.#(type=="message").content.0.text' <<'YAML'
+input:
+  - role: user
+    content:
+      - type: input_text
+        text: What is in this image?
+      - type: input_image
+        image_url: https://openai-documentation.vercel.app/images/cat_and_otter.png
+YAML
+```
+
   
 
   
@@ -553,36 +600,12 @@ File URL
 
     Use a file URL as input
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -d '{
-        "model": "gpt-5.6",
-        "input": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_text",
-                        "text": "Analyze the letter and provide a summary of the key points."
-                    },
-                    {
-                        "type": "input_file",
-                        "file_url": "https://www.berkshirehathaway.com/letters/2024ltr.pdf"
-                    }
-                ]
-            }
-        ]
-    }'
-```
-
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -609,7 +632,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -630,13 +653,118 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfInputItemList: responses.ResponseInputParam{
+				responses.ResponseInputItemParamOfMessage(
+					responses.ResponseInputMessageContentListParam{
+						responses.ResponseInputContentParamOfInputText(
+							"Analyze the letter and provide a summary of the key points.",
+						),
+						{
+							OfInputFile: &responses.ResponseInputFileParam{
+								FileURL: openai.String(
+									"https://www.berkshirehathaway.com/letters/2024ltr.pdf",
+								),
+							},
+						},
+					},
+					responses.EasyInputMessageRoleUser,
+				),
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputFile;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofMessage(
+                    ResponseInputItem.Message.builder()
+                        .role(ResponseInputItem.Message.Role.USER)
+                        .addInputTextContent(
+                            "Analyze the letter and provide a summary of the key points.")
+                        .addContent(
+                            ResponseInputFile.builder()
+                                .fileUrl(
+                                    "https://www.berkshirehathaway.com/letters/2024ltr.pdf")
+                                .build())
+                        .build())))
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+Uri fileUrl = new(
+    "https://www.berkshirehathaway.com/letters/2024ltr.pdf"
+);
+
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    [
+        ResponseItem.CreateUserMessageItem(
+            [
+                ResponseContentPart.CreateInputTextPart(
+                    "Analyze the letter and provide a summary of the key points."
+                ),
+                ResponseContentPart.CreateInputFilePart(fileUrl),
+            ]
+        ),
+    ]
+);
+
+Console.WriteLine(response.GetOutputText());
+```
+
 ```ruby
 require "openai"
 
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -657,32 +785,28 @@ response = openai.responses.create(
 puts(response.output_text)
 ```
 
-```csharp
-using OpenAI.Responses;
-#pragma warning disable OPENAI001
-
-string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
-ResponsesClient client = new(key);
-
-Uri fileUrl = new(
-    "https://www.berkshirehathaway.com/letters/2024ltr.pdf"
-);
-
-ResponseResult response = await client.CreateResponseAsync(
-    "gpt-5.6",
-    [
-        ResponseItem.CreateUserMessageItem(
-            [
-                ResponseContentPart.CreateInputTextPart(
-                    "Analyze the letter and provide a summary of the key points."
-                ),
-                ResponseContentPart.CreateInputFilePart(fileUrl),
-            ]
-        ),
-    ]
-);
-
-Console.WriteLine(response.GetOutputText());
+```bash
+curl "https://api.openai.com/v1/responses" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -d '{
+        "model": "gpt-6.3-astra",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": "Analyze the letter and provide a summary of the key points."
+                    },
+                    {
+                        "type": "input_file",
+                        "file_url": "https://www.berkshirehathaway.com/letters/2024ltr.pdf"
+                    }
+                ]
+            }
+        ]
+    }'
 ```
 
   
@@ -694,36 +818,7 @@ Upload file
 
     Upload a file and use it as input
 
-```bash
-curl https://api.openai.com/v1/files \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -F purpose="user_data" \
-    -F file="@draconomicon.pdf"
-
-curl "https://api.openai.com/v1/responses" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -d '{
-        "model": "gpt-5.6",
-        "input": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_file",
-                        "file_id": "file-6F2ksmvXxt4VdoqmHRw6kL"
-                    },
-                    {
-                        "type": "input_text",
-                        "text": "What is the first dragon in the book?"
-                    }
-                ]
-            }
-        ]
-    }'
-```
-
-```javascript
+```typescript
 import fs from "fs";
 import OpenAI from "openai";
 const client = new OpenAI();
@@ -734,7 +829,7 @@ const file = await client.files.create({
 });
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -763,7 +858,7 @@ client = OpenAI()
 file = client.files.create(file=open("draconomicon.pdf", "rb"), purpose="user_data")
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -784,30 +879,106 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
-```ruby
-require "openai"
+```go
+package main
 
-openai = OpenAI::Client.new
+import (
+	"context"
+	"fmt"
+	"os"
 
-file = openai.files.create(
-  file: File.open("draconomicon.pdf", "rb"),
-  purpose: "user_data"
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
 )
 
-response = openai.responses.create(
-  model: "gpt-5.6",
-  input: [
-    {
-      role: "user",
-      content: [
-        {type: "input_file", file_id: file.id},
-        {type: "input_text", text: "What is the first dragon in the book?"}
-      ]
-    }
-  ]
-)
+func main() {
+	client := openai.NewClient()
 
-puts(response.output_text)
+	file, err := os.Open("draconomicon.pdf")
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close()
+
+	uploadedFile, err := client.Files.New(context.Background(), openai.FileNewParams{
+		File:    file,
+		Purpose: openai.FilePurposeUserData,
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfInputItemList: responses.ResponseInputParam{
+				responses.ResponseInputItemParamOfMessage(
+					responses.ResponseInputMessageContentListParam{
+						{
+							OfInputFile: &responses.ResponseInputFileParam{
+								FileID: openai.String(uploadedFile.ID),
+							},
+						},
+						responses.ResponseInputContentParamOfInputText(
+							"What is the first dragon in the book?",
+						),
+					},
+					responses.EasyInputMessageRoleUser,
+				),
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.files.FileCreateParams;
+import com.openai.models.files.FilePurpose;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputFile;
+import com.openai.models.responses.ResponseInputItem;
+import java.nio.file.Path;
+import java.util.List;
+
+var file =
+    client
+        .files()
+        .create(
+            FileCreateParams.builder()
+                .file(Path.of(System.getenv("OPENAI_EXAMPLE_FILE_PATH")))
+                .purpose(FilePurpose.USER_DATA)
+                .build());
+
+var response =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .inputOfResponse(
+                    List.of(
+                        ResponseInputItem.ofMessage(
+                            ResponseInputItem.Message.builder()
+                                .role(ResponseInputItem.Message.Role.USER)
+                                .addContent(
+                                    ResponseInputFile.builder()
+                                        .fileId(file.idOrThrow())
+                                        .build())
+                                .addInputTextContent("What is the first dragon in the book?")
+                                .build())))
+                .build());
+response.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
 ```
 
 ```csharp
@@ -826,7 +997,7 @@ OpenAIFile file = await files.UploadFileAsync(
 );
 
 ResponseResult response = await client.CreateResponseAsync(
-    "gpt-5.6",
+    "gpt-6.3-astra",
     [
         ResponseItem.CreateUserMessageItem(
             [
@@ -842,23 +1013,85 @@ ResponseResult response = await client.CreateResponseAsync(
 Console.WriteLine(response.GetOutputText());
 ```
 
+```ruby
+require "openai"
+require "pathname"
+
+openai = OpenAI::Client.new
+
+file = openai.files.create(
+  file: Pathname("draconomicon.pdf"),
+  purpose: "user_data"
+)
+
+response = openai.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: "user",
+      content: [
+        {
+          type: "input_file",
+          file_id: file.id
+        },
+        {
+          type: "input_text",
+          text: "What is the first dragon in the book?"
+        }
+      ]
+    }
+  ]
+)
+
+puts(response.output_text)
+```
+
+```bash
+curl https://api.openai.com/v1/files \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -F purpose="user_data" \
+    -F file="@draconomicon.pdf"
+
+curl "https://api.openai.com/v1/responses" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -d '{
+        "model": "gpt-6.3-astra",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_file",
+                        "file_id": "file-6F2ksmvXxt4VdoqmHRw6kL"
+                    },
+                    {
+                        "type": "input_text",
+                        "text": "What is the first dragon in the book?"
+                    }
+                ]
+            }
+        ]
+    }'
+```
 
 
-[Image inputs guide
+
+[Image inputs guide](https://developers.openai.com/api/docs/guides/images-vision.md)
+
+Learn to use image inputs to the model and extract meaning from images.
 
 
 
-      Learn to use image inputs to the model and extract meaning from images.](https://developers.openai.com/api/docs/guides/images-vision)
+[File inputs guide](https://developers.openai.com/api/docs/guides/file-inputs.md)
 
-[File inputs guide
+Learn to use file inputs to the model and extract meaning from documents.
 
 
-
-      Learn to use file inputs to the model and extract meaning from documents.](https://developers.openai.com/api/docs/guides/file-inputs)
 
 ## Extend the model with tools
 
-Give the model access to external data and functions by attaching [tools](https://developers.openai.com/api/docs/guides/tools). Use built-in tools like web search or file search, or define your own for calling APIs, running code, or integrating with third-party systems.
+Give the model access to external data and functions by attaching [tools](https://developers.openai.com/api/docs/guides/tools.md). Use built-in tools like web search or file search, or define your own for calling APIs, running code, or integrating with third-party systems.
 
 
 
@@ -866,12 +1099,12 @@ Web search
 
     Use web search in a response
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   tools: [{ type: "web_search" }],
   input: "What was a positive news story from today?",
 });
@@ -885,7 +1118,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     tools=[{"type": "web_search"}],
     input="What was a positive news story from today?",
 )
@@ -893,26 +1126,51 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -d '{
-        "model": "gpt-5.6",
-        "tools": [{"type": "web_search"}],
-        "input": "what was a positive news story from today?"
-}'
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Tools: []responses.ToolUnionParam{
+			responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch),
+		},
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("What was a positive news story from today?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
 ```
 
-```cli
-openai responses create \
-  --model gpt-5.6 \
-  --raw-output \
-  --transform 'output.#(type=="message").content.0.text' <<'YAML'
-tools:
-  - type: web_search
-input: What was a positive news story from today?
-YAML
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.WebSearchTool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("What was a positive news story from today?")
+        .addTool(WebSearchTool.builder().type(WebSearchTool.Type.WEB_SEARCH).build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
 ```
 
 ```csharp
@@ -922,7 +1180,7 @@ using OpenAI.Responses;
 string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
 ResponsesClient client = new(key);
 
-CreateResponseOptions options = new() { Model = "gpt-5.6" };
+CreateResponseOptions options = new() { Model = "gpt-6.3-astra" };
 options.Tools.Add(ResponseTool.CreateWebSearchTool());
 options.InputItems.Add(
     ResponseItem.CreateUserMessageItem("What was a positive news story from today?")
@@ -939,12 +1197,34 @@ require "openai"
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
-  tools: [{type: "web_search"}],
+  model: "gpt-6.3-astra",
+  tools: [{ type: "web_search" }],
   input: "What was a positive news story from today?"
 )
 
 puts(response.output_text)
+```
+
+```bash
+curl "https://api.openai.com/v1/responses" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -d '{
+        "model": "gpt-6.3-astra",
+        "tools": [{"type": "web_search"}],
+        "input": "what was a positive news story from today?"
+}'
+```
+
+```bash
+openai responses create \
+  --model gpt-6.3-astra \
+  --raw-output \
+  --transform 'output.#(type=="message").content.0.text' <<'YAML'
+tools:
+  - type: web_search
+input: What was a positive news story from today?
+YAML
 ```
 
   
@@ -956,25 +1236,12 @@ File search
 
     Search your files in a response
 
-```python
-from openai import OpenAI
-
-client = OpenAI()
-
-response = client.responses.create(
-    model="gpt-5.6",
-    input="What is deep research by OpenAI?",
-    tools=[{"type": "file_search", "vector_store_ids": ["<vector_store_id>"]}],
-)
-print(response)
-```
-
-```javascript
+```typescript
 import OpenAI from "openai";
 const openai = new OpenAI();
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "What is deep research by OpenAI?",
   tools: [
     {
@@ -986,16 +1253,77 @@ const response = await openai.responses.create({
 console.log(response);
 ```
 
+```python
+from openai import OpenAI
+
+client = OpenAI()
+
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    input="What is deep research by OpenAI?",
+    tools=[{"type": "file_search", "vector_store_ids": ["<vector_store_id>"]}],
+)
+print(response)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("What is deep research by OpenAI?")},
+		Tools: []responses.ToolUnionParam{responses.ToolParamOfFileSearch([]string{"<vector_store_id>"})},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import java.util.List;
+
+String vectorStoreId = "<vector_store_id>";
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("What is deep research by OpenAI?")
+        .addFileSearchTool(List.of(vectorStoreId))
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
 ```csharp
 using OpenAI.Responses;
 #pragma warning disable OPENAI001
 
 string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+string vectorStoreId = "<vector_store_id>";
 ResponsesClient client = new(key);
 
-CreateResponseOptions options = new() { Model = "gpt-5.6" };
+CreateResponseOptions options = new() { Model = "gpt-6.3-astra" };
 options.Tools.Add(
-    ResponseTool.CreateFileSearchTool(["<vector_store_id>"])
+    ResponseTool.CreateFileSearchTool([vectorStoreId])
 );
 options.InputItems.Add(
     ResponseItem.CreateUserMessageItem("What is deep research by OpenAI?")
@@ -1012,7 +1340,7 @@ require "openai"
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "What is deep research by OpenAI?",
   tools: [
     {
@@ -1034,12 +1362,12 @@ Code Interpreter
 
     Use Code Interpreter in a response
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   instructions:
     "You are a personal math tutor. When asked a math question, write and run code to answer the question.",
   tools: [
@@ -1060,7 +1388,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     instructions="You are a personal math tutor. When asked a math question, write and run code to answer the question.",
     tools=[{"type": "code_interpreter", "container": {"type": "auto"}}],
     input="I need to solve the equation 3x + 11 = 14. Can you help me?",
@@ -1069,12 +1397,109 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:        "gpt-6.3-astra",
+		Instructions: openai.String("You are a personal math tutor. When asked a math question, write and run code to answer the question."),
+		Tools: []responses.ToolUnionParam{
+			responses.ToolParamOfCodeInterpreter(responses.ToolCodeInterpreterContainerCodeInterpreterContainerAutoParam{}),
+		},
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("I need to solve the equation 3x + 11 = 14. Can you help me?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.Tool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("I need to solve the equation 3x + 11 = 14. Can you help me?")
+        .instructions(
+            "You are a personal math tutor. When asked a math question, write and run code to answer the question.")
+        .addCodeInterpreterTool(
+            Tool.CodeInterpreter.Container.CodeInterpreterToolAuto.builder().build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CodeInterpreterToolContainer container = new(
+    CodeInterpreterToolContainerConfiguration.CreateAutomaticContainerConfiguration([])
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    Instructions = "You are a personal math tutor. Write and run code to answer math questions.",
+};
+options.Tools.Add(ResponseTool.CreateCodeInterpreterTool(container));
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem(
+        "I need to solve the equation 3x + 11 = 14. Can you help me?"
+    )
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+openai = OpenAI::Client.new
+
+response = openai.responses.create(
+  model: "gpt-6.3-astra",
+  instructions: "You are a personal math tutor. When asked a math question, write and run code to answer the question.",
+  tools: [
+    {
+      type: "code_interpreter",
+      container: { type: "auto" }
+    }
+  ],
+  input: "I need to solve the equation 3x + 11 = 14. Can you help me?"
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "instructions": "You are a personal math tutor. When asked a math question, write and run code to answer the question.",
     "tools": [
       {
@@ -1086,26 +1511,6 @@ curl https://api.openai.com/v1/responses \
   }'
 ```
 
-```ruby
-require "openai"
-
-openai = OpenAI::Client.new
-
-response = openai.responses.create(
-  model: "gpt-5.6",
-  instructions: "You are a personal math tutor. When asked a math question, write and run code to answer the question.",
-  tools: [
-    {
-      type: "code_interpreter",
-      container: {type: "auto"}
-    }
-  ],
-  input: "I need to solve the equation 3x + 11 = 14. Can you help me?"
-)
-
-puts(response.output_text)
-```
-
   
 
   
@@ -1115,12 +1520,11 @@ Function calling
 
     Call your own function
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
-/** @type {OpenAI.Responses.Tool[]} */
-const tools = [
+const tools: OpenAI.Responses.Tool[] = [
   {
     type: "function",
     name: "get_weather",
@@ -1141,7 +1545,7 @@ const tools = [
 ];
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     { role: "user", content: "What is the weather like in Paris today?" },
   ],
@@ -1177,7 +1581,7 @@ tools = [
 ]
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {"role": "user", "content": "What is the weather like in Paris today?"},
     ],
@@ -1187,17 +1591,94 @@ response = client.responses.create(
 print(response.output[0].to_json())
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	parameters := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"location": map[string]any{
+				"type":        "string",
+				"description": "City and country e.g. Bogotá, Colombia",
+			},
+		},
+		"required":             []string{"location"},
+		"additionalProperties": false,
+	}
+	tool := responses.ToolParamOfFunction("get_weather", parameters, true)
+	tool.OfFunction.Description = openai.String("Get current temperature for a given location.")
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage("What is the weather like in Paris today?", responses.EasyInputMessageRoleUser),
+		}},
+		Tools: []responses.ToolUnionParam{tool},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.Output)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.FunctionTool;
+import com.openai.models.responses.ResponseCreateParams;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("What is the weather like in Paris today?")
+        .addTool(
+            FunctionTool.builder()
+                .name("get_weather")
+                .description("Get current temperature for a given location.")
+                .parameters(
+                    FunctionTool.Parameters.builder()
+                        .putAdditionalProperty("type", JsonValue.from("object"))
+                        .putAdditionalProperty(
+                            "properties",
+                            JsonValue.from(
+                                Map.of(
+                                    "location",
+                                    Map.of(
+                                        "type", "string",
+                                        "description",
+                                            "City and country e.g. Bogotá, Colombia"))))
+                        .putAdditionalProperty("required", JsonValue.from(List.of("location")))
+                        .putAdditionalProperty("additionalProperties", JsonValue.from(false))
+                        .build())
+                .strict(true)
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().forEach(System.out::println);
+```
+
 ```csharp
-using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 using OpenAI.Responses;
-#pragma warning disable CA1869
 #pragma warning disable OPENAI001
 
 string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
 ResponsesClient client = new(key);
 
-CreateResponseOptions options = new() { Model = "gpt-5.6" };
+CreateResponseOptions options = new() { Model = "gpt-6.3-astra" };
 options.Tools.Add(
     ResponseTool.CreateFunctionTool(
         functionName: "get_weather",
@@ -1224,47 +1705,30 @@ options.InputItems.Add(
     ResponseItem.CreateUserMessageItem("What is the weather like in Paris today?")
 );
 
-ResponseResult response = client.CreateResponse(options);
-Console.WriteLine(
-    JsonSerializer.Serialize(
-        response.OutputItems[0],
-        new JsonSerializerOptions
+ResponseResult response = await client.CreateResponseAsync(options);
+foreach (ResponseItem outputItem in response.OutputItems)
+{
+    if (outputItem is FunctionCallResponseItem functionCall)
+    {
+        Console.WriteLine(
+            $"{functionCall.FunctionName}({functionCall.FunctionArguments})"
+        );
+    }
+    else if (outputItem is MessageResponseItem message)
+    {
+        foreach (ResponseContentPart content in message.Content)
         {
-            TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
-        }
-    )
-);
-```
-
-```bash
-curl -X POST https://api.openai.com/v1/responses \
-  -H "Authorization: Bearer $OPENAI_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "gpt-5.6",
-    "input": [
-      {"role": "user", "content": "What is the weather like in Paris today?"}
-    ],
-    "tools": [
-      {
-        "type": "function",
-        "name": "get_weather",
-        "description": "Get current temperature for a given location.",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "location": {
-              "type": "string",
-              "description": "City and country e.g. Bogotá, Colombia"
+            if (content.Kind == ResponseContentPartKind.OutputText)
+            {
+                Console.WriteLine(content.Text);
             }
-          },
-          "required": ["location"],
-          "additionalProperties": false
-        },
-        "strict": true
-      }
-    ]
-  }'
+            else if (content.Kind == ResponseContentPartKind.Refusal)
+            {
+                Console.WriteLine(content.Refusal);
+            }
+        }
+    }
+}
 ```
 
 ```ruby
@@ -1293,14 +1757,48 @@ tools = [
 ]
 
 response = openai.responses.create(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
-    {role: "user", content: "What is the weather like in Paris today?"}
+    {
+      role: "user",
+      content: "What is the weather like in Paris today?"
+    }
   ],
   tools: tools
 )
 
-puts(response.output.first.to_json)
+puts(response.output.fetch(0).to_json)
+```
+
+```bash
+curl -X POST https://api.openai.com/v1/responses \
+  -H "Authorization: Bearer $OPENAI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "input": [
+      {"role": "user", "content": "What is the weather like in Paris today?"}
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "name": "get_weather",
+        "description": "Get current temperature for a given location.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "location": {
+              "type": "string",
+              "description": "City and country e.g. Bogotá, Colombia"
+            }
+          },
+          "required": ["location"],
+          "additionalProperties": false
+        },
+        "strict": true
+      }
+    ]
+  }'
 ```
 
   
@@ -1313,41 +1811,41 @@ Remote MCP
     Call a remote MCP server
 
 ```bash
-curl https://api.openai.com/v1/responses \ 
--H "Content-Type: application/json" \ 
--H "Authorization: Bearer $OPENAI_API_KEY" \ 
+curl https://api.openai.com/v1/responses \
+-H "Content-Type: application/json" \
+-H "Authorization: Bearer $OPENAI_API_KEY" \
 -d '{
-  "model": "gpt-5.6",
+  "model": "gpt-6.3-astra",
     "tools": [
       {
         "type": "mcp",
-        "server_label": "dmcp",
-        "server_description": "A Dungeons and Dragons MCP server to assist with dice rolling.",
-        "server_url": "https://dmcp-server.deno.dev/mcp",
+        "server_label": "openai_docs",
+        "server_description": "Search and read the public OpenAI documentation.",
+        "server_url": "https://developers.openai.com/mcp",
         "require_approval": "never"
       }
     ],
-    "input": "Roll 2d4+1"
+    "input": "Search the OpenAI docs for Responses API streaming and return the relevant links."
   }'
 ```
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const resp = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   tools: [
     {
       type: "mcp",
-      server_label: "dmcp",
-      server_description:
-        "A Dungeons and Dragons MCP server to assist with dice rolling.",
-      server_url: "https://dmcp-server.deno.dev/mcp",
+      server_label: "openai_docs",
+      server_description: "Search and read the public OpenAI documentation.",
+      server_url: "https://developers.openai.com/mcp",
       require_approval: "never",
     },
   ],
-  input: "Roll 2d4+1",
+  input:
+    "Search the OpenAI docs for Responses API streaming and return the relevant links.",
 });
 
 console.log(resp.output_text);
@@ -1359,20 +1857,77 @@ from openai import OpenAI
 client = OpenAI()
 
 resp = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     tools=[
         {
             "type": "mcp",
-            "server_label": "dmcp",
-            "server_description": "A Dungeons and Dragons MCP server to assist with dice rolling.",
-            "server_url": "https://dmcp-server.deno.dev/mcp",
+            "server_label": "openai_docs",
+            "server_description": "Search and read the public OpenAI documentation.",
+            "server_url": "https://developers.openai.com/mcp",
             "require_approval": "never",
         },
     ],
-    input="Roll 2d4+1",
+    input="Search the OpenAI docs for Responses API streaming and return the relevant links.",
 )
 
 print(resp.output_text)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfMcp("openai_docs")
+	tool.OfMcp.ServerDescription = openai.String("Search and read the public OpenAI documentation.")
+	tool.OfMcp.ServerURL = openai.String("https://developers.openai.com/mcp")
+	tool.OfMcp.RequireApproval = responses.ToolMcpRequireApprovalUnionParam{OfMcpToolApprovalSetting: openai.String("never")}
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Tools: []responses.ToolUnionParam{tool},
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Search the OpenAI docs for Responses API streaming and return the relevant links.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.Tool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(
+            "Search the OpenAI docs for Responses API streaming and return the relevant links.")
+        .addTool(
+            Tool.Mcp.builder()
+                .serverLabel("openai_docs")
+                .serverDescription("Search and read the public OpenAI documentation.")
+                .serverUrl("https://developers.openai.com/mcp")
+                .requireApproval(Tool.Mcp.RequireApproval.McpToolApprovalSetting.NEVER)
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
 ```
 
 ```csharp
@@ -1382,15 +1937,15 @@ using OpenAI.Responses;
 string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
 ResponsesClient client = new(key);
 
-CreateResponseOptions options = new() { Model = "gpt-5.6" };
+CreateResponseOptions options = new() { Model = "gpt-6.3-astra" };
 options.Tools.Add(
     ResponseTool.CreateMcpTool(
-        serverLabel: "dmcp",
-        serverUri: new Uri("https://dmcp-server.deno.dev/mcp"),
-        toolCallApprovalPolicy: GlobalMcpToolCallApprovalPolicy.NeverRequireApproval
+        serverLabel: "openai_docs",
+        serverUri: new Uri("https://developers.openai.com/mcp"),
+        toolCallApprovalPolicy: DefaultMcpToolCallApprovalPolicy.NeverRequireApproval
     )
 );
-options.InputItems.Add(ResponseItem.CreateUserMessageItem("Roll 2d4+1"));
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("Search the OpenAI docs for Responses API streaming and return the relevant links."));
 
 ResponseResult response = await client.CreateResponseAsync(options);
 
@@ -1403,17 +1958,17 @@ require "openai"
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   tools: [
     {
       type: "mcp",
-      server_label: "dmcp",
-      server_description: "A Dungeons and Dragons MCP server to assist with dice rolling.",
-      server_url: "https://dmcp-server.deno.dev/mcp",
+      server_label: "openai_docs",
+      server_description: "Search and read the public OpenAI documentation.",
+      server_url: "https://developers.openai.com/mcp",
       require_approval: "never"
     }
   ],
-  input: "Roll 2d4+1"
+  input: "Search the OpenAI docs for Responses API streaming and return the relevant links."
 )
 
 puts(response.output_text)
@@ -1421,30 +1976,30 @@ puts(response.output_text)
 
 
 
-[Use built-in tools
+[Use built-in tools](https://developers.openai.com/api/docs/guides/tools.md)
+
+Learn about powerful built-in tools like web search and file search.
 
 
 
-      Learn about powerful built-in tools like web search and file search.](https://developers.openai.com/api/docs/guides/tools)
+[Function calling guide](https://developers.openai.com/api/docs/guides/function-calling.md)
 
-[Function calling guide
+Learn to enable the model to call your own custom code.
 
 
-
-      Learn to enable the model to call your own custom code.](https://developers.openai.com/api/docs/guides/function-calling)
 
 ## Stream responses and build real-time apps
 
-Use server‑sent [streaming events](https://developers.openai.com/api/docs/guides/streaming-responses) to show results as they’re generated, or use the [Realtime API](https://developers.openai.com/api/docs/guides/realtime) for interactive voice apps and apps with text, audio, and image inputs.
+Use server‑sent [streaming events](https://developers.openai.com/api/docs/guides/streaming-responses.md) to show results as they’re generated, or use the [Realtime API](https://developers.openai.com/api/docs/guides/realtime.md) for interactive voice apps and apps with text, audio, and image inputs.
 
 Stream server-sent events from the API
 
-```javascript
+```typescript
 import { OpenAI } from "openai";
 const client = new OpenAI();
 
 const stream = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -1465,7 +2020,7 @@ from openai import OpenAI
 client = OpenAI()
 
 stream = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -1479,6 +2034,50 @@ for event in stream:
     print(event)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	stream := client.Responses.NewStreaming(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Say 'double bubble bath' ten times fast.")},
+	})
+	for stream.Next() {
+		fmt.Println(stream.Current().Type)
+	}
+	if err := stream.Err(); err != nil {
+		panic(err)
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.http.StreamResponse;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseStreamEvent;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Say 'double bubble bath' ten times fast.")
+        .build();
+
+try (StreamResponse<ResponseStreamEvent> stream = client.responses().createStreaming(params)) {
+  stream.stream().forEach(System.out::println);
+}
+```
+
 ```csharp
 using OpenAI.Responses;
 #pragma warning disable OPENAI001
@@ -1486,8 +2085,8 @@ using OpenAI.Responses;
 string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
 ResponsesClient client = new(key);
 
-var responses = client.CreateResponseStreamingAsync(
-    "gpt-5.6",
+await using var responses = await client.CreateResponseStreamingAsync(
+    "gpt-6.3-astra",
     "Say 'double bubble bath' ten times fast."
 );
 
@@ -1506,7 +2105,7 @@ require "openai"
 openai = OpenAI::Client.new
 
 stream = openai.responses.stream(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -1521,25 +2120,25 @@ end
 ```
 
 
-[Use streaming events
+[Use streaming events](https://developers.openai.com/api/docs/guides/streaming-responses.md)
+
+Use server-sent events to stream model responses to users fast.
 
 
 
-      Use server-sent events to stream model responses to users fast.](https://developers.openai.com/api/docs/guides/streaming-responses)
+[Get started with the Realtime API](https://developers.openai.com/api/docs/guides/realtime.md)
 
-[Get started with the Realtime API
+Use WebRTC or WebSockets for super fast speech-to-speech AI apps.
 
 
-
-      Use WebRTC or WebSockets for super fast speech-to-speech AI apps.](https://developers.openai.com/api/docs/guides/realtime)
 
 ## Build agents
 
-Use the OpenAI platform to build [agents](https://developers.openai.com/api/docs/guides/agents) capable of taking action—like [controlling computers](https://developers.openai.com/api/docs/guides/tools-computer-use)—on behalf of your users. Use the [Agents SDK](https://developers.openai.com/api/docs/guides/agents) to create orchestration logic on your server.
+Use the OpenAI platform to build [agents](https://developers.openai.com/api/docs/guides/agents.md) capable of taking action, like [controlling computers](https://developers.openai.com/api/docs/guides/tools-computer-use.md), on behalf of your users. Use the [Agents SDK](https://developers.openai.com/api/docs/guides/agents.md) to create orchestration logic on your server.
 
 Build a language triage agent
 
-```javascript
+```typescript
 import { Agent, run } from "@openai/agents";
 
 const spanishAgent = new Agent({
@@ -1594,8 +2193,6 @@ if __name__ == "__main__":
 ```
 
 
-[Build agents that can take action
+[Build agents that can take action](https://developers.openai.com/api/docs/guides/agents.md)
 
-
-
-      Learn how to use the OpenAI platform to build powerful, capable AI agents.](https://developers.openai.com/api/docs/guides/agents)
+Learn how to use the OpenAI platform to build powerful, capable AI agents.

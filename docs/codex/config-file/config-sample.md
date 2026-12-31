@@ -2,7 +2,17 @@
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
+This sample describes Codex configuration. For Local computer access with Work Cloud, use the [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) to check which settings apply.
+
+For Work with local access and dots, supported Global policy governs the shared cloud orchestrator when managed policy is enabled; applicable local execution requirements govern the connected computer. Work cloud containers use existing Work Cloud policies. For local execution, MDM and legacy managed-device requirements take precedence over Agent Security, which takes precedence over the device's system requirements file. See [Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration) for policy order, field-specific merge rules, and network limits.
+
+Where enabled for your workspace, Local computer access with Work Cloud supports admin-defined MCP hooks that run on the cloud coordinator (orchestrator) for supported lifecycle and tool events. Command hooks and hooks from local configuration or plugins are not supported with cloud orchestration, even when tools execute locally. Before relying on these hooks, test the callback connection, confirm the events it receives, and check how failures affect the task. MCP hooks do not provide a complete Compliance API audit trail. See [Hooks](https://learn.chatgpt.com/docs/hooks) for supported events and setup. The Codex examples below remain unchanged.
+
 Use this example configuration as a starting point. It includes most keys Codex reads from `config.toml`, along with default behaviors, recommended values where helpful, and short notes.
+
+The sample shows the built-in `approvals_reviewer` default for the CLI. Your
+system configuration or workspace policy can change it. For the desktop app, see
+[Permissions](https://learn.chatgpt.com/docs/permission-modes).
 
 For explanations and guidance, see:
 
@@ -13,6 +23,10 @@ For explanations and guidance, see:
 - [Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration)
 
 Use the snippet below as a reference. Copy only the keys and sections you need into `~/.codex/config.toml` (or into a project-scoped `.codex/config.toml`), then adjust values for your setup.
+
+The sample selects [GPT-6.1 Sol](https://learn.chatgpt.com/docs/models#gpt-6.1-sol), which requires
+access for your signed-in account or workspace. If it isn't available, replace
+it with a model you can use.
 
 ```toml
 # Codex example configuration (config.toml)
@@ -31,17 +45,19 @@ Use the snippet below as a reference. Copy only the keys and sections you need i
 
 ################################################################################
 
-# Primary model used by Codex. Recommended example for most users: "gpt-5.6".
+# Primary model used by Codex. Example when available: "gpt-6.1-sol".
 
-model = "gpt-5.6"
+model = "gpt-6.1-sol"
 
-# Communication style for supported models. Allowed values: none | friendly | pragmatic
+# Omit the built-in Personality section from model instructions. Default: unset.
 
-# personality = "pragmatic"
+# Legacy friendly and pragmatic values are accepted but no longer select a style.
+
+# personality = "none"
 
 # Optional model override for /review. Default: unset (uses current session model).
 
-# review_model = "gpt-5.6"
+# review_model = "gpt-6.1-sol"
 
 # Provider id selected from [model_providers]. Default: "openai".
 
@@ -55,6 +71,10 @@ model_provider = "openai"
 
 # service_tier = "fast"
 
+# For Google Cloud Vertex AI, set model_provider = "gcp" above and configure
+
+# the project under [model_providers.gcp] below or set GOOGLE_CLOUD_PROJECT.
+
 # Optional manual model metadata. When unset, Codex uses model or preset defaults.
 
 # model_context_window = 128000 # tokens; default: auto for model
@@ -63,11 +83,21 @@ model_provider = "openai"
 
 # model_auto_compact_token_limit_scope = "total" # total | body_after_prefix; default: total
 
+# Compact after a final response at 80% of the usable context window.
+
+# Leave unset or set to 0 to disable turn-end compaction.
+
+# model_post_turn_compact_threshold_percent = 80
+
 # tool_output_token_limit = 12000 # tokens stored per tool output
 
 # model_catalog_json = "/absolute/path/to/models.json" # optional startup-only model catalog override
 
 # background_terminal_max_timeout = 300000 # ms; max empty write_stdin poll window (default 5m)
+
+# Unload a thread after five minutes with no activity or subscribers (default: 60 seconds).
+
+# thread_unload_delay_secs = 300
 
 # log_dir = "/absolute/path/to/codex-logs" # log directory; setting explicitly enables codex-tui.log; default: "$CODEX_HOME/log"
 
@@ -79,11 +109,11 @@ model_provider = "openai"
 
 ################################################################################
 
-# Reasoning effort: minimal | low | medium | high | xhigh
+# Reasoning effort advertised by the selected model; supported levels vary by model and client.
 
 # model_reasoning_effort = "medium"
 
-# Optional override used when Codex runs in plan mode: none | minimal | low | medium | high | xhigh
+# Optional reasoning effort override for Plan mode; use a level supported by the selected model.
 
 # plan_mode_reasoning_effort = "high"
 
@@ -94,10 +124,6 @@ model_provider = "openai"
 # Text verbosity for GPT-5 family (Responses API): low | medium | high
 
 # model_verbosity = "medium"
-
-# Force enable or disable reasoning summaries for current model.
-
-# model_supports_reasoning_summaries = true
 
 ################################################################################
 
@@ -139,8 +165,6 @@ model_provider = "openai"
 
 # When to ask for command approval:
 
-# - untrusted: only known-safe read-only commands auto-run; others prompt
-
 # - on-request: model decides when to ask (default)
 
 # - never: never prompt (risky)
@@ -174,6 +198,14 @@ approval_policy = "on-request"
 # Default: true. Set false to force non-login shells and reject explicit login-shell requests.
 
 allow_login_shell = true
+
+# macOS only. Set in the execution host's $CODEX_HOME/config.toml, then restart Codex.
+
+# If true, already writable roots under CODEX_HOME can follow symlinks, including
+
+# targets outside CODEX_HOME or targets that change between commands.
+
+# allow_symlinked_codex_home = false
 
 # Filesystem/network sandbox policy for tool calls:
 
@@ -225,17 +257,41 @@ chatgpt_base_url = "https://chatgpt.com/backend-api/"
 
 mcp_oauth_credentials_store = "auto"
 
-# Optional fixed port for MCP OAuth callback: 1-65535. Default: unset.
+# Shared wait for optional MCP servers before building the initial tool catalog.
+
+# Default: 1000 ms. Set to 0 to wait for each server's startup_timeout_sec instead.
+
+# mcp_optional_startup_grace_ms = 1000
+
+# Optional global fixed port for MCP OAuth callback: 1-65535. Default: unset.
+
+# A server-specific oauth.callback_port overrides this global listener port.
 
 # mcp_oauth_callback_port = 4321
 
-# Optional redirect URI override for MCP OAuth login (for example, remote devbox ingress).
+# Optional callback URL override for MCP OAuth login (for example, remote devbox ingress).
 
-# Codex appends a server-specific callback ID before OAuth login.
+# Newly added pre-registered clients use this URL unchanged when the authorization server
 
-# Register the full derived URI with your provider, not just the base host or unsuffixed path.
+# advertises issuer support and provides a metadata issuer. Without issuer support,
 
-# Custom callback paths are supported. `mcp_oauth_callback_port` still controls the listener port.
+# Codex appends a server-specific callback ID. Existing clients without a saved
+
+# callback keep that suffix.
+
+# Without issuer support, any pre-registered MCP server callback must already
+
+# end in the correct callback ID. Otherwise, Codex ignores that callback and uses
+
+# this global URL (or its default) with the server-specific callback ID appended.
+
+# Malformed callback URLs and mismatched authorization response issuers fail.
+
+# If issuer support is advertised, missing metadata or response issuers also fail.
+
+# Custom callback paths are supported. Callback URL ports don't select the
+
+# listener port; configure oauth.callback_port or mcp_oauth_callback_port.
 
 # mcp_oauth_callback_url = "https://devbox.example.internal/callback"
 
@@ -280,14 +336,6 @@ hide_agent_reasoning = false
 # Show raw reasoning content when available. Default: false
 
 show_raw_agent_reasoning = false
-
-# Disable burst-paste detection in the TUI. Default: false
-
-disable_paste_burst = false
-
-# Track Windows onboarding acknowledgement (Windows only). Default: false
-
-windows_wsl_setup_acknowledged = false
 
 # Check for updates on startup. Default: true
 
@@ -337,15 +385,21 @@ web_search = "cached"
 
 # Default model for spawned agents. An explicit spawn model takes precedence.
 
-# default_subagent_model = "gpt-5.6-terra"
+# default_subagent_model = "gpt-6.1-sol"
 
 # Default reasoning effort for spawned agents. An explicit spawn effort takes precedence.
 
-# default_subagent_reasoning_effort = "high"
+# default_subagent_reasoning_effort = "medium"
 
 # Record a model-visible message when an agent turn is interrupted. Default: true
 
 # interrupt_message = true
+
+# Default budget for new goals and maximum allowed goal budget.
+
+# [goals]
+
+# max_goal_token_budget = 100000
 
 # [agents.reviewer]
 
@@ -359,11 +413,27 @@ web_search = "cached"
 
 ################################################################################
 
-# Disable or re-enable a specific skill without deleting it.
+# Token budget for the available-skills catalog. Default: 2% of the model context
 
-[[skills.config]]
+# window. Explicit values must be positive and are capped at 10000 tokens.
 
-# path = "/path/to/skill/SKILL.md"
+# [skills]
+
+# max_context_tokens = 2000
+
+# include_instructions = true
+
+# [skills.bundled]
+
+# enabled = false
+
+# Disable every skill with this name. To match one file, use path instead.
+
+# [[skills.config]]
+
+# name = "review-changes"
+
+# Alternative selector: path = "/path/to/skill/SKILL.md"
 
 # enabled = false
 
@@ -405,25 +475,33 @@ exclude_slash_tmp = false
 
 inherit = "all"
 
-# Skip default excludes for names containing KEY/SECRET/TOKEN (case-insensitive). Default: false
+# Skip automatic filtering for names containing KEY/SECRET/TOKEN. Default: true.
+
+# Set false to remove those variables before applying explicit filters.
 
 ignore_default_excludes = false
 
-# Case-insensitive glob patterns to remove (e.g., "AWS*\*", "AZURE*\*"). Default: []
-
-exclude = []
-
-# Explicit key/value overrides (always win). Default: {}
+# Explicit key/value overrides. Include filters can still remove them. Default: {}
 
 set = {}
-
-# Whitelist; if non-empty, keep only matching vars. Default: []
-
-include_only = []
 
 # Experimental: run via user shell profile. Default: false
 
 experimental_use_profile = false
+
+# Canonical case-insensitive filters. "include" entries create an allowlist.
+
+# Excludes apply before explicit set values and the include allowlist.
+
+# Don't combine filters with legacy exclude or
+
+# include_only arrays in the same configuration layer.
+
+[shell_environment_policy.filters]
+
+"AWS\_\*" = "exclude"
+
+"AZURE\_\*" = "exclude"
 
 ################################################################################
 
@@ -432,6 +510,12 @@ experimental_use_profile = false
 ################################################################################
 
 # Enable the feature before configuring sandboxed networking rules.
+
+# A profile's network.enabled allows direct network access; its domain rules
+
+# apply only when the network proxy feature is enabled.
+
+# Web search, apps, connectors, and MCP servers use separate controls.
 
 # [features.network_proxy]
 
@@ -547,6 +631,12 @@ persistence = "save-all"
 
 [tui]
 
+# Disable burst-paste detection. Default: false.
+
+# Overrides the legacy top-level disable_paste_burst setting.
+
+disable_paste_burst = false
+
 # Desktop notifications from the TUI: boolean or filtered list. Default: true
 
 # Examples: false | ["agent-turn-complete", "approval-requested"]
@@ -569,9 +659,31 @@ animations = true
 
 show_tooltips = true
 
+# Generate automatic recaps while the terminal is unfocused. Default: true.
+
+# /recap remains available when this is false.
+
+# auto_recap = true
+
+# Show informational server-version notices. Default: true.
+
+# Does not hide compatibility errors or version status.
+
+# show_server_version_notice = true
+
 # Control alternate screen usage (auto skips it in Zellij to preserve scrollback).
 
 # alternate_screen = "auto"
+
+# Fold completed activity in the full-screen transcript. Default: false.
+
+# collapse_turn_details = true
+
+# Working directory for resumed or forked sessions: current | session.
+
+# Leave unset to choose when the current and saved session directories differ.
+
+# resume_cwd = "session"
 
 # Ordered list of footer status-line item IDs. When unset, Codex uses:
 
@@ -597,6 +709,14 @@ show_tooltips = true
 
 # theme = "catppuccin-mocha"
 
+# Save a reusable prompt or slash command in slot 1 of /presets.
+
+# [tui.presets.1]
+
+# label = "Review changes"
+
+# input = "/review"
+
 # Custom key bindings. Selected composer actions fall back to matching [tui.keymap.global] bindings.
 
 # Use [] to unbind an action.
@@ -621,9 +741,11 @@ show_tooltips = true
 
 # [tui.model_availability_nux]
 
-# "gpt-5.4" = 1
+# "gpt-6.1-sol" = 1
 
-# Enable or disable analytics for this machine. When unset, Codex uses its default behavior.
+# Enable or disable analytics. When unset, the client default applies.
+
+# Setting this to false disables built-in Statsig metrics. Custom OTLP exporters remain active.
 
 [analytics]
 enabled = true
@@ -647,7 +769,7 @@ enabled = true
 
 # "hide_gpt-5.1-codex-max_migration_prompt" = true
 
-# model_migrations = { "gpt-5.3-codex" = "gpt-5.4" }
+# model_migrations = { "gpt-5.4" = "gpt-6.1-sol" }
 
 ################################################################################
 
@@ -659,13 +781,21 @@ enabled = true
 
 # Leave this table empty to accept defaults. Set explicit booleans to opt in/out.
 
+# view_image = false # disable the built-in local image viewer (enabled by default)
+
+# Prefer MXC on Windows when the device and policy support it; otherwise use the legacy sandbox below.
+
+# Disabled by default in the standalone CLI.
+
+prefer_mxc = true
+
 # shell_tool = true
 
 # apps = true
 
 # hooks = false
 
-# unified_exec = true
+# Resumable execution is enabled on all platforms. Only managed requirements can disable it.
 
 # shell_snapshot = true
 
@@ -673,15 +803,17 @@ enabled = true
 
 # remote_plugin = true
 
-# personality = true
-
-# network_proxy = false
+# network_proxy = true # required to enforce permission-profile domain rules
 
 # fast_mode = true
+
+# ultrafast_mode = true # independent of fast_mode; model and account access still apply
 
 # enable_request_compression = true
 
 # skill_mcp_dependency_install = true
+
+# mcp_lazy_stdio_startup = true # start eligible stdio servers on first use when their tool list is cached
 
 # prevent_idle_sleep = false
 
@@ -697,9 +829,7 @@ enabled = true
 
 # Rollout budget tracking. This feature is under development and off by default.
 
-# limit_tokens is required when enabled.
-
-# Optional reminder_interval_tokens defaults to 10% of limit_tokens.
+# Set limit_tokens and reminder_at_remaining_tokens when enabled.
 
 # Token weights default to 1.0.
 
@@ -709,7 +839,7 @@ enabled = true
 
 # limit_tokens = 100000
 
-# reminder_interval_tokens = 10000
+# reminder_at_remaining_tokens = [50000, 25000, 10000]
 
 # sampling_token_weight = 1.0
 
@@ -724,6 +854,12 @@ enabled = true
 # Enable memories with [features].memories, then tune memory behavior here.
 
 # [memories]
+
+# version = "v1" # keep reading the original store during migration
+
+# dual_write = true # generate both stores while reading v1
+
+# consolidation_service_tier = "default" # Standard tier for memory consolidation
 
 # generate_memories = true
 
@@ -769,7 +905,7 @@ enabled = true
 
 # enabled = true # optional; default true
 
-# required = true # optional; fail startup/resume if this server cannot initialize
+# required = true # require this server to be ready at startup
 
 # command = "docs-server" # required
 
@@ -783,7 +919,7 @@ enabled = true
 
 # cwd = "/path/to/server" # optional working directory override
 
-# experimental_environment = "remote" # experimental: run stdio via a remote executor
+# environment_id = "devbox" # ID of a configured executor. Defaults to "local".
 
 # startup_timeout_sec = 10.0 # optional; default 10.0 seconds
 
@@ -791,13 +927,21 @@ enabled = true
 
 # tool_timeout_sec = 60.0 # optional; default 60.0 seconds
 
+# supports_parallel_tool_calls = true # only if all tools are safe to call concurrently
+
 # enabled_tools = ["search", "summarize"] # optional allow-list
 
 # disabled_tools = ["slow-tool"] # optional deny-list (applied after allow-list)
 
-# scopes = ["read:docs"] # optional OAuth scopes
+# startup_readiness = "catalog" # a cached tool list can satisfy the startup check for a required server
 
-# oauth_resource = "https://docs.example.com/" # optional OAuth resource
+# tool_input_schema_max_bytes = 8000 # default 5000 UTF-8 bytes
+
+# omit_tools_from = ["direct"] # omit from the initial tool list
+
+# [mcp_servers.docs.tools.search]
+
+# output_token_limit = 30000 # positive token budget, before the 20% serialization allowance
 
 # --- Example: Streamable HTTP transport ---
 
@@ -805,7 +949,7 @@ enabled = true
 
 # enabled = true # optional; default true
 
-# required = true # optional; fail startup/resume if this server cannot initialize
+# required = true # require this server to be ready at startup
 
 # url = "https://github-mcp.example.com/mcp" # required
 
@@ -815,6 +959,8 @@ enabled = true
 
 # env_http_headers = { "X-Auth" = "AUTH_ENV" } # optional headers populated from env vars
 
+# http_headers_helper = "company-auth mcp-headers" # local command that prints a JSON header map
+
 # startup_timeout_sec = 10.0 # optional
 
 # tool_timeout_sec = 60.0 # optional
@@ -823,7 +969,21 @@ enabled = true
 
 # disabled_tools = ["delete_issue"] # optional deny-list
 
-# scopes = ["repo"] # optional OAuth scopes
+# scopes = ["repo"] # override scopes discovered from the server
+
+# oauth_resource = "https://github-mcp.example.com/"
+
+# [mcp_servers.github.oauth]
+
+# client_id = "my-pre-registered-client" # OAuth client registered with the provider
+
+# client_secret = "<client-secret>" # optional confidential client secret; stored in config
+
+# callback_url = "http://127.0.0.1/callback" # saved registered callback for this client
+
+# callback_port = 4321 # server-specific listener port; overrides the global setting
+
+# For http://127.0.0.1:4321/callback, set callback_port = 4321 as well.
 
 ################################################################################
 
@@ -839,11 +999,23 @@ enabled = true
 
 # - lmstudio
 
-# - amazon-bedrock
+# - amazon-bedrock and amazon-bedrock-runtime
+
+# - gcp (Google Cloud Vertex AI)
 
 # These IDs are reserved. Use a different ID for custom providers.
 
 [model_providers]
+
+# Built-in Vertex AI provider options. The file path applies only to its auth command.
+
+# [model_providers.gcp]
+
+# project_id = "my-project"
+
+# location = "global"
+
+# credential_file = "/absolute/path/to/adc.json"
 
 # --- Example: built-in Amazon Bedrock provider options ---
 
@@ -876,6 +1048,8 @@ enabled = true
 # # stream_idle_timeout_ms = 300000 # default 300_000 (5m)
 
 # # supports_websockets = true # optional
+
+# # supports_standalone_web_search = true # optional; search is under development and off by default
 
 # # experimental_bearer_token = "sk-example" # optional dev-only direct bearer token
 
@@ -911,6 +1085,18 @@ enabled = true
 
 # wire_api = "responses"
 
+# model_catalog_url = "https://proxy.example.com/codex-models.json" # full Codex-native catalog URL
+
+# Optional provider capability overrides. Omit to keep provider defaults.
+
+# Model and turn settings may restrict these capabilities further.
+
+# [model_providers.proxy.capabilities]
+
+# external_web_access = false # whether hosted web search can access the live web
+
+# remote_compaction = "unsupported" # unsupported (local compaction) | v2
+
 #
 
 # [model_providers.proxy.auth]
@@ -922,6 +1108,22 @@ enabled = true
 # timeout_ms = 5000
 
 # refresh_interval_ms = 300000
+
+# To use gateway OAuth, replace the [model_providers.proxy.auth] table above with:
+
+# [model_providers.proxy.gateway_oauth]
+
+# authorization_url = "https://login.example.com/oauth/authorize"
+
+# token_url = "https://login.example.com/oauth/token"
+
+# client_id = "codex"
+
+# device_authorization_url = "https://login.example.com/oauth/device" # optional device-code sign-in
+
+# To use a token-export command, replace the four OAuth settings above with:
+
+# credential_export = { command = "/usr/local/bin/export-gateway-token" }
 
 # --- Example: Local OSS (e.g., Ollama-compatible) ---
 
@@ -938,6 +1140,18 @@ enabled = true
 # Apps / Connectors
 
 ################################################################################
+
+# Keep installed plugins inactive by default, with an exception for one
+
+# plugin that its marketplace or account already enables.
+
+# [plugins._default]
+
+# enabled = false
+
+# [plugins."review@team"]
+
+# enabled = true
 
 # Optional per-app controls.
 
@@ -979,6 +1193,12 @@ enabled = true
 
 # approval_mode = "approve"
 
+# [apps.calendar.tools."events/create"]
+
+# approval_mode = "prompt"
+
+# approvals_reviewer = "user" # ask the user to review this tool's approval prompts
+
 # Optional tool suggestion allowlist for connectors or plugins Codex can offer to install.
 
 # [tool_suggest]
@@ -1011,7 +1231,7 @@ enabled = true
 
 # For example, a CI profile could live at $CODEX_HOME/ci.config.toml:
 
-# model = "gpt-5.4"
+# model = "gpt-6.1-sol"
 
 # approval_policy = "on-request"
 
@@ -1029,7 +1249,7 @@ enabled = true
 
 # model_verbosity = "medium"
 
-# personality = "pragmatic" # or "friendly" or "none"
+# personality = "none" # omit the built-in Personality section
 
 # chatgpt_base_url = "https://chatgpt.com/backend-api/"
 
@@ -1039,9 +1259,7 @@ enabled = true
 
 # experimental_compact_prompt_file = "./compact_prompt.txt"
 
-# tools_view_image = true
-
-# features = { unified_exec = false }
+# features = { shell_snapshot = false }
 
 ################################################################################
 
@@ -1059,21 +1277,25 @@ enabled = true
 
 ################################################################################
 
-# Tools
-
-################################################################################
-
-[tools]
-
-# view_image = true
-
-################################################################################
-
-# OpenTelemetry (OTEL) - disabled by default
+# OpenTelemetry (OTEL)
 
 ################################################################################
 
 [otel]
+
+# Each option sends potentially sensitive text to the configured OTLP log exporter.
+
+# log_agent_responses = false
+
+# log_guardian_assessments = false
+
+# Byte limit for logged tool results. Model-visible output has a separate limit.
+
+# tool_result.max_bytes = 2048
+
+# span_attributes = { team = "platform" }
+
+# tracestate = { acme = { region = "eu" } }
 
 # Include user prompt text in logs. Default: false
 
@@ -1092,6 +1314,10 @@ exporter = "none"
 trace_exporter = "none"
 
 # Metrics exporter: none | statsig | otlp-http | otlp-grpc
+
+# The default Statsig exporter follows analytics.enabled. Custom OTLP exporters run independently.
+
+# Set to none to disable metrics export.
 
 metrics_exporter = "statsig"
 
@@ -1131,7 +1357,9 @@ metrics_exporter = "statsig"
 
 [windows]
 
-# Native Windows sandbox mode (Windows only): unelevated | elevated
+# Windows sandbox implementation: mxc | elevated | unelevated
 
-sandbox = "unelevated"
+# Legacy fallback when features.prefer_mxc is enabled. Explicit mxc selection does not fall back.
+
+sandbox = "elevated"
 ```

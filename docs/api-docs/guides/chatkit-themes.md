@@ -2,14 +2,14 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-After following the [ChatKit quickstart](https://developers.openai.com/api/docs/guides/chatkit), learn how to change themes and add customization to your chat embed. Match your app’s aesthetic with light and dark themes, setting an accent color, controlling the density, and rounded corners.
+After following the [ChatKit quickstart](https://developers.openai.com/api/docs/guides/chatkit.md), learn how to change themes and add customization to your chat embed. Match your app’s aesthetic with light and dark themes, setting an accent color, controlling the density, and rounded corners.
 
 ## Overview
 
-At a high level, customize the theme by passing in an options object. If you followed the [ChatKit quickstart](https://developers.openai.com/api/docs/guides/chatkit) to embed ChatKit in your frontend, use the React syntax below.
+At a high level, customize the theme by passing in an options object. If you followed the [ChatKit quickstart](https://developers.openai.com/api/docs/guides/chatkit.md) to embed ChatKit in your frontend, use the React syntax below.
 
 - **React**: Pass options to `useChatKit({...})`
-- **Advanced integrations**: Set options with `chatkit.setOptions({...})`
+- **Web Component**: Set options with `chatkit.setOptions({...})`
 
 In both integration types, the shape of the options object is the same.
 
@@ -19,37 +19,31 @@ Visit [ChatKit Studio](https://chatkit.studio) to see working implementations of
 
 #### Explore ChatKit UI
 
-[chatkit.world
+[chatkit.world](https://chatkit.world)
+
+Play with an interactive demo of ChatKit.
 
 
 
-      Play with an interactive demo of ChatKit.](https://chatkit.world)
+[Widget builder](https://widgets.chatkit.studio)
 
-[Widget builder
-
-
-
-      Browse available widgets.](https://widgets.chatkit.studio)
-
-[ChatKit playground
+Browse available widgets.
 
 
 
-      Play with an interactive demo to learn by doing.](https://chatkit.studio/playground)
+[ChatKit playground](https://chatkit.studio/playground)
+
+Play with an interactive demo to learn by doing.
+
+
 
 #### See working examples
 
-[Samples on GitHub
+[Samples on GitHub](https://github.com/openai/openai-chatkit-advanced-samples)
+
+See working examples of ChatKit and get inspired.
 
 
-
-      See working examples of ChatKit and get inspired.](https://github.com/openai/openai-chatkit-advanced-samples)
-
-[Starter app repo
-
-
-
-      Clone a repo to start with a fully working template.](https://github.com/openai/openai-chatkit-starter-app)
 
 ## Change the theme
 
@@ -57,15 +51,19 @@ Match the look and feel of your product by specifying colors, typography, and mo
 
 For all theming options, see the [API reference](https://openai.github.io/chatkit-js/api/openai/chatkit/type-aliases/themeoption/).
 
-```jsx
+Customize the ChatKit theme
+
+```typescript
+import type { ChatKitOptions } from "@openai/chatkit";
+
 const options: Partial<ChatKitOptions> = {
   theme: {
     colorScheme: "dark",
     color: {
       accent: {
         primary: "#2D8CFF",
-        level: 2
-      }
+        level: 2,
+      },
     },
     radius: "round",
     density: "compact",
@@ -74,11 +72,14 @@ const options: Partial<ChatKitOptions> = {
 };
 ```
 
+
 ## Customize the start screen text
 
 Let users know what to ask or guide their first input by changing the composer’s placeholder text.
 
-```jsx
+Set the greeting and placeholder text
+
+```typescript
 const options: Partial<ChatKitOptions> = {
   composer: {
     placeholder: "Ask anything about your data…",
@@ -89,42 +90,48 @@ const options: Partial<ChatKitOptions> = {
 };
 ```
 
+
 ## Show starter prompts for new threads
 
 Guide users on what to ask or do by suggesting prompt ideas when starting a conversation.
 
-```js
+Add starter prompts
+
+```typescript
 const options: Partial<ChatKitOptions> = {
   startScreen: {
     greeting: "What can I help you build today?",
     prompts: [
       {
-        name: "Check on the status of a ticket",
+        label: "Check on the status of a ticket",
         prompt: "Can you help me check on the status of a ticket?",
-        icon: "search"
+        icon: "search",
       },
       {
-        name: "Create Ticket",
+        label: "Create Ticket",
         prompt: "Can you help me create a new support ticket?",
-        icon: "write"
+        icon: "write",
       },
     ],
   },
 };
 ```
 
+
 ## Add custom buttons to the header
 
 Custom header buttons help you add navigation, context, or actions relevant to your integration.
 
-```jsx
+Add custom header buttons
+
+```typescript
 const options: Partial<ChatKitOptions> = {
   header: {
-    customButtonLeft: {
+    leftAction: {
       icon: "settings-cog",
       onClick: () => openProfileSettings(),
     },
-    customButtonRight: {
+    rightAction: {
       icon: "home",
       onClick: () => openHomePage(),
     },
@@ -132,26 +139,29 @@ const options: Partial<ChatKitOptions> = {
 };
 ```
 
+
 ## Enable file attachments
 
 Attachments are disabled by default. To enable them, add attachments configuration.
-Unless you are doing a custom backend, you must use the `hosted` upload strategy.
-See the Python SDK docs for more information on other upload strategies work with a custom backend.
+Choose an upload strategy that your backend supports. See the [ChatKit Python server guide](https://openai.github.io/chatkit-python/server).
 
 You can also control the number, size, and types of files that users can attach to messages.
 
-```jsx
+Enable file attachments
+
+```typescript
 const options: Partial<ChatKitOptions> = {
   composer: {
     attachments: {
-      uploadStrategy: { type: 'hosted' },
-      maxSize: 20 * 1024 * 1024, // 20MB per file
+      enabled: true,
+      maxSize: 20 * 1024 * 1024, // 20 MB per file
       maxCount: 3,
       accept: { "application/pdf": [".pdf"], "image/*": [".png", ".jpg"] },
     },
   },
-}
+};
 ```
+
 
 ## Enable @mentions in the composer with entity tags
 
@@ -160,10 +170,13 @@ Let users tag custom “entities” with @-mentions. This enables richer convers
 - Use `onTagSearch` to return a list of entities based on the input query.
 - Use `onClick` to handle the click event of an entity.
 
-```jsx
+Configure entity tags
+
+```typescript
 const options: Partial<ChatKitOptions> = {
   entities: {
     async onTagSearch(query) {
+      void query;
       return [
         {
           id: "user_123",
@@ -177,7 +190,7 @@ const options: Partial<ChatKitOptions> = {
           group: "Documents",
           interactive: true,
         },
-      ]
+      ];
     },
     onClick: (entity) => {
       navigateToEntity(entity.id);
@@ -186,23 +199,28 @@ const options: Partial<ChatKitOptions> = {
 };
 ```
 
+
 ## Customize how entity tags appear
 
 You can customize the appearance of entity tags on mouseover using widgets. Show rich previews such as a business card, document summary, or image when the user hovers over an entity tag.
 
-[Widget builder
+[Widget builder](https://widgets.chatkit.studio)
+
+Browse available widgets.
 
 
 
-      Browse available widgets.](https://widgets.chatkit.studio)
+Show entity previews
 
-```jsx
+```typescript
 const options: Partial<ChatKitOptions> = {
   entities: {
-    async onTagSearch() { /* ... */ },
+    async onTagSearch() {
+      return [];
+    },
     onRequestPreview: async (entity) => ({
       preview: {
-        type: "Card",
+        type: "Basic",
         children: [
           { type: "Text", value: `Profile: ${entity.title}` },
           { type: "Text", value: "Role: Developer" },
@@ -213,19 +231,22 @@ const options: Partial<ChatKitOptions> = {
 };
 ```
 
+
 ## Add custom tools to the composer
 
 Enhance productivity by letting users trigger app-specific actions from the composer bar. The selected tool
 will be sent to the model as a tool preference.
 
-```jsx
+Add composer tools
+
+```typescript
 const options: Partial<ChatKitOptions> = {
   composer: {
     tools: [
       {
-        id: 'add-note',
-        label: 'Add Note',
-        icon: 'write',
+        id: "add-note",
+        label: "Add Note",
+        icon: "write",
         pinned: true,
       },
     ],
@@ -233,23 +254,29 @@ const options: Partial<ChatKitOptions> = {
 };
 ```
 
+
 ## Toggle UI regions and features
 
-Disable major UI regions and features if you need more customization over the options available in the header and want to implement your own instead. Disabling history can be useful when the concept of threads and history doesn't make sense for your use case—e.g., in a support chatbot.
+Disable major UI regions and features if you need more customization over the options available in the header and want to implement your own instead. Disabling history can be useful when the concept of threads and history doesn't make sense for your use case, for example, in a customer support chat.
 
-```jsx
+Show or hide UI regions
+
+```typescript
 const options: Partial<ChatKitOptions> = {
   history: { enabled: false },
   header: { enabled: false },
 };
 ```
 
+
 ## Override the locale
 
 Override the default locale if you have an app-wide language setting. By default, the locale is set to the browser's locale.
 
-```jsx
+Set the locale
+
+```typescript
 const options: Partial<ChatKitOptions> = {
-  locale: 'de-DE',
+  locale: "de-DE",
 };
 ```

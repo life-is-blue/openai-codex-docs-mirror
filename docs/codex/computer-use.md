@@ -3,9 +3,8 @@
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
 In supported regions, Computer Use in the ChatGPT desktop app is available on
-  macOS and Windows with ChatGPT Work and Codex. Install the Computer Use
-  plugin. On macOS, grant Screen Recording and Accessibility permissions when
-  prompted.
+  macOS and Windows. Open **Settings > Computer use** to see which apps you can
+  control.
 
 With Computer Use, ChatGPT can see and operate graphical user interfaces on macOS
 or Windows. Use it for tasks where command-line tools or structured integrations
@@ -19,23 +18,26 @@ continuing.
 
 ## Set up Computer Use
 
-In the ChatGPT desktop app, select ChatGPT and switch to Work in the switcher, or select
-Codex. Open **Plugins > Computer
-Use** and select **Install plugin** if prompted. If ChatGPT shows **Enable**,
-select it. Turn on the Computer Use server and skill toggles, then select **Try
-now** to start.
+1. In the desktop app, open a ChatGPT chat and select a thinking effort above
+   **Instant** in the message box. You can also start from Codex.
+2. Open **Settings > Computer use**. Under **Control**, find **Any App**. If the
+   row shows **Install**, select it and follow the prompts. If the switch is off,
+   turn it on. If your app shows a **Computer Use** plugin page instead, follow
+   the setup prompts on that page.
+3. [Start a Computer Use task](#start-a-computer-use-task). ChatGPT asks for
+   permission before it uses an app. Apps you approve for future tasks appear
+   under **Always-allowed apps** in the same settings.
 
-<Illustration description="Computer Use plugin controls with the MCP server and skill enabled.">
-  <ComputerUsePluginSetupIllustration ariaLabel="Computer Use plugin controls with the MCP server and skill enabled." />
-</Illustration>
+If you don't see **Any App**, you may still have separate controls for a browser
+or individual app. Those controls don't grant access to other desktop apps. In a
+managed workspace, ask your administrator whether your workspace allows Computer
+Use.
 
-Then open **Settings > Computer use** to review app access. Connected browser
-controls show a **Manage** action. Apps you approve for future tasks appear in
-the **Always-allowed apps** section.
 
-<Illustration description="Computer Use settings showing app controls and Calculator as the only always-allowed app.">
-  <ComputerUseSettingsIllustration ariaLabel="Computer Use settings showing app controls and Calculator as the only always-allowed app." />
-</Illustration>
+
+> Illustration: Computer Use settings showing app controls and Calculator as the only always-allowed app.
+
+
 
 On Windows, keep the target app visible on the active desktop while the task
 runs. On macOS, grant Screen Recording and Accessibility permissions when
@@ -47,6 +49,11 @@ On macOS, grant:
 - **Accessibility** permission so ChatGPT can click, type, and navigate.
 
 ## When to use Computer Use
+
+For difficult tasks that depend on screenshots or visual judgment, choose
+[GPT-6.3 Astra](https://learn.chatgpt.com/docs/models#recommended-models) from the model picker. For example, ask ChatGPT to reproduce a bug in the app
+and identify the first screen where the result differs from what you expected.
+The same operating-system permissions and app access controls apply.
 
 Choose Computer Use when the task depends on a graphical user interface that's
 hard to verify through files or command output alone.
@@ -100,6 +107,10 @@ Computer Use when ChatGPT needs to inspect or operate the app visually.
 
 ## Permissions and approvals
 
+Workspace administrators can restrict which apps Computer Use can access and
+whether approvals can be saved. See
+[managed browser and Computer Use controls](https://learn.chatgpt.com/docs/enterprise/managed-configuration#control-browser-and-computer-use).
+
 System permissions for Computer Use are separate from app approvals in ChatGPT.
 On macOS, Screen Recording and Accessibility permissions let ChatGPT see and
 operate apps. App approvals determine which apps you allow ChatGPT to use. File
@@ -112,13 +123,13 @@ computer. You can choose **Always allow** so ChatGPT can use that app in the fut
 without asking again. You can remove apps from the **Always allow** list in the
 **Computer Use** section of the ChatGPT desktop app settings.
 
-<CodexScreenshot
-  alt="ChatGPT desktop app asking for permission to use Calculator with Computer Use"
-  lightSrc="/images/codex/app/computer-use-approval-light.webp"
-  darkSrc="/images/codex/app/computer-use-approval-dark.webp"
-  maxHeight="420px"
-  variant="no-wallpaper"
-/>
+
+  
+
+> Illustration: Computer Use approval dialog requesting access to Calculator
+
+
+
 
 ChatGPT may also ask for permission before taking sensitive or disruptive actions.
 

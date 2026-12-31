@@ -7,9 +7,9 @@ The Code Interpreter tool allows models to write and run Python code in a sandbo
 - Processing files with diverse data and formatting
 - Generating files with data and images of graphs
 - Writing and running code iteratively to solve problems—for example, a model that writes code that fails to run can keep rewriting and running that code until it succeeds
-- Boosting visual intelligence in our latest reasoning models (like [o3](https://developers.openai.com/api/docs/models/o3) and [o4-mini](https://developers.openai.com/api/docs/models/o4-mini)). The model can use this tool to crop, zoom, rotate, and otherwise process and transform images.
+- Inspecting images with [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Code Interpreter can crop, zoom, rotate, or read individual pixels using Python.
 
-Here's an example of calling the [Responses API](https://developers.openai.com/api/reference/resources/responses) with a tool call to Code Interpreter:
+Here's an example of calling the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) with a tool call to Code Interpreter:
 
 Use the Responses API with Code Interpreter
 
@@ -18,7 +18,7 @@ curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "tools": [{
       "type": "code_interpreter",
       "container": { "type": "auto", "memory_limit": "4g" }
@@ -28,7 +28,7 @@ curl https://api.openai.com/v1/responses \
   }'
 ```
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
@@ -38,7 +38,7 @@ write and run code using the python tool to answer the question.
 `;
 
 const resp = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   tools: [
     {
       type: "code_interpreter",
@@ -63,7 +63,7 @@ write and run code using the python tool to answer the question.
 """
 
 resp = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     tools=[
         {
             "type": "code_interpreter",
@@ -77,6 +77,78 @@ resp = client.responses.create(
 print(resp.output)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfCodeInterpreter(responses.ToolCodeInterpreterContainerCodeInterpreterContainerAutoParam{MemoryLimit: "4g"})
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:        "gpt-6.3-astra",
+		Tools:        []responses.ToolUnionParam{tool},
+		Instructions: openai.String("You are a personal math tutor. When asked a math question, write and run code using the python tool to answer the question."),
+		Input:        responses.ResponseNewParamsInputUnion{OfString: openai.String("I need to solve the equation 3x + 11 = 14. Can you help me?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.Output)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.Tool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("I need to solve the equation 3x + 11 = 14. Can you help me?")
+        .instructions(
+            "You are a personal math tutor. Write and run Python code to answer each math question.")
+        .addCodeInterpreterTool(
+            Tool.CodeInterpreter.Container.CodeInterpreterToolAuto.builder()
+                .memoryLimit(
+                    Tool.CodeInterpreter.Container.CodeInterpreterToolAuto.MemoryLimit._4G)
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().forEach(System.out::println);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  instructions: "You are a personal math tutor. Write and run Python code to answer each math question.",
+  input: "I need to solve the equation 3x + 11 = 14. Can you help me?",
+  tools: [
+    {
+      type: :code_interpreter,
+      container: {
+        type: :auto,
+        memory_limit: "4g"
+      }
+    }
+  ]
+)
+
+puts(response.output)
+```
+
 
 While we call this tool Code Interpreter, the model knows it as the "python
   tool". Models usually understand prompts that refer to the code interpreter
@@ -85,9 +157,9 @@ While we call this tool Code Interpreter, the model knows it as the "python
 
 ## Containers
 
-The Code Interpreter tool requires a [container object](https://developers.openai.com/api/reference/resources/containers). A container is a fully sandboxed virtual machine that the model can run Python code in. This container can contain files that you upload, or that it generates.
+The Code Interpreter tool requires a [container object](https://developers.openai.com/api/reference/resources/containers/methods/retrieve). A container is a fully sandboxed virtual machine that the model can run Python code in. This container can contain files that you upload, or that it generates.
 
-There are two ways to create containers:
+You can create containers automatically or explicitly.
 
 1. Auto mode: as seen in the example above, you can do this by passing the `"container": { "type": "auto", "memory_limit": "4g", "file_ids": ["file-1", "file-2"] }` property in the tool configuration while creating a new Response object. This automatically creates a new container, or reuses an active container that was used by a previous `code_interpreter_call` item in the model's context. Leaving out `memory_limit` keeps the default 1 GB tier for the container. Look for the `code_interpreter_call` item in the output of this API request to find the `container_id` that was generated or used.
 2. Explicit mode: here, you explicitly [create a container](https://developers.openai.com/api/reference/resources/containers/methods/create) using the `v1/containers` endpoint, including the `memory_limit` you need (for example `"memory_limit": "4g"`), and assign its `id` as the `container` value in the tool configuration in the Response object. For example:
@@ -108,7 +180,7 @@ curl https://api.openai.com/v1/responses \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "tools": [{
       "type": "code_interpreter",
       "container": "cntr_abc123"
@@ -118,24 +190,7 @@ curl https://api.openai.com/v1/responses \
   }'
 ```
 
-```python
-from openai import OpenAI
-
-client = OpenAI()
-
-container = client.containers.create(name="test-container", memory_limit="4g")
-
-response = client.responses.create(
-    model="gpt-5.6",
-    tools=[{"type": "code_interpreter", "container": container.id}],
-    tool_choice="required",
-    input="use the python tool to calculate what is 4 * 3.82. and then find its square root and then find the square root of that result",
-)
-
-print(response.output_text)
-```
-
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
@@ -145,7 +200,7 @@ const container = await client.containers.create({
 });
 
 const resp = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   tools: [
     {
       type: "code_interpreter",
@@ -160,10 +215,143 @@ const resp = await client.responses.create({
 console.log(resp.output_text);
 ```
 
+```python
+from openai import OpenAI
 
-You can choose from `1g` (default), `4g`, `16g`, or `64g`. Higher tiers offer more RAM for the session and are billed at the [built-in tools rates](https://developers.openai.com/api/docs/pricing#built-in-tools) for Code Interpreter. The selected `memory_limit` applies for the entire life of that container, whether it was created automatically or via the containers API.
+client = OpenAI()
 
-Note that containers created with the auto mode are also accessible using the [`/v1/containers`](https://developers.openai.com/api/reference/resources/containers) endpoint.
+container = client.containers.create(name="test-container", memory_limit="4g")
+
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    tools=[{"type": "code_interpreter", "container": container.id}],
+    tool_choice="required",
+    input="use the python tool to calculate what is 4 * 3.82. and then find its square root and then find the square root of that result",
+)
+
+print(response.output_text)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	container, err := client.Containers.New(context.Background(), openai.ContainerNewParams{
+		Name:        "test-container",
+		MemoryLimit: openai.ContainerNewParamsMemoryLimit4g,
+	})
+	if err != nil {
+		panic(err)
+	}
+	defer func() {
+		if err := client.Containers.Delete(context.Background(), container.ID); err != nil {
+			panic(err)
+		}
+	}()
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:      "gpt-6.3-astra",
+		Tools:      []responses.ToolUnionParam{responses.ToolParamOfCodeInterpreter(container.ID)},
+		ToolChoice: responses.ResponseNewParamsToolChoiceUnion{OfToolChoiceMode: openai.Opt(responses.ToolChoiceOptionsRequired)},
+		Input:      responses.ResponseNewParamsInputUnion{OfString: openai.String("use the python tool to calculate what is 4 * 3.82. and then find its square root and then find the square root of that result")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.containers.ContainerCreateParams;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ToolChoiceOptions;
+
+var container =
+    client
+        .containers()
+        .create(
+            ContainerCreateParams.builder()
+                .name("analysis")
+                .memoryLimit(ContainerCreateParams.MemoryLimit._4G)
+                .build());
+
+var response =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .input("Calculate 4 * 3.82, then take the square root twice.")
+                .toolChoice(ToolChoiceOptions.REQUIRED)
+                .addCodeInterpreterTool(container.idOrThrow())
+                .build());
+
+response.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Containers;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ContainerClient client = new(key);
+
+ContainerResource container = await client.CreateContainerAsync(new ContainerCreationOptions("test-container")
+{
+    MemoryLimit = ContainerMemoryLimit.Max4GB,
+});
+ResponsesClient responses = new(key);
+
+CreateResponseOptions options = new("gpt-6.3-astra", [ResponseItem.CreateUserMessageItem(
+    "use the python tool to calculate what is 4 * 3.82. and then find its square root and then find the square root of that result")])
+{
+    ToolChoice = ResponseToolChoice.CreateRequiredChoice(),
+};
+options.Tools.Add(new CodeInterpreterTool(container.Id));
+ResponseResult response = await responses.CreateResponseAsync(options);
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+container = client.containers.create(name: "analysis", memory_limit: "4g")
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  tools: [
+    {
+      type: :code_interpreter,
+      container: container.id
+    }
+  ],
+  tool_choice: :required,
+  input: "Calculate 4 * 3.82, then take the square root twice."
+)
+puts(response.output_text)
+```
+
+
+You can choose from `1g` (default), `4g`, `16g`, or `64g`. Higher tiers offer more RAM for the session and are billed at the [built-in tools rates](https://developers.openai.com/api/docs/pricing.md#built-in-tools) for Code Interpreter. The selected `memory_limit` applies for the entire life of that container, whether it was created automatically or via the containers API.
+
+Note that containers created with the auto mode are also accessible using the [`/v1/containers`](https://developers.openai.com/api/reference/resources/containers/methods/list) endpoint.
 
 ### Expiration
 
@@ -206,7 +394,7 @@ When running Code Interpreter, the model can create its own files. For example, 
 
 You can download these constructed files by calling the [get container file content](https://developers.openai.com/api/reference/resources/containers/subresources/files/subresources/content/methods/retrieve) method.
 
-Any [files in the model input](https://developers.openai.com/api/docs/guides/file-inputs) get automatically uploaded to the container. You do not have to explicitly upload it to the container.
+Any [files in the model input](https://developers.openai.com/api/docs/guides/file-inputs.md) get automatically uploaded to the container. You do not have to explicitly upload it to the container.
 
 ### Uploading and downloading files
 
@@ -269,25 +457,31 @@ Files and images generated by the model are returned as annotations on the assis
   <td>
     
 
-      [Responses](https://developers.openai.com/api/reference/resources/responses)
-    
+      [Responses](https://developers.openai.com/api/reference/resources/responses/methods/create)
+      
+Supported
 
     
 
-      [Chat Completions](https://developers.openai.com/api/reference/resources/chat)
     
+
+      [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+      
+Not supported
 
     
 
-      [Assistants](https://developers.openai.com/api/reference/resources/beta/subresources/assistants)
+    
+
+      [Assistants (retired)](https://developers.openai.com/api/docs/assistants/migration.md)
     
 
   </td>
   <td style={{ maxWidth: "150px" }}>100 RPM per org</td>
   <td style={{ maxWidth: "150px" }}>
-    [Pricing](https://developers.openai.com/api/docs/pricing#built-in-tools) 
+    [Pricing](https://developers.openai.com/api/docs/pricing.md#built-in-tools) 
 
-    [ZDR and data residency](https://developers.openai.com/api/docs/guides/your-data)
+    [ZDR and data residency](https://developers.openai.com/api/docs/guides/your-data.md)
   </td>
 </tr>
 

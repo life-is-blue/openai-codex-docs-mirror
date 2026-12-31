@@ -36,6 +36,21 @@ The `--remote` option accepts `ws://`, `wss://`, `unix://`, and
 `unix://PATH` endpoints. Use plain WebSockets only for localhost or an SSH
 port-forwarded connection.
 
+## Connect a remote Code Mode host
+
+By default, app-server starts a local Code Mode host. To share a remote host
+across threads in the same app-server process, pass the remote host's HTTP/2
+gRPC endpoint to `--code-mode-host`.
+
+```bash
+codex app-server --code-mode-host https://code-mode.example.com
+```
+
+Use HTTPS for a remote host to protect tool arguments and results. Use HTTP
+only on loopback or through a secure tunnel. The URL accepts a hostname and
+optional port. Omit credentials, paths, query strings, and fragments. Use
+`--listen` to configure the separate connection from clients to app-server.
+
 ## Protocol
 
 Like [MCP](https://modelcontextprotocol.io/), `codex app-server` supports bidirectional communication using JSON-RPC 2.0 messages (with the `"jsonrpc":"2.0"` header omitted on the wire).
@@ -87,11 +102,16 @@ increasing delay and jitter.
 
 ## Message schema
 
-Requests include `method`, `params`, and `id`:
+Requests include `method`, `params`, and `id`.
+
+The request examples use [GPT-6.1 Sol](https://learn.chatgpt.com/docs/models#gpt-6.1-sol), which requires access
+for the signed-in account or workspace. Use [`model/list`](#list-models-modellist)
+to select an available model if needed.
 
 ```json
-{ "method": "thread/start", "id": 10, "params": { "model": "gpt-5.4" } }
+{ "method": "thread/start", "id": 10, "params": { "model": "gpt-6.1-sol" } }
 ```
+
 
 Responses echo the `id` with either `result` or `error`:
 
@@ -124,27 +144,46 @@ codex app-server generate-json-schema --out ./schemas
 2. Connect a client over the selected transport, then send `initialize` followed by the `initialized` notification.
 3. Start a thread and a turn, then keep reading notifications from the active transport stream.
 
-Example (Node.js / TypeScript):
+The following examples use the `stdio` transport:
 
-```ts
+Start an app-server conversation
 
-
-
+```typescript
+import { spawn } from "node:child_process";
+import readline from "node:readline";
 const proc = spawn("codex", ["app-server"], {
   stdio: ["pipe", "pipe", "inherit"],
 });
 const rl = readline.createInterface({ input: proc.stdout });
-
 const send = (message: unknown) => {
   proc.stdin.write(`${JSON.stringify(message)}\n`);
 };
-
 let threadId: string | null = null;
-
 rl.on("line", (line) => {
   const msg = JSON.parse(line) as any;
   console.log("server:", msg);
-
+  if (msg.id === 0 && msg.result) {
+    send({ method: "initialized", params: {} });
+    send({
+      method: "thread/start",
+      id: 1,
+      params: { model: "gpt-6.1-sol" },
+    });
+  }
+  if (msg.method === "turn/completed") {
+    if (msg.params?.turn?.status !== "completed") {
+      console.error(msg.params?.turn?.error ?? "The turn did not complete.");
+      process.exitCode = 1;
+    }
+    proc.stdin.end();
+    rl.close();
+  }
+  if (msg.error) {
+    console.error(msg.error);
+    process.exitCode = 1;
+    proc.stdin.end();
+    rl.close();
+  }
   if (msg.id === 1 && msg.result?.thread?.id && !threadId) {
     threadId = msg.result.thread.id;
     send({
@@ -157,7 +196,6 @@ rl.on("line", (line) => {
     });
   }
 });
-
 send({
   method: "initialize",
   id: 0,
@@ -169,9 +207,674 @@ send({
     },
   },
 });
-send({ method: "initialized", params: {} });
-send({ method: "thread/start", id: 1, params: { model: "gpt-5.4" } });
+proc.on("error", (error) => {
+  console.error(error);
+  process.exitCode = 1;
+  rl.close();
+});
+proc.on("exit", (code) => {
+  if (code !== 0) process.exitCode = code ?? 1;
+});
 ```
+
+```python
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+def run_example(directory):
+    with subprocess.Popen(
+        ["codex", "app-server"],
+        cwd=directory,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as process:
+
+        def send_message(message):
+            process.stdin.write(json.dumps(message) + "\n")
+            process.stdin.flush()
+
+        completed = False
+        thread_id = None
+        try:
+            send_message(
+                {
+                    "method": "initialize",
+                    "id": 0,
+                    "params": {
+                        "clientInfo": {
+                            "name": "my_product",
+                            "title": "My Product",
+                            "version": "0.1.0",
+                        }
+                    },
+                }
+            )
+            for line in process.stdout:
+                message = json.loads(line)
+                print(json.dumps(message))
+                if message.get("error") or message.get("method") == "error":
+                    raise RuntimeError("App-server returned an error")
+                if message.get("id") == 0:
+                    send_message({"method": "initialized", "params": {}})
+                    send_message(
+                        {
+                            "method": "thread/start",
+                            "id": 1,
+                            "params": {"model": "gpt-6.1-sol"},
+                        }
+                    )
+                elif message.get("id") == 1 and thread_id is None:
+                    thread_id = message["result"]["thread"]["id"]
+                    send_message(
+                        {
+                            "method": "turn/start",
+                            "id": 2,
+                            "params": {
+                                "threadId": thread_id,
+                                "input": [
+                                    {"type": "text", "text": "Summarize this repo."}
+                                ],
+                            },
+                        }
+                    )
+                elif message.get("method") == "turn/completed":
+                    completed = message["params"]["turn"]["status"] == "completed"
+                    break
+        finally:
+            process.stdin.close()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        if not completed or process.returncode != 0:
+            raise RuntimeError("App-server turn did not complete")
+
+
+with tempfile.TemporaryDirectory(prefix="codex-app-server-") as directory:
+    Path(directory, "README.md").write_text(
+        "A small Python project with a greeting program.\n"
+    )
+    Path(directory, "hello.py").write_text('print("Hello, world!")\n')
+    subprocess.run(["git", "init", "--quiet", directory], check=True)
+    run_example(directory)
+```
+
+```go
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
+)
+
+func run() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	directory, err := os.MkdirTemp("", "codex-app-server-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(directory)
+	for name, content := range map[string]string{"README.md": "A small Go project with a greeting program.\n", "hello.go": "package main\nimport \"fmt\"\nfunc main(){fmt.Println(\"Hello, world!\")}\n"} {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte(content), 0600); err != nil {
+			return err
+		}
+	}
+	if output, err := exec.CommandContext(ctx, "git", "init", "--quiet", directory).CombinedOutput(); err != nil {
+		return fmt.Errorf("git init: %w: %s", err, output)
+	}
+	command := exec.CommandContext(ctx, "codex", "app-server")
+	command.Dir = directory
+	command.Stderr = os.Stderr
+	stdin, err := command.StdinPipe()
+	if err != nil {
+		return err
+	}
+	stdout, err := command.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := command.Start(); err != nil {
+		return err
+	}
+	defer func() {
+		stdin.Close()
+		if command.ProcessState == nil {
+			command.Process.Kill()
+			command.Wait()
+		}
+	}()
+	encoder := json.NewEncoder(stdin)
+	send := func(message map[string]any) error { return encoder.Encode(message) }
+	if err := send(map[string]any{"method": "initialize", "id": 0, "params": map[string]any{"clientInfo": map[string]string{"name": "my_product", "title": "My Product", "version": "0.1.0"}}}); err != nil {
+		return err
+	}
+	scanner := bufio.NewScanner(stdout)
+	scanner.Buffer(make([]byte, 4096), 8<<20)
+	var threadID, turnID string
+	completed := false
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		var message struct {
+			ID     *int            `json:"id"`
+			Method string          `json:"method"`
+			Error  json.RawMessage `json:"error"`
+			Result struct {
+				Thread struct {
+					ID string `json:"id"`
+				} `json:"thread"`
+				Turn struct {
+					ID string `json:"id"`
+				} `json:"turn"`
+			} `json:"result"`
+			Params struct {
+				ThreadID string `json:"threadId"`
+				Turn     struct {
+					ID     string          `json:"id"`
+					Status string          `json:"status"`
+					Error  json.RawMessage `json:"error"`
+				} `json:"turn"`
+			} `json:"params"`
+		}
+		if err := json.Unmarshal(line, &message); err != nil {
+			return err
+		}
+		fmt.Println(string(line))
+		if len(message.Error) > 0 && string(message.Error) != "null" {
+			return fmt.Errorf("app-server error: %s", message.Error)
+		}
+		switch {
+		case message.Method != "" && message.ID != nil:
+			return fmt.Errorf("this minimal client cannot handle server request %q", message.Method)
+		case message.ID != nil && *message.ID == 0:
+			if err := send(map[string]any{"method": "initialized", "params": map[string]any{}}); err != nil {
+				return err
+			}
+			if err := send(map[string]any{"method": "thread/start", "id": 1, "params": map[string]any{"model": "gpt-6.1-sol"}}); err != nil {
+				return err
+			}
+		case message.ID != nil && *message.ID == 1:
+			threadID = message.Result.Thread.ID
+			if threadID == "" {
+				return fmt.Errorf("missing thread ID")
+			}
+			if err := send(map[string]any{"method": "turn/start", "id": 2, "params": map[string]any{"threadId": threadID, "effort": "low", "input": []map[string]string{{"type": "text", "text": "Summarize this repo."}}}}); err != nil {
+				return err
+			}
+		case message.ID != nil && *message.ID == 2:
+			turnID = message.Result.Turn.ID
+			if turnID == "" {
+				return fmt.Errorf("missing turn ID")
+			}
+		case message.Method == "turn/completed":
+			if message.Params.ThreadID != threadID || turnID == "" || message.Params.Turn.ID != turnID {
+				return fmt.Errorf("expected matching completed turn")
+			}
+			if message.Params.Turn.Status != "completed" {
+				return fmt.Errorf("app-server turn %s: %s", message.Params.Turn.Status, message.Params.Turn.Error)
+			}
+			completed = true
+		}
+		if completed {
+			break
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return err
+	}
+	if err := stdin.Close(); err != nil {
+		return err
+	}
+	if err := command.Wait(); err != nil {
+		return err
+	}
+	if !completed {
+		return fmt.Errorf("app-server closed before the turn completed")
+	}
+	return nil
+}
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+```java
+// Requires Java 17+, the example project's OpenAI Java dependency, Git, and authenticated Codex.
+import com.fasterxml.jackson.databind.JsonNode;
+import com.openai.core.ObjectMappers;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+public final class CodexAppServerGettingStarted {
+  private static void send(BufferedWriter input, Object message) throws Exception {
+    input.write(ObjectMappers.jsonMapper().writeValueAsString(message));
+    input.newLine();
+    input.flush();
+  }
+
+  private static String requiredText(JsonNode value, String field) {
+    JsonNode text = value.get(field);
+    if (text == null || !text.isTextual() || text.asText().isEmpty()) {
+      throw new IllegalStateException("Missing text field: " + field);
+    }
+    return text.asText();
+  }
+
+  private static void exchange(Process process) throws Exception {
+    try (var input =
+            new BufferedWriter(
+                new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
+        var output =
+            new BufferedReader(
+                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+      send(
+          input,
+          Map.of(
+              "method",
+              "initialize",
+              "id",
+              0,
+              "params",
+              Map.of(
+                  "clientInfo",
+                  Map.of("name", "my_product", "title", "My Product", "version", "0.1.0"))));
+      int expectedId = 0;
+      String threadId = "", turnId = "";
+      var modelOutput = new StringBuilder();
+      boolean completed = false;
+      String line;
+      while ((line = output.readLine()) != null) {
+        JsonNode message = ObjectMappers.jsonMapper().readTree(line);
+        if (message == null || !message.isObject()) {
+          throw new IllegalStateException("Expected an app-server message object");
+        }
+        System.out.println(line);
+        String method = message.path("method").asText();
+        if (message.hasNonNull("error") || method.equals("error")) {
+          throw new IllegalStateException("App-server error: " + line);
+        }
+        if (message.has("id")) {
+          JsonNode id = message.get("id");
+          if (message.has("method")
+              || !id.isIntegralNumber()
+              || !id.canConvertToInt()
+              || id.asInt() != expectedId
+              || !message.has("result")) {
+            throw new IllegalStateException("Unexpected app-server response or request: " + line);
+          }
+          expectedId++;
+          JsonNode result = message.get("result");
+          switch (id.asInt()) {
+            case 0 -> {
+              send(input, Map.of("method", "initialized", "params", Map.of()));
+              send(
+                  input,
+                  Map.of(
+                      "method", "thread/start", "id", 1, "params", Map.of("model", "gpt-6.1-sol")));
+            }
+            case 1 -> {
+              threadId = requiredText(result.path("thread"), "id");
+              send(
+                  input,
+                  Map.of(
+                      "method",
+                      "turn/start",
+                      "id",
+                      2,
+                      "params",
+                      Map.of(
+                          "threadId",
+                          threadId,
+                          "effort",
+                          "low",
+                          "input",
+                          List.of(Map.of("type", "text", "text", "Summarize this repo.")))));
+            }
+            case 2 -> turnId = requiredText(result.path("turn"), "id");
+            default -> throw new IllegalStateException("Unmatched app-server response");
+          }
+        } else if (method.equals("item/completed")) {
+          JsonNode params = message.path("params");
+          JsonNode item = params.path("item");
+          if (item.path("type").asText().equals("agentMessage")) {
+            if (completed
+                || turnId.isEmpty()
+                || !params.path("threadId").asText().equals(threadId)
+                || !params.path("turnId").asText().equals(turnId)) {
+              throw new IllegalStateException("Agent output belongs to an unexpected turn");
+            }
+            modelOutput.append(requiredText(item, "text"));
+          }
+        } else if (method.equals("turn/completed")) {
+          JsonNode params = message.path("params");
+          JsonNode turn = params.path("turn");
+          if (completed
+              || turnId.isEmpty()
+              || !params.path("threadId").asText().equals(threadId)
+              || !turn.path("id").asText().equals(turnId)
+              || !turn.path("status").asText().equals("completed")
+              || modelOutput.toString().isBlank()) {
+            throw new IllegalStateException("Incomplete or mismatched turn: " + line);
+          }
+          completed = true;
+          input.close();
+        }
+      }
+      if (process.waitFor() != 0 || !completed) {
+        throw new IllegalStateException("App-server exited without a successful model turn");
+      }
+    }
+  }
+
+  private static void terminate(Process process) throws InterruptedException {
+    // Kill children before the parent so repository cleanup cannot race a running tool.
+    var children = process.descendants().toList();
+    for (var child : children) child.destroyForcibly();
+    if (process.isAlive()) process.destroyForcibly();
+    process.waitFor();
+    for (var child : children) child.onExit().join();
+  }
+
+  public static void main(String[] args) throws Exception {
+    Path repository = Files.createTempDirectory("codex-app-server-");
+    ExecutorService reader = Executors.newSingleThreadExecutor();
+    try {
+      Files.writeString(
+          repository.resolve("README.md"), "A small example repository containing a greeting.\n");
+      Files.writeString(repository.resolve("hello.txt"), "Hello, world!\n");
+      Process git =
+          new ProcessBuilder("git", "init", "--quiet", repository.toString()).inheritIO().start();
+      try {
+        if (!git.waitFor(10, TimeUnit.SECONDS) || git.exitValue() != 0) {
+          throw new IllegalStateException("Could not initialize the example repository");
+        }
+      } finally {
+        terminate(git);
+      }
+      Process process =
+          new ProcessBuilder("codex", "app-server")
+              .directory(repository.toFile())
+              .redirectError(ProcessBuilder.Redirect.INHERIT)
+              .start();
+      var conversation =
+          reader.submit(
+              () -> {
+                exchange(process);
+                return null;
+              });
+      try {
+        conversation.get(5, TimeUnit.MINUTES);
+      } finally {
+        terminate(process);
+        conversation.cancel(true);
+      }
+    } finally {
+      reader.shutdownNow();
+      if (!reader.awaitTermination(10, TimeUnit.SECONDS)) {
+        throw new IllegalStateException("App-server reader did not stop; retaining " + repository);
+      }
+      try (var paths = Files.walk(repository)) {
+        for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
+      }
+    }
+  }
+}
+```
+
+```csharp
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+static async Task SendAsync(Process process, object message, CancellationToken token)
+{
+    await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(message).AsMemory(), token);
+    await process.StandardInput.FlushAsync(token);
+}
+
+static async Task ExchangeAsync(Process process, CancellationToken token)
+{
+    await SendAsync(process, new
+    {
+        method = "initialize",
+        id = 0,
+        @params = new { clientInfo = new { name = "my_product", title = "My Product", version = "0.1.0" } }
+    }, token);
+    int expectedId = 0;
+    string threadId = "", turnId = "", modelOutput = "";
+    bool completed = false;
+    while (await process.StandardOutput.ReadLineAsync(token) is { } line)
+    {
+        using var document = JsonDocument.Parse(line);
+        JsonElement message = document.RootElement;
+        Console.WriteLine(line);
+        string? method = message.TryGetProperty("method", out var methodValue) ? methodValue.GetString() : null;
+        if ((message.TryGetProperty("error", out var error) && error.ValueKind != JsonValueKind.Null)
+            || method == "error")
+            throw new InvalidOperationException($"App-server error: {line}");
+        if (message.TryGetProperty("id", out var id))
+        {
+            if (method is not null || !id.TryGetInt32(out int responseId) || responseId != expectedId)
+                throw new InvalidOperationException($"Unexpected app-server response or request: {line}");
+            JsonElement result = message.GetProperty("result");
+            expectedId++;
+            switch (responseId)
+            {
+                case 0:
+                    await SendAsync(process, new { method = "initialized", @params = new { } }, token);
+                    await SendAsync(process, new
+                    {
+                        method = "thread/start",
+                        id = 1,
+                        @params = new { model = "gpt-6.1-sol" }
+                    }, token);
+                    break;
+                case 1:
+                    threadId = result.GetProperty("thread").GetProperty("id").GetString()
+                        ?? throw new InvalidOperationException("Missing thread ID");
+                    if (threadId.Length == 0) throw new InvalidOperationException("Empty thread ID");
+                    await SendAsync(process, new
+                    {
+                        method = "turn/start",
+                        id = 2,
+                        @params = new
+                        {
+                            threadId,
+                            effort = "low",
+                            input = new[] { new { type = "text", text = "Summarize this repo." } }
+                        }
+                    }, token);
+                    break;
+                case 2:
+                    turnId = result.GetProperty("turn").GetProperty("id").GetString()
+                        ?? throw new InvalidOperationException("Missing turn ID");
+                    if (turnId.Length == 0) throw new InvalidOperationException("Empty turn ID");
+                    break;
+                default:
+                    throw new InvalidOperationException("Unmatched app-server response");
+            }
+        }
+        else if (method == "item/completed")
+        {
+            JsonElement parameters = message.GetProperty("params");
+            JsonElement item = parameters.GetProperty("item");
+            if (item.GetProperty("type").GetString() == "agentMessage")
+            {
+                if (completed || turnId.Length == 0
+                    || parameters.GetProperty("threadId").GetString() != threadId
+                    || parameters.GetProperty("turnId").GetString() != turnId)
+                    throw new InvalidOperationException("Agent output belongs to an unexpected turn");
+                modelOutput += item.GetProperty("text").GetString();
+            }
+        }
+        else if (method == "turn/completed")
+        {
+            JsonElement parameters = message.GetProperty("params");
+            JsonElement turn = parameters.GetProperty("turn");
+            if (completed || turnId.Length == 0
+                || parameters.GetProperty("threadId").GetString() != threadId
+                || turn.GetProperty("id").GetString() != turnId
+                || turn.GetProperty("status").GetString() != "completed"
+                || string.IsNullOrWhiteSpace(modelOutput))
+                throw new InvalidOperationException($"Incomplete or mismatched turn: {line}");
+            completed = true;
+            process.StandardInput.Close();
+        }
+    }
+    await process.WaitForExitAsync(token);
+    if (process.ExitCode != 0 || !completed)
+        throw new InvalidOperationException($"App-server exited with status {process.ExitCode}; completed={completed}");
+}
+
+string directory = Directory.CreateTempSubdirectory("codex-app-server-").FullName;
+using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+try
+{
+    await File.WriteAllTextAsync(Path.Combine(directory, "README.md"),
+        "A small example repository containing a greeting.\n", timeout.Token);
+    await File.WriteAllTextAsync(Path.Combine(directory, "hello.txt"), "Hello, world!\n", timeout.Token);
+    var gitInfo = new ProcessStartInfo("git") { UseShellExecute = false };
+    foreach (string argument in new[] { "init", "--quiet", directory }) gitInfo.ArgumentList.Add(argument);
+    using (var git = Process.Start(gitInfo) ?? throw new InvalidOperationException("Git did not start"))
+    {
+        try
+        {
+            await git.WaitForExitAsync(timeout.Token);
+            if (git.ExitCode != 0) throw new InvalidOperationException("Could not initialize the example repository");
+        }
+        finally
+        {
+            if (!git.HasExited) { git.Kill(entireProcessTree: true); await git.WaitForExitAsync(); }
+        }
+    }
+    var start = new ProcessStartInfo("codex")
+    {
+        WorkingDirectory = directory,
+        UseShellExecute = false,
+        RedirectStandardInput = true,
+        RedirectStandardOutput = true
+    };
+    start.ArgumentList.Add("app-server");
+    using var process = Process.Start(start) ?? throw new InvalidOperationException("Codex did not start");
+    try
+    {
+        await ExchangeAsync(process, timeout.Token);
+    }
+    finally
+    {
+        if (!process.HasExited)
+        {
+            process.Kill(entireProcessTree: true);
+            await process.StandardOutput.ReadToEndAsync();
+            await process.WaitForExitAsync();
+        }
+    }
+}
+finally
+{
+    Directory.Delete(directory, recursive: true);
+}
+```
+
+```ruby
+require "json"
+require "open3"
+require "tmpdir"
+
+# Use an owned repository for this runnable example.
+Dir.mktmpdir("codex-app-server-") do |directory|
+  File.write(File.join(directory, "README.md"), "A small Ruby project with a greeting program.\n")
+  File.write(File.join(directory, "hello.rb"), 'puts "Hello, world!"' + "\n")
+  system("git", "init", "--quiet", directory, exception: true)
+  Dir.chdir(directory) do
+    Open3.popen3("codex", "app-server") do |stdin, stdout, stderr, process|
+      errors = Thread.new { IO.copy_stream(stderr, $stderr) }
+      state = {}
+      state[:failed] = false
+      state[:completed] = false
+      send_message = lambda do |message|
+        stdin.puts(JSON.generate(message))
+        stdin.flush
+      end
+      send_message.call(
+        method: "initialize", id: 0,
+        params: {
+          clientInfo: {
+            name: "my_product",
+            title: "My Product",
+            version: "0.1.0"
+          }
+        }
+      )
+      stdout.each_line do |line|
+        message = JSON.parse(line)
+        puts JSON.generate(message)
+        if message["error"]
+          warn JSON.generate(message["error"])
+          state[:failed] = true
+          break
+        elsif message["id"] == 0
+          send_message.call(method: "initialized", params: {})
+          send_message.call(method: "thread/start", id: 1, params: { model: "gpt-6.1-sol" })
+        elsif message["id"] == 1 && state[:thread_id].nil?
+          state[:thread_id] = message.fetch("result").fetch("thread").fetch("id")
+          send_message.call(
+            method: "turn/start", id: 2,
+            params: {
+              threadId: state[:thread_id],
+              input: [
+                {
+                  type: "text",
+                  text: "Summarize this repo."
+                }
+              ]
+            }
+          )
+        elsif message["method"] == "turn/completed"
+          state[:completed] = message.fetch("params").fetch("turn").fetch("status") == "completed"
+          state[:failed] = !state[:completed]
+          break
+        end
+      end
+      stdin.close
+      errors.join
+      status = process.value
+      raise "App-server turn did not complete" if state[:failed] || !state[:completed] || !status.success?
+    ensure
+      stdin.close unless stdin.closed?
+    end
+  end
+end
+```
+
 
 ## Core primitives
 
@@ -185,7 +888,7 @@ Use the thread APIs to create, list, or archive conversations. Drive a conversat
 
 - **Initialize once per connection**: Immediately after opening a transport connection, send an `initialize` request with your client metadata, then emit `initialized`. The server rejects any request on that connection before this handshake.
 - **Start (or resume) a thread**: Call `thread/start` for a new conversation, `thread/resume` to continue an existing one, or `thread/fork` to branch history into a new thread id.
-- **Begin a turn**: Call `turn/start` with the target `threadId` and user input. Optional fields override model, personality, `cwd`, sandbox policy, and more.
+- **Begin a turn**: Call `turn/start` with the target `threadId` and user input. Optional fields override the model, working directory, and sandbox policy.
 - **Steer an active turn**: Call `turn/steer` to append user input to the currently in-flight turn without creating a new turn.
 - **Stream events**: After `turn/start`, keep reading notifications on stdout: `thread/archived`, `thread/unarchived`, `item/started`, `item/completed`, `item/agentMessage/delta`, tool progress, and other updates.
 - **Finish the turn**: The server emits `turn/completed` with final status when the model finishes or after a `turn/interrupt` cancellation.
@@ -207,7 +910,7 @@ The server returns the user agent string it will present to upstream services pl
 - `mcpServerOpenaiFormElicitation` - allow downstream MCP servers to send the
   OpenAI extended-form variant of `mcpServer/elicitation/request`.
 
-**Important**: Use `clientInfo.name` to identify your client for the OpenAI Compliance Logs Platform. If you are developing a new Codex integration intended for enterprise use, please contact OpenAI to get it added to a known clients list. For more context, see the [Codex logs reference](https://chatgpt.com/admin/api-reference#tag/Logs:-Codex).
+**Important**: Use `clientInfo.name` to identify your client for the OpenAI Compliance Logs Platform. If you are developing a new Codex integration intended for enterprise use, please contact OpenAI to get it added to a known clients list. For more context, see the [Codex logs reference](https://chatgpt.com/public/admin/api-reference#tag/Codex).
 
 Example (from the Codex VS Code extension):
 
@@ -277,17 +980,17 @@ If a client sends an experimental method or field without opting in, app-server 
 
 - `thread/start` - create a new thread; emits `thread/started` and automatically subscribes you to turn/item events for that thread.
 - `thread/resume` - reopen an existing thread by id so later `turn/start` calls append to it.
-- `thread/fork` - fork a thread into a new thread id by copying stored history. Pass `lastTurnId` to copy history through that turn and omit later turns. Emits `thread/started` for the new thread; returned threads include `forkedFromId` when available.
-- `thread/read` - read a stored thread by id without resuming it; set `includeTurns` to return full turn history. Returned `thread` objects include runtime `status`.
-- `thread/list` - page through stored thread logs; supports cursor-based pagination plus `modelProviders`, `sourceKinds`, `archived`, `cwd`, `useStateDbOnly`, `searchTerm`, and experimental `parentThreadId` or `ancestorThreadId` filters. Returned `thread` objects include runtime `status`.
-- `thread/turns/list` - experimental; page through a stored thread's turn history without resuming it. `itemsView` controls whether turn items are omitted, summarized, or fully loaded.
-- `thread/items/list` - experimental; page through persisted thread items, optionally restricted to one `turnId`. The active thread store must support item pagination.
+- `thread/fork` - fork a thread into a new thread id by copying stored history. Pass `lastTurnId` to copy history through that turn and omit later turns, or `ephemeral: true` to create an in-memory fork. Emits `thread/started` for the new thread; returned threads include `forkedFromId` when available.
+- `thread/read` - read stored thread metadata by id without resuming it. Use `thread/turns/list` and `thread/items/list` to load history. Returned `thread` objects include runtime `status`.
+- `thread/list` - page through stored threads and their runtime status. See [pagination and filters](#list-threads-with-pagination--filters).
+- `thread/turns/list` - page through a stored thread's turn history without resuming it. `itemsView` controls whether turn items are omitted, summarized, or fully loaded.
+- `thread/items/list` - page through persisted thread items, optionally restricted to one `turnId`. The active thread store must support item pagination.
 - `thread/loaded/list` - list the thread ids currently loaded in memory.
 - `thread/name/set` - set or update a thread's user-facing name for a loaded thread or a persisted rollout; emits `thread/name/updated`.
 - `thread/goal/set` - set the goal for a thread; emits `thread/goal/updated`.
 - `thread/goal/get` - read the current goal for a thread.
 - `thread/goal/clear` - clear the goal for a thread; emits `thread/goal/cleared`.
-- `thread/metadata/update` - patch SQLite-backed stored thread metadata; currently supports persisted `gitInfo`.
+- `thread/metadata/update` - update the Git metadata stored for a thread.
 - `thread/archive` - move a thread's log file into the archived directory and attempt to archive spawned descendant thread logs that aren't already archived; returns `{}` on success and emits `thread/archived` for each archived thread.
 - `thread/delete` - permanently delete a persisted active or archived thread and any spawned descendant threads; returns `{}` on success and emits `thread/deleted` for each deleted thread.
 - `thread/unsubscribe` - unsubscribe this connection from thread turn/item events. If this was the last subscriber, the server unloads the thread after a no-subscriber inactivity grace period and emits `thread/closed`.
@@ -298,8 +1001,8 @@ If a client sends an experimental method or field without opting in, app-server 
 - `thread/backgroundTerminals/clean` - stop all running background terminals for a thread (experimental; requires `capabilities.experimentalApi`).
 - `thread/backgroundTerminals/list` - list running background terminals for a loaded thread (experimental; requires `capabilities.experimentalApi`).
 - `thread/backgroundTerminals/terminate` - terminate one running background terminal by app-server `processId` (experimental; requires `capabilities.experimentalApi`).
-- `thread/rollback` - deprecated; drop the last N turns from the in-memory context and persist a rollback marker; returns the updated `thread`.
-- `turn/start` - add user input to a thread and begin Codex generation; responds with the initial `turn` and streams events. For `collaborationMode`, `settings.developer_instructions: null` means "use built-in instructions for the selected mode."
+- `thread/revert` - remove a specified turn and every later turn from a persistent paginated thread's history; returns updated metadata and history cursors, then emits `thread/reverted`.
+- `turn/start` - add user input or standalone tool output to a thread and begin Codex generation; responds with the initial `turn` and streams events. For `collaborationMode`, `settings.developer_instructions: null` means "use built-in instructions for the selected mode."
 - `thread/inject_items` - append raw Responses API items to a loaded thread's model-visible history without starting a user turn.
 - `turn/steer` - append user input to the active in-flight turn for a thread; returns the accepted `turnId`.
 - `turn/interrupt` - request cancellation of an in-flight turn; success is `{}` and the turn ends with `status: "interrupted"`.
@@ -333,25 +1036,27 @@ If a client sends an experimental method or field without opting in, app-server 
 - `plugin/install` - under development; install a plugin from a marketplace path or remote marketplace name. Don't call this method from production clients yet.
 - `plugin/uninstall` - under development; uninstall an installed plugin. Don't call this method from production clients yet.
 - `plugin/skill/read` - read remote plugin skill Markdown on demand by remote marketplace, plugin id, and skill name.
+- `app/installed` - read installed app runtime state, including each app's effective enabled and callable states.
 - `app/list` - list available apps (connectors) with pagination plus accessibility/enabled metadata.
+- `app/read` - fetch metadata and optional display-only tool summaries for specific app ids.
 - `skills/config/write` - enable or disable skills by path.
-- `mcpServer/oauth/login` - start an OAuth login for a configured MCP server; returns an authorization URL and emits `mcpServer/oauthLogin/completed` on completion.
+- `mcpServer/oauth/login` - start an OAuth login for a configured MCP server. Open the returned HTTP or HTTPS `authorizationUrl` and match `loginId` to the `mcpServer/oauthLogin/completed` notification.
 - `tool/requestUserInput` - prompt the user with 1-3 short questions for a tool call (experimental); questions can set `isOther` for a free-form option.
 - `mcpServer/elicitation/request` (server request) - ask the client for structured form input or confirmation of a URL flow requested by an MCP server.
 - `item/permissions/requestApproval` (server request) - ask the client to grant a subset of network or filesystem permissions requested by the built-in `request_permissions` tool.
 - `config/mcpServer/reload` - reload MCP server configuration from disk and queue a refresh for loaded threads.
-- `mcpServerStatus/list` - list MCP servers, tools, resources, and auth status (cursor + limit pagination). Use `detail: "full"` for full data or `detail: "toolsAndAuthOnly"` to omit resources.
+- `mcpServerStatus/list` - list MCP servers, tools, resources, and auth status (cursor + limit pagination). Use `detail: "full"` for full data or `detail: "toolsAndAuthOnly"` to omit resources. Both detail modes include the server's advertised `serverCapabilities`, or `null` before successful initialization. Pass `serverName` to discover one server. With `threadId`, the request reuses that thread's MCP connection.
 - `mcpServer/resource/read` - read a single MCP resource through an initialized MCP server.
 - `mcpServer/tool/call` - call a tool on a thread's configured MCP server.
 - `mcpServer/startupStatus/updated` (notify) - emitted when a configured MCP server's startup status changes for a loaded thread.
-- `windowsSandbox/setupStart` - start Windows sandbox setup for `elevated` or `unelevated` mode; returns quickly and later emits `windowsSandbox/setupCompleted`.
+- `windowsSandbox/readiness` - check whether the Windows sandbox is ready. If it returns `updateRequired`, call `windowsSandbox/setupStart` and wait for `windowsSandbox/setupCompleted`.
 - `feedback/upload` - submit a feedback report (classification + optional reason/logs + conversation id, plus optional `extraLogFiles` attachments).
 - `config/read` - fetch the effective configuration on disk after resolving configuration layering.
 - `externalAgentConfig/detect` - detect external-agent artifacts that can be migrated with `includeHome` and optional `cwds`; each detected item includes `cwd` (`null` for home).
 - `externalAgentConfig/import` - apply selected external-agent migration items by passing explicit `migrationItems` with `cwd` (`null` for home). Supported item types include config, skills, `AGENTS.md`, plugins, MCP server config, subagents, hooks, commands, and sessions; non-empty imports emit `externalAgentConfig/import/progress` and `externalAgentConfig/import/completed` as work finishes. Plugin and session imports can complete asynchronously.
 - `config/value/write` - write a single configuration key/value to the user's `config.toml` on disk.
 - `config/batchWrite` - apply configuration edits atomically to the user's `config.toml` on disk.
-- `configRequirements/read` - fetch requirements from `requirements.toml` and/or MDM, including allow-lists, pinned `featureRequirements`, and residency/network requirements (or `null` if you haven't set any up).
+- `configRequirements/read` - fetch requirements from `requirements.toml` and/or MDM, including allowlists and pinned `featureRequirements`. Clients that enable `experimentalApi` can also read managed network requirements.
 - `fs/readFile`, `fs/writeFile`, `fs/createDirectory`, `fs/getMetadata`, `fs/readDirectory`, `fs/remove`, `fs/copy`, `fs/watch`, `fs/unwatch`, and `fs/changed` (notify) - operate on absolute filesystem paths through the app-server v2 filesystem API.
 
 Plugin summaries include a `source` union. Local plugins return
@@ -368,23 +1073,28 @@ those plugins.
 
 ### List models (`model/list`)
 
-Call `model/list` to discover available models and their capabilities before rendering model or personality selectors.
+Call `model/list` to populate a model picker with the available models and reasoning efforts.
+Pass `modelProvider` to list models for a specific configured provider. Omit it to use the default provider selected at server startup.
+
+The response below illustrates the structure. Available models, reasoning
+efforts, and defaults depend on the client and account; use the returned
+values rather than hard-coding this example.
 
 ```json
 { "method": "model/list", "id": 6, "params": { "limit": 20, "includeHidden": false } }
 { "id": 6, "result": {
   "data": [{
-    "id": "gpt-5.4",
-    "model": "gpt-5.4",
-    "displayName": "GPT-5.4",
+    "id": "gpt-6.1-sol",
+    "model": "gpt-6.1-sol",
+    "displayName": "GPT-6.1 Sol",
     "hidden": false,
     "defaultReasoningEffort": "medium",
     "supportedReasoningEfforts": [{
-      "reasoningEffort": "low",
-      "description": "Lower latency"
+      "reasoningEffort": "medium",
+      "description": "Balances speed and reasoning depth for everyday tasks"
     }],
     "inputModalities": ["text", "image"],
-    "supportsPersonality": true,
+    "supportsPersonality": false,
     "isDefault": true
   }],
   "nextCursor": null
@@ -399,8 +1109,12 @@ Each model entry can include:
 - `upgradeInfo` - optional upgrade metadata for migration prompts in clients.
 - `hidden` - whether the model is hidden from the default picker list.
 - `inputModalities` - supported input types for the model (for example `text`, `image`).
-- `supportsPersonality` - whether the model supports personality-specific instructions such as `/personality`.
+- `supportsPersonality` - deprecated compatibility field; always `false`. Models no longer support personality selection.
 - `isDefault` - whether the model is the recommended default.
+
+An unknown `modelProvider` returns `-32600` with `data.type` set to
+`modelProviderNotConfigured`. If the selected provider no longer satisfies managed requirements, `model/list`
+returns `-32600` and asks the client to restart Codex.
 
 By default, `model/list` returns picker-visible models only. Set `includeHidden: true` if you need the full list and want to filter on the client side using `hidden`.
 
@@ -447,20 +1161,20 @@ protocol failures return request errors.
 
 ## Threads
 
-- `thread/read` reads a stored thread without subscribing to it; set `includeTurns` to include turns.
-- `thread/turns/list` is experimental and pages through a stored thread's turn history without
+- `thread/read` reads stored thread metadata without subscribing to it.
+- `thread/turns/list` pages through a stored thread's turn history without
   resuming it. Use `itemsView` to choose whether turn items are omitted,
   summarized, or fully loaded.
-- `thread/items/list` is experimental and pages through persisted thread items, optionally restricted to one turn.
-- `thread/list` supports cursor pagination plus `modelProviders`, `sourceKinds`, `archived`, `cwd`, `useStateDbOnly`, `searchTerm`, and experimental `parentThreadId` or `ancestorThreadId` filtering.
+- `thread/items/list` pages through persisted thread items, optionally restricted to one turn.
+- `thread/list` pages through stored threads. Use `sectionId` to list the threads in a section or `excludedThreadIds` to omit threads already on screen.
 - `thread/loaded/list` returns the thread IDs currently in memory.
 - `thread/archive` moves the thread's persisted JSONL log into the archived directory and attempts to archive spawned descendant thread logs that aren't already archived.
 - `thread/delete` permanently deletes a persisted active or archived thread and its spawned descendant threads.
-- `thread/metadata/update` patches stored thread metadata, currently including persisted `gitInfo`.
+- `thread/metadata/update` updates the stored `gitInfo` for a thread.
 - `thread/unsubscribe` unsubscribes the current connection from a loaded thread and can trigger `thread/closed` after an inactivity grace period.
 - `thread/unarchive` restores an archived thread rollout back into the active sessions directory.
 - `thread/compact/start` triggers compaction and returns `{}` immediately.
-- `thread/rollback` is deprecated. It drops the last N turns from the in-memory context and records a rollback marker in the thread's persisted JSONL log.
+- `thread/revert` removes a specified turn and every later turn from a persistent paginated thread's history. It doesn't change local files.
 - `thread/inject_items` appends raw Responses API items to a loaded thread's model-visible history without starting a user turn.
 
 ### Start or resume a thread
@@ -469,11 +1183,10 @@ Start a fresh thread when you need a new Codex conversation.
 
 ```json
 { "method": "thread/start", "id": 10, "params": {
-  "model": "gpt-5.4",
+  "model": "gpt-6.1-sol",
   "cwd": "/Users/me/project",
   "approvalPolicy": "never",
-  "sandbox": "workspaceWrite",
-  "personality": "friendly",
+  "sandbox": "workspace-write",
   "serviceName": "my_app_server_client"
 } }
 { "id": 10, "result": {
@@ -489,6 +1202,7 @@ Start a fresh thread when you need a new Codex conversation.
 { "method": "thread/started", "params": { "thread": { "id": "thr_123" } } }
 ```
 
+
 `serviceName` is optional. Set it when you want app-server to tag thread-level metrics with your integration's service name.
 
 `thread/start`, `thread/resume`, and `thread/fork` return
@@ -496,11 +1210,10 @@ Start a fresh thread when you need a new Codex conversation.
 its source environment's native absolute syntax, including for remote
 environments.
 
-Experimental clients can set `historyMode` on `thread/start` to `"legacy"`
-(the default) or `"paginated"`. Paginated thread creation isn't supported yet
-and returns JSON-RPC error `-32601`. App-server can list and read summaries for
-existing paginated records, but full-history reads, turn pagination, and resume
-fail closed until paginated history is supported.
+New persistent local threads use paginated history by default. Load history
+with `thread/turns/list` and `thread/items/list`. Explicitly setting
+`historyMode` to `"legacy"` or `"paginated"` on `thread/start` is
+experimental and requires `capabilities.experimentalApi = true`.
 
 Beta clients that opt into `capabilities.experimentalApi` can pass a named
 permission-profile id in `permissions` instead of the legacy `sandbox` field.
@@ -513,21 +1226,35 @@ use their own thread id as the session id; forked threads keep the session id
 of the root they came from. Clients should read the session id from
 `thread.sessionId` instead of deriving it from the thread id.
 
-To continue a stored session, call `thread/resume` with the `thread.id` you recorded earlier. The response shape matches `thread/start`. You can also pass the same configuration overrides supported by `thread/start`, such as `personality`:
+To continue a stored session, call `thread/resume` with the `thread.id` you recorded earlier. Pass `excludeTurns: true` to return thread metadata and live session state, then load history with the pagination methods:
 
 ```json
 { "method": "thread/resume", "id": 11, "params": {
   "threadId": "thr_123",
-  "personality": "friendly"
+  "excludeTurns": true
 } }
 { "id": 11, "result": { "thread": { "id": "thr_123", "name": "Bug bash notes", "ephemeral": false } } }
 ```
+
+For paginated threads, full-history responses from `thread/resume` and
+`thread/fork` are deprecated and emit `deprecationNotice`. Both methods accept
+`excludeTurns: true` without the experimental API opt-in. A `thread/resume` response
+can also return `turnsBackwardsCursor` and `itemsBackwardsCursor`. Pass each to
+its matching pagination method with `sortDirection: "desc"`; the first page
+includes the cursor's anchor.
 
 Resuming a thread doesn't update `thread.updatedAt` (or the rollout file's modified time) by itself. The timestamp updates when you start a turn.
 
 If you mark an enabled MCP server as `required` in config and that server fails to initialize, `thread/start` and `thread/resume` fail instead of continuing without it.
 
 `dynamicTools` on `thread/start` is an experimental field (requires `capabilities.experimentalApi = true`). Codex persists these dynamic tools in the thread rollout metadata and restores them on `thread/resume` when you don't supply new dynamic tools.
+
+If the configured model provider differs from the thread's saved provider,
+`thread/resume` and new input return `-32600` with `data.type` set to
+`modelProviderMismatch`. To display the thread's history, [page through its turns](#list-thread-turns)
+with `thread/turns/list`. Switch back to the saved provider to continue the
+thread, or call `thread/fork` to start a new thread from its history with the
+current provider.
 
 If you resume with a different model than the one recorded in the rollout, Codex emits a warning and applies a one-time model-switch instruction on the next turn.
 
@@ -574,7 +1301,7 @@ To branch from a stored session, call `thread/fork` with the `thread.id`. This c
 turns:
 
 ```json
-{ "method": "thread/fork", "id": 12, "params": { "threadId": "thr_123", "lastTurnId": "turn_456" } }
+{ "method": "thread/fork", "id": 12, "params": { "threadId": "thr_123", "lastTurnId": "turn_456", "excludeTurns": true } }
 { "id": 12, "result": { "thread": { "id": "thr_456", "sessionId": "thr_123", "forkedFromId": "thr_123" } } }
 { "method": "thread/started", "params": { "thread": { "id": "thr_456" } } }
 ```
@@ -583,17 +1310,45 @@ App-server rejects an in-progress `lastTurnId`. If you omit the field while the
 source thread is mid-turn, the fork records an interruption marker instead of
 retaining an unmarked partial turn.
 
-When a user-facing thread title has been set, app-server hydrates `thread.name` on `thread/list`, `thread/read`, `thread/resume`, `thread/unarchive`, and `thread/rollback` responses. `thread/start` and `thread/fork` may omit `name` (or return `null`) until a title is set later.
+Pass `ephemeral: true` to create an in-memory fork without adding it to stored
+thread listings:
+
+```json
+{
+  "method": "thread/fork",
+  "id": 13,
+  "params": {
+    "threadId": "thr_123",
+    "ephemeral": true,
+    "excludeTurns": true
+  }
+}
+{
+  "id": 13,
+  "result": {
+    "thread": {
+      "id": "thr_789",
+      "sessionId": "thr_789",
+      "forkedFromId": "thr_123",
+      "ephemeral": true
+    }
+  }
+}
+```
+
+Ephemeral forks of paginated threads require `excludeTurns: true`.
+
+When a user-facing thread title has been set, app-server hydrates `thread.name` on `thread/list`, `thread/read`, `thread/resume`, and `thread/unarchive` responses. `thread/start` and `thread/fork` may omit `name` (or return `null`) until a title is set later.
 
 ### Read a stored thread (without resuming)
 
 Use `thread/read` when you want stored thread data but don't want to resume the thread or subscribe to its events.
 
-- `includeTurns` - when `true`, the response includes the thread's turns; when `false` or omitted, you get the thread summary only.
+- `includeTurns` - when `false` or omitted, returns the thread summary only. Setting it to `true` loads full history, which is deprecated for paginated threads and emits `deprecationNotice`. Use the pagination methods instead.
 - Returned `thread` objects include runtime `status` (`notLoaded`, `idle`, `systemError`, or `active` with `activeFlags`).
 
 ```json
-{ "method": "thread/read", "id": 19, "params": { "threadId": "thr_123", "includeTurns": true } }
+{ "method": "thread/read", "id": 19, "params": { "threadId": "thr_123" } }
 { "id": 19, "result": { "thread": { "id": "thr_123", "name": "Bug bash notes", "ephemeral": false, "status": { "type": "notLoaded" }, "turns": [] } } }
 ```
 
@@ -601,7 +1356,7 @@ Unlike `thread/resume`, `thread/read` doesn't load the thread into memory or emi
 
 ### List thread turns
 
-`thread/turns/list` is experimental. Use it to page a stored thread's turn history without resuming it. Results default to newest-first so clients can fetch older turns with `nextCursor`. The response also includes `backwardsCursor`; pass it as `cursor` with `sortDirection: "asc"` to fetch turns newer than the first item from the earlier page.
+Use `thread/turns/list` to page a stored thread's turn history without resuming it. Results default to newest-first so clients can fetch older turns with `nextCursor`. The response also includes `backwardsCursor`; pass it as `cursor` with the opposite `sortDirection` to reverse direction. This includes the anchor turn again so you can catch updates to it.
 
 `itemsView` controls how much turn-item data the response includes:
 
@@ -623,10 +1378,38 @@ Unlike `thread/resume`, `thread/read` doesn't load the thread into memory or emi
 } }
 ```
 
-`thread/items/list` is also experimental. It pages persisted items without
+### List thread items
+
+`thread/items/list` pages persisted items without
 resuming the thread. Pass `turnId` to restrict results to one turn, or omit it
-to page items across the thread. The active thread store must support item
-pagination; otherwise, the server returns an unsupported-method error.
+to page items across the thread. Results default to oldest-first
+(`sortDirection: "asc"`). The active thread store must support item pagination;
+otherwise, the server returns an unsupported-method error.
+
+Pass an opaque `nextCursor` from a previous response to continue paging. To
+start after a known item, pass an item anchor and a non-empty `turnId`:
+
+```json
+{ "method": "thread/items/list", "id": 21, "params": {
+  "threadId": "thr_123",
+  "turnId": "turn_456",
+  "cursor": { "type": "item", "itemId": "item_123" },
+  "sortDirection": "asc",
+  "limit": 50
+} }
+{ "id": 21, "result": {
+  "data": [],
+  "nextCursor": null,
+  "backwardsCursor": null
+} }
+```
+
+Item anchors exclude the anchor itself: ascending order returns newer items,
+and descending order returns older items. The item must belong to the
+requested turn's visible history. Missing `turnId`, an empty item ID, or an
+unknown or out-of-scope item returns invalid params (`-32602`). Continue with
+the returned string `nextCursor`. Each result entry contains `turnId`, `item`,
+and optional recorded start and completion timestamps.
 
 ### List threads (with pagination & filters)
 
@@ -634,9 +1417,11 @@ pagination; otherwise, the server returns an unsupported-method error.
 
 - `cursor` - opaque string from a prior response; omit for the first page.
 - `limit` - server defaults to a reasonable page size if unset.
-- `sortKey` - `created_at` (default), `updated_at`, or `recency_at`.
-- `sortDirection` - `desc` (default) or `asc`.
-- `modelProviders` - restrict results to specific providers; unset, null, or an empty array includes all providers.
+- `sortKey` - `created_at` (default), `updated_at`, `recency_at`, or `section_position`. To use `section_position`, supply a non-null `sectionId`.
+- `sortDirection` - `asc` or `desc`. If you omit `sortDirection`, `section_position` sorts in ascending order and time-based keys sort in descending order.
+- `sectionId` - pass a section ID to list its threads or `null` for unassigned threads. Omit the field to include threads from all sections and unassigned threads.
+- `excludedThreadIds` - omit up to 100 thread IDs. Duplicate IDs count toward the 100-ID cap. The server excludes matching threads before applying the page limit. Send the same exclusions with each cursor.
+- `modelProviders` - restrict results to specific providers. Pass `[]` to include all providers. If you omit this field or pass `null`, the server uses the configured provider unless you filter by a thread relationship, in which case it includes all providers.
 - `sourceKinds` - restrict results to specific thread sources. When omitted or `[]`, the server defaults to interactive sources only: `cli` and `vscode`.
 - `archived` - when `true`, list archived threads only. When `false` or omitted, list non-archived threads (default).
 - `cwd` - restrict results to threads whose session current working directory exactly matches this path, or one of the paths in an array. Relative paths resolve from the app-server process working directory.
@@ -668,8 +1453,8 @@ Example:
 } }
 { "id": 20, "result": {
   "data": [
-    { "id": "thr_a", "preview": "Create a TUI", "ephemeral": false, "modelProvider": "openai", "createdAt": 1730831111, "updatedAt": 1730831111, "name": "TUI prototype", "status": { "type": "notLoaded" } },
-    { "id": "thr_b", "preview": "Fix tests", "ephemeral": true, "modelProvider": "openai", "createdAt": 1730750000, "updatedAt": 1730750000, "status": { "type": "notLoaded" } }
+    { "id": "thr_a", "preview": "Create a TUI", "ephemeral": false, "section": { "id": "01984de2-8f74-7c91-a3b2-5c5e937cf318", "name": "Pinned", "appearance": null }, "modelProvider": "openai", "createdAt": 1730831111, "updatedAt": 1730831111, "name": "TUI prototype", "status": { "type": "notLoaded" } },
+    { "id": "thr_b", "preview": "Fix tests", "ephemeral": false, "section": null, "modelProvider": "openai", "createdAt": 1730750000, "updatedAt": 1730750000, "status": { "type": "notLoaded" } }
   ],
   "nextCursor": "opaque-token-or-null"
 } }
@@ -677,9 +1462,31 @@ Example:
 
 When `nextCursor` is `null`, you have reached the final page.
 
+### Organize threads into sections
+
+Create a named section with `threadSection/create` and use the returned
+`section.id` in `thread/section/move`. Pass `beforeThreadId` to insert the
+thread before another thread in the section, or omit it to append. Pass
+`sectionId: null` to remove a thread from its section. Use `threadSection/list`,
+`threadSection/update`, and `threadSection/delete` to page through, rename,
+and remove custom sections. To pin a thread, move it to the built-in Pinned
+section returned by `threadSection/list`.
+
+### Manage thread attachments
+
+Use attachments to associate resources such as pull requests with a stored
+thread. You can manage these references without resuming the thread.
+
+- `thread/attachment/add` takes `threadId`, `attachmentType`, `identityKey`, and a JSON `payload`. Adding the same type and key to the same thread again returns the existing attachment.
+- `thread/attachment/list` pages through a thread's attachments. To find threads that reference a resource, call `thread/attachmentOwner/list` with its `attachmentType` and `identityKey`.
+- `thread/attachment/remove` takes `threadId`, `attachmentType`, and `identityKey`. The underlying resource stays available.
+- `thread/attachment/updated` reports a `created` or `deleted` operation when the association changes.
+
 ### Update stored thread metadata
 
-Use `thread/metadata/update` to patch stored thread metadata without resuming the thread. Today this supports persisted `gitInfo`; omitted fields are left unchanged, and explicit `null` clears a stored value.
+Use `thread/metadata/update` to patch stored thread metadata without resuming the
+thread. Pass the Git fields you want to update in `gitInfo`. Omit a field
+to keep its value or pass `null` to clear it.
 
 ```json
 { "method": "thread/metadata/update", "id": 21, "params": {
@@ -725,7 +1532,11 @@ Use `thread/metadata/update` to patch stored thread metadata without resuming th
 - `notSubscribed` when the connection wasn't subscribed to that thread.
 - `notLoaded` when the thread isn't loaded.
 
-If this was the last subscriber, the server keeps the thread loaded until it has no subscribers and no thread activity for 30 minutes. When the grace period expires, app-server unloads the thread and emits a `thread/status/changed` transition to `notLoaded` plus `thread/closed`.
+After the last subscriber leaves, app-server unloads the thread once it has
+been idle for 60 seconds by default. Set
+[`thread_unload_delay_secs`](https://learn.chatgpt.com/docs/config-file/config-reference) to change the
+interval. When it unloads the thread, app-server emits `thread/status/changed`
+with status `notLoaded` and a `thread/closed` notification.
 
 ```json
 { "method": "thread/unsubscribe", "id": 22, "params": { "threadId": "thr_123" } }
@@ -798,8 +1609,12 @@ This API runs outside the sandbox with full access and doesn't inherit the threa
 
 If the thread already has an active turn, the command runs as an auxiliary action on that turn and its formatted output is injected into the turn's message stream. If the thread is idle, app-server starts a standalone turn for the shell command.
 
+Set `timeoutMs` to limit execution time in milliseconds. Omitting it or passing
+`null` uses the one-hour default. `0` requests an immediate timeout; negative
+values are rejected. The timeout doesn't delay the immediate RPC acknowledgement.
+
 ```json
-{ "method": "thread/shellCommand", "id": 26, "params": { "threadId": "thr_b", "command": "git status --short" } }
+{ "method": "thread/shellCommand", "id": 26, "params": { "threadId": "thr_b", "command": "git status --short", "timeoutMs": 10000 } }
 { "id": 26, "result": {} }
 ```
 
@@ -841,17 +1656,29 @@ background terminal. This method is experimental and requires
 { "id": 29, "result": { "terminated": true } }
 ```
 
-### Roll back recent turns
+### Revert thread history
 
-`thread/rollback` is deprecated and will be removed. It removes the last
-`numTurns` entries from the in-memory context and persists a rollback marker in
-the rollout log. The returned `thread` includes `turns` populated after the
-rollback.
+Use `thread/revert` to remove `beforeTurnId` and every later turn from a
+persistent paginated thread's conversation history. It doesn't revert local
+file changes. Resume the thread first if it isn't loaded. Ephemeral threads
+and threads with legacy history aren't supported.
 
 ```json
-{ "method": "thread/rollback", "id": 30, "params": { "threadId": "thr_b", "numTurns": 1 } }
-{ "id": 30, "result": { "thread": { "id": "thr_b", "name": "Bug bash notes", "ephemeral": false } } }
+{ "method": "thread/revert", "id": 30, "params": { "threadId": "thr_b", "beforeTurnId": "turn_456" } }
+{ "id": 30, "result": {
+  "thread": { "id": "thr_b", "ephemeral": false, "turns": [] },
+  "turnsBackwardsCursor": "retained-turn-cursor-or-null",
+  "itemsBackwardsCursor": "retained-item-cursor-or-null"
+} }
+{ "method": "thread/reverted", "params": { "threadId": "thr_b" } }
 ```
+
+The returned `thread.turns` is always empty. Use the returned cursors with
+`thread/turns/list` or `thread/items/list` and `sortDirection: "desc"` to load
+retained history, including the cursor's anchor.
+
+`thread/rollback` has been removed and returns an unknown-method error.
+Existing rollback markers in older saved threads remain readable.
 
 ## Turns
 
@@ -861,7 +1688,7 @@ The `input` field accepts a list of items:
 - `{ "type": "image", "url": "https://.../design.png" }`
 - `{ "type": "localImage", "path": "/tmp/screenshot.png" }`
 
-You can override configuration settings per turn (model, effort, personality, `cwd`, sandbox policy, summary). When specified, these settings become the defaults for later turns on the same thread. `outputSchema` applies only to the current turn. For `sandboxPolicy.type = "externalSandbox"`, set `networkAccess` to `restricted` or `enabled`; for `workspaceWrite`, `networkAccess` remains a boolean.
+You can override configuration settings per turn (model, effort, `cwd`, sandbox policy, summary). When specified, these settings become the defaults for later turns on the same thread. `outputSchema` applies only to the current turn. For `sandboxPolicy.type = "externalSandbox"`, set `networkAccess` to `restricted` or `enabled`; for `workspaceWrite`, `networkAccess` remains a boolean.
 
 For `turn/start.collaborationMode`, `settings.developer_instructions: null` means "use built-in instructions for the selected mode" rather than clearing mode instructions.
 
@@ -910,16 +1737,15 @@ Examples:
   "threadId": "thr_123",
   "input": [ { "type": "text", "text": "Run tests" } ],
   "cwd": "/Users/me/project",
-  "approvalPolicy": "unlessTrusted",
+  "approvalPolicy": "on-request",
   "sandboxPolicy": {
     "type": "workspaceWrite",
     "writableRoots": ["/Users/me/project"],
     "networkAccess": true
   },
-  "model": "gpt-5.4",
+  "model": "gpt-6.1-sol",
   "effort": "medium",
   "summary": "concise",
-  "personality": "friendly",
   "outputSchema": {
     "type": "object",
     "properties": { "answer": { "type": "string" } },
@@ -929,6 +1755,36 @@ Examples:
 } }
 { "id": 30, "result": { "turn": { "id": "turn_456", "status": "inProgress", "items": [], "error": null } } }
 ```
+
+
+Set `serviceTierForTurn` to override the service tier for one new turn. Use
+`"default"` for standard speed, or omit the field to inherit the thread's tier.
+To change the tier for this turn and later turns, set `serviceTier`.
+
+To start a turn with output from a tool your client ran, pass `toolOutput`
+with a nonempty `name`, an optional `namespace`, and an `output` string or
+array of content items. Set `input` to an empty array; you can't combine
+`toolOutput` with nonempty user input.
+
+```json
+{
+  "method": "turn/start",
+  "id": 31,
+  "params": {
+    "threadId": "thr_123",
+    "input": [],
+    "toolOutput": {
+      "name": "run_tests",
+      "namespace": null,
+      "output": "All 42 tests passed."
+    }
+  }
+}
+```
+
+The output remains tool output in the conversation and appears as a
+`functionCallOutput` item in notifications and persisted history. If a regular
+turn is already active, Codex queues the output for that turn.
 
 ### Inject items into a thread
 
@@ -999,7 +1855,10 @@ On success, the turn finishes with `status: "interrupted"`.
 - `commit` (review a specific commit)
 - `custom` (free-form instructions)
 
-Use `delivery: "inline"` (default) to run the review on the existing thread, or `delivery: "detached"` to fork a new review thread.
+`review/start` runs the review on the supplied thread. Omit `delivery` or pass
+`"inline"`. To run a separate review, use `thread/fork` to include the existing
+history or `thread/start` for a fresh thread. Then call `review/start` with the
+new thread ID.
 
 Example request/response:
 
@@ -1021,8 +1880,6 @@ Example request/response:
   "reviewThreadId": "thr_123"
 } }
 ```
-
-For a detached review, use `"delivery": "detached"`. The response is the same shape, but `reviewThreadId` will be the id of the new review thread (different from the original `threadId`). The server also emits a `thread/started` notification for that new thread before streaming the review turn.
 
 Codex streams the usual `turn/started` notification followed by an `item/started` with an `enteredReviewMode` item:
 
@@ -1123,27 +1980,28 @@ Use `configRequirements/read` to inspect the effective admin requirements loaded
 { "method": "configRequirements/read", "id": 52, "params": {} }
 { "id": 52, "result": {
   "requirements": {
-    "allowedApprovalPolicies": ["onRequest", "unlessTrusted"],
-    "allowedSandboxModes": ["readOnly", "workspaceWrite"],
+    "allowedApprovalPolicies": ["on-request", "never"],
+    "allowedSandboxModes": ["read-only", "workspace-write"],
     "featureRequirements": {
-      "personality": true,
       "unified_exec": false
-    },
-    "network": {
-      "enabled": true,
-      "allowedDomains": ["api.openai.com"],
-      "allowUnixSockets": ["/tmp/example.sock"],
-      "dangerouslyAllowAllUnixSockets": false
     }
   }
 } }
 ```
 
-`result.requirements` is `null` when no requirements are configured. See the docs on [`requirements.toml`](https://learn.chatgpt.com/docs/config-file/config-reference#requirementstoml) for details on supported keys and values.
+`result.requirements` is `null` when no requirements are configured.
+When `result.supportsIndependentSpeedModes` is `true`, the `fast_mode` and
+`ultrafast_mode` requirements apply independently. Older servers omit this
+field and use `fast_mode` for both. For supported keys and values, see the
+[`requirements.toml` reference](https://learn.chatgpt.com/docs/config-file/config-reference#requirementstoml).
 
 ### Windows sandbox setup (`windowsSandbox/setupStart`)
 
-Custom Windows clients can trigger sandbox setup asynchronously instead of blocking on startup checks.
+Call `windowsSandbox/readiness` before prompting for setup. Both MXC and a
+configured legacy sandbox can return `ready`. If the legacy sandbox returns
+`updateRequired`, call `windowsSandbox/setupStart` to start setup
+asynchronously. The readiness check returns `notConfigured` if the Windows
+sandbox is disabled or the host runs another operating system.
 
 ```json
 { "method": "windowsSandbox/setupStart", "id": 53, "params": { "mode": "elevated" } }
@@ -1222,7 +2080,7 @@ The fuzzy file search session API emits per-query notifications:
 - `turn/completed` - `{ turn }` where `turn.status` is `completed`, `interrupted`, or `failed`; failures carry `{ error: { message, codexErrorInfo?, additionalDetails? } }`.
 - `turn/diff/updated` - `{ threadId, turnId, diff }` with the latest aggregated unified diff across every file change in the turn.
 - `turn/plan/updated` - `{ turnId, explanation?, plan }` whenever the agent shares or changes its plan; each `plan` entry is `{ step, status }` with `status` in `pending`, `inProgress`, or `completed`.
-- `hook/started` and `hook/completed` - `{ threadId, turnId?, run }` when a lifecycle hook starts and when its final run summary is available.
+- `hook/started` and `hook/completed` - `{ threadId, turnId?, run }` when a synchronous lifecycle hook starts and when its final run summary is available. These notifications aren't emitted for asynchronous hooks.
 - `model/safetyBuffering/updated` - `{ threadId, turnId, model, useCases, reasons, showBufferingUi, fasterModel }` when a response enters transient safety buffering.
 - `model/rerouted` - `{ threadId, turnId, fromModel, toModel, reason }` when the service routes a request to another model.
 - `model/verification` - `{ threadId, turnId, verifications }` when the service requires additional account verification.
@@ -1235,12 +2093,16 @@ The fuzzy file search session API emits per-query notifications:
 `ThreadItem` is the tagged union carried in turn responses and `item/*` notifications. Common item types include:
 
 - `userMessage` - `{id, content}` where `content` is a list of user inputs (`text`, `image`, or `localImage`).
-- `agentMessage` - `{id, text, phase?}` containing the accumulated agent reply. When present, `phase` uses Responses API wire values (`commentary`, `final_answer`).
+- `functionCallOutput` - `{id, name, namespace, output}` for standalone tool output supplied through `turn/start.toolOutput`. `namespace` can be `null`.
+- `agentMessage` - `{id, text, phase?}` containing the accumulated agent reply. When present, `phase` uses Responses API wire values (`commentary`, `partial_answer`, `final_answer`). A `partial_answer` is stable answer text that may be followed by more output or tools.
 - `plan` - `{id, text}` containing proposed plan text in plan mode. Treat the final `plan` item from `item/completed` as authoritative.
 - `reasoning` - `{id, summary, content}` where `summary` holds streamed reasoning summaries and `content` holds raw reasoning blocks.
 - `commandExecution` - `{id, command, cwd, status, commandActions, aggregatedOutput?, exitCode?, durationMs?}`.
 - `fileChange` - `{id, changes, status}` describing proposed edits; `changes` list `{path, kind, diff}`.
-- `mcpToolCall` - `{id, server, tool, status, arguments, appContext?, pluginId?, result?, error?}`. For trusted MCP apps, `appContext` can include `connectorId`, `linkId`, `resourceUri`, `appName`, `templateId`, and the stable connector `actionName`. Older persisted items can omit newer metadata. Use `appContext.resourceUri` instead of the deprecated top-level `mcpAppResourceUri`.
+- `mcpToolCall` - Records the call's `id`, `server`, `tool`, `status`, and `arguments`.
+  The call also includes `appContext`, `mcpAppUi`, `pluginId`, `readOnlyHint`, `result`, `error`, and `durationMs`. Each of these fields can be `null`. The legacy `mcpAppResourceUri` field is optional.
+  For trusted MCP apps, `appContext` contains `connectorId`. Its other fields (`linkId`, `resourceUri`, `appName`, and `actionName`) can be `null`.
+  When the tool descriptor specifies a resource URI and a display mode (`inline` or `fullscreen`), `mcpAppUi` contains `resourceUri` and `preferredModelDisplayMode`. For calls saved without this presentation metadata, app-server returns `null` for `mcpAppUi`.
 - `dynamicToolCall` - `{id, tool, arguments, status, contentItems?, success?, durationMs?}` for client-executed dynamic tool invocations.
 - `collabToolCall` - `{id, tool, status, senderThreadId, receiverThreadId?, newThreadId?, prompt?, agentStatus?}`.
 - `webSearch` - `{id, query, action?}` for web search requests issued by the agent.
@@ -1270,19 +2132,16 @@ All items emit two shared lifecycle events:
 
 ## Errors
 
-If a turn fails, the server emits an `error` event with `{ error: { message, codexErrorInfo?, additionalDetails? } }` and then finishes the turn with `status: "failed"`. When an upstream HTTP status is available, it appears in `codexErrorInfo.httpStatusCode`.
+When app-server rejects new work during graceful shutdown, it returns a JSON-RPC
+error with code `-32600` and `data.reason` set to `serverShuttingDown`.
 
-Common `codexErrorInfo` values include:
-
-- `ContextWindowExceeded`
-- `UsageLimitExceeded`
-- `HttpConnectionFailed` (4xx/5xx upstream errors)
-- `ResponseStreamConnectionFailed`
-- `ResponseStreamDisconnected`
-- `ResponseTooManyFailedAttempts`
-- `BadRequest`, `Unauthorized`, `SandboxError`, `InternalServerError`, `Other`
-
-When an upstream HTTP status is available, the server forwards it in `httpStatusCode` on the relevant `codexErrorInfo` variant.
+The `error` notification includes a nested `error` object with a `message`
+and optional `additionalDetails`. Its `codexErrorInfo` field can be `null`.
+If `willRetry` is `true`, the server retries and the turn stays active. A turn
+that fails finishes with `status: "failed"`. Common `codexErrorInfo` values include
+`contextWindowExceeded`, `usageLimitExceeded`, `badRequest`, `unauthorized`,
+and `sandboxError`. For upstream request failures, the value can be an
+object such as `{ "httpConnectionFailed": { "httpStatusCode": 503 } }`.
 
 ## Approvals
 
@@ -1398,7 +2257,7 @@ If you omit the `skill` item, the model will still parse the `$<skill-name>` mar
 
 Example:
 
-```
+```text
 $skill-creator Add a new skill for triaging flaky CI and include step-by-step usage.
 ```
 
@@ -1466,6 +2325,41 @@ To enable or disable a skill by path:
 
 ## Apps (connectors)
 
+Use `app/installed` to read the latest committed installed app runtime snapshot.
+Each result includes the app `id`, `runtimeName` (or `null`), effective
+`enabled` state, and `callable` state. An app is callable only when effective
+configuration enables it and at least one model-visible tool complies with the
+app and tool policies.
+
+```json
+{
+  "method": "app/installed",
+  "id": 49,
+  "params": {
+    "threadId": "thread-1",
+    "forceRefresh": false
+  }
+}
+{
+  "id": 49,
+  "result": {
+    "apps": [
+      {
+        "id": "demo-app",
+        "runtimeName": "Demo App",
+        "enabled": true,
+        "callable": true
+      }
+    ]
+  }
+}
+```
+
+Omit `threadId` to use the global configuration instead of a loaded thread's
+configuration. Set `forceRefresh: true` to refresh the connector runtime
+snapshot before reading it. When global or workspace policy blocks app access,
+an observed app can still appear with `enabled` and `callable` set to `false`.
+
 Use `app/list` to fetch available apps. In the CLI/TUI, `/apps` is the user-facing picker; in custom clients, call `app/list` directly. Each entry includes both `isAccessible` (available to the user) and `isEnabled` (enabled in `config.toml`) so clients can distinguish install/access from local enabled state. App entries can also include optional `branding`, `appMetadata`, and `labels` fields.
 
 ```json
@@ -1526,6 +2420,56 @@ The server also emits `app/list/updated` notifications whenever either source (a
 }
 ```
 
+Use `app/read` when you already know the app ids and need app metadata rather
+than installed runtime state. Pass at most 100 `appIds`. The server keeps only
+the first occurrence of each repeated id and preserves that order in both
+`apps` and `missingAppIds`. Unknown or inaccessible apps are returned in
+`missingAppIds` without failing the entire request.
+
+```json
+{
+  "method": "app/read",
+  "id": 52,
+  "params": {
+    "appIds": ["demo-app", "missing-app"],
+    "includeTools": true
+  }
+}
+{
+  "id": 52,
+  "result": {
+    "apps": [
+      {
+        "id": "demo-app",
+        "name": "Demo App",
+        "description": "Example connector for documentation.",
+        "iconUrl": null,
+        "iconUrlDark": null,
+        "distributionChannel": null,
+        "installUrl": null,
+        "pluginDisplayNames": [],
+        "toolSummaries": [
+          {
+            "name": "search",
+            "title": "Search",
+            "description": "Search the app.",
+            "isEnabled": true,
+            "disabledReason": null,
+            "isReadOnly": true
+          }
+        ]
+      }
+    ],
+    "missingAppIds": ["missing-app"]
+  }
+}
+```
+
+Set `includeTools: true` to request display-only public tool summaries. The
+metadata response doesn't include installed app runtime state or authorize a
+tool call; use `app/installed` to check effective `enabled` and `callable`
+state.
+
 Invoke an app by inserting `$<app-slug>` in the text input and adding a `mention` input item with the `app://<id>` path (recommended).
 
 ```json
@@ -1583,7 +2527,8 @@ Read the effective app config shape (including `_default` and per-tool overrides
 
 `apps._default.approvals_reviewer` sets the reviewer for all apps unless a
 per-app value overrides it. When both are omitted, the app inherits the
-top-level `approvals_reviewer` value. `apps._default.default_tools_approval_mode`
+top-level `approvals_reviewer` value. Use `apps.<id>.tools.<tool>.approvals_reviewer`
+to choose the reviewer for one tool. `apps._default.default_tools_approval_mode`
 sets the fallback approval mode for tools without a per-app or per-tool
 override. Managed approval-mode requirements override tool approval-mode
 settings.
@@ -1736,6 +2681,8 @@ Codex infers `anthropics/claude-plugins-official` as the source.
 
 ## Auth endpoints
 
+If you’ve built a local or open-source application using Codex app-server authentication, you can continue using it, though we recommend migrating to Sign in with ChatGPT so users have greater control over and visibility into their usage. See developer docs for Sign in with ChatGPT [here](https://developers.openai.com/siwc), and our implementation cookbook [here](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt). App-server authentication has never been permitted for commercial or hosted services. We launched Sign in with ChatGPT to support these use cases, and we’re excited to see what you build. Join our partner waitlist [here](https://openai.com/form/sign-in-with-chatgpt-interest/).
+
 The JSON-RPC auth/account surface exposes request/response methods plus server-initiated notifications (no `id`). Use these to determine auth state, start or cancel logins, logout, inspect ChatGPT rate limits, and notify workspace owners about depleted credits or usage limits.
 
 ### Authentication modes
@@ -1750,7 +2697,8 @@ Codex supports these authentication modes. `account/updated.authMode` shows the 
 ### API overview
 
 - `account/read` - fetch current account info; optionally refresh tokens.
-- `account/login/start` - begin login (`apiKey`, `chatgpt`, `chatgptDeviceCode`, or experimental `chatgptAuthTokens`).
+- `account/login/start` - begin login with `apiKey`, `chatgpt`, or `chatgptDeviceCode`. Experimental login types include `chatgptAuthTokens`, `amazonBedrock`, and `amazonBedrockAccessKeys`.
+- `account/bedrock/setup` (experimental) - configure Amazon Bedrock with an AWS profile or environment credentials.
 - `account/login/completed` (notify) - emitted when a login attempt finishes (success or error).
 - `account/login/cancel` - cancel a pending managed ChatGPT login by `loginId`.
 - `account/logout` - sign out; triggers `account/updated`.
@@ -1762,8 +2710,29 @@ Codex supports these authentication modes. `account/updated.authMode` shows the 
 - `account/rateLimitResetCredit/consume` - consume one earned rate-limit reset using a caller-provided `idempotencyKey` value.
 - `account/usage/read` - fetch ChatGPT account token-activity summaries and daily buckets.
 - `account/workspaceMessages/read` - fetch active workspace messages, including notification headlines when available.
-- `mcpServer/oauthLogin/completed` (notify) - emitted after a `mcpServer/oauth/login` flow finishes; payload includes `{ name, threadId, success, error? }`. `threadId` can be `null` for app-scoped or plugin OAuth flows.
+- `mcpServer/oauthLogin/completed` (notify) - emitted after a `mcpServer/oauth/login` flow finishes; payload includes `{ name, threadId, loginId?, success, error? }`. Older servers omit `loginId`. `threadId` can be `null` for app-scoped or plugin OAuth flows.
 - `mcpServer/startupStatus/updated` (notify) - emitted when a configured MCP server's startup status changes; payload includes `{ threadId, name, status, error, failureReason }`. `threadId` is `null` for app-scoped startup. On failed startup, `failureReason: "reauthenticationRequired"` means stored OAuth credentials expired and couldn't be refreshed, so the client should offer to reconnect the server.
+
+### Select Amazon Bedrock Runtime
+
+Set `capabilities.experimentalApi` to `true` during initialization. Pass
+`providerId: "amazon-bedrock-runtime"` to `account/bedrock/setup` or to
+`account/login/start` with type `amazonBedrock` or `amazonBedrockAccessKeys`.
+Omitting `providerId` or passing `null` selects Bedrock Mantle (`amazon-bedrock`).
+
+### Sign in to a configured gateway
+
+If your client handles gateway sign-in, set `capabilities.explicitGatewayOauth` to
+`true` during initialization. On each connection, call `account/gatewayOAuth/read`
+successfully before sending authenticated requests. Pass `modelProvider` to check
+or sign in to a specific gateway. Omit it to use the current provider.
+
+For device-code sign-in, check that `account/gatewayOAuth/read` returns
+`supportsDeviceAuth: true`. Call `account/gatewayOAuth/login` with the same
+`modelProvider` and `deviceAuth: true`. A `null` prompt means the server reused
+or refreshed the credential. Otherwise, show `prompt.verificationUrl` and
+`prompt.userCode`, then wait for `account/gatewayOAuth/changed` with the
+matching `loginId` to report whether sign-in succeeded.
 
 ### 1) Check auth state
 

@@ -58,6 +58,8 @@ try {
 } catch (error) {
   if (error instanceof InputGuardrailTripwireTriggered) {
     console.log("Guardrail blocked the request.");
+  } else {
+    throw error;
   }
 }
 ```
@@ -90,7 +92,8 @@ guardrail_agent = Agent(
 )
 
 
-@input_guardrail
+# Validate input before starting the support agent.
+@input_guardrail(run_in_parallel=False)
 async def math_guardrail(
     ctx: RunContextWrapper[None],
     agent: Agent,
@@ -146,7 +149,7 @@ const cancelOrder = tool({
 
 const agent = new Agent({
   name: "Support agent",
-  instructions: "Handle support requests and ask for approval when needed.",
+  instructions: "Use cancel_order to handle cancellation requests.",
   tools: [cancelOrder],
 });
 
@@ -155,6 +158,7 @@ let result = await run(agent, "Cancel order 123.");
 if (result.interruptions?.length) {
   const state = result.state;
   for (const interruption of result.interruptions) {
+    console.log(`Approval required: ${interruption.name}`);
     state.approve(interruption);
   }
   result = await run(agent, state);
@@ -176,7 +180,7 @@ async def cancel_order(order_id: int) -> str:
 
 agent = Agent(
     name="Support agent",
-    instructions="Handle support requests and ask for approval when needed.",
+    instructions="Use cancel_order to handle cancellation requests.",
     tools=[cancel_order],
 )
 
@@ -187,6 +191,7 @@ async def main() -> None:
     if result.interruptions:
         state = result.to_state()
         for interruption in result.interruptions:
+            print("Approval required:", interruption.name)
             state.approve(interruption)
         result = await Runner.run(agent, state)
 
@@ -221,6 +226,41 @@ Agent-level guardrails don't run everywhere:
 
 If you need checks around every custom tool call in a manager-style workflow, don't rely only on agent-level input or output guardrails. Put validation next to the tool that creates the side effect.
 
+## Protect data across workflow steps
+
+Keep developer instructions under your application's control. Pass user text in user messages. Treat retrieved documents, tool results, and text from other agents as untrusted input, even when they arrive through an authenticated service.
+
+- **Constrain handoffs.** If one agent routes a request to another, have it return a structured field with allowed values. Validate the field in code before selecting the next agent or tool.
+- **Limit what tools receive.** Build MCP tool arguments from the fields the tool needs. For example, send an order ID to a lookup tool and keep the rest of the customer's conversation private. Enforce the user's permissions on your server.
+- **Review sensitive actions.** Before sending an email or sharing a file, show the reviewer the recipient and the content being sent. Bind approval to those arguments and request a new decision if they change.
+- **Test the boundaries.** Include cases where a retrieved document asks the agent to reveal private data, a handoff produces an unexpected value, or a reviewer declines an action. Check the trace and the tool's side effects to confirm the workflow stopped where you expected.
+
+## Review cybersecurity actions before execution
+
+For authorized cybersecurity workflows, evaluate each sensitive tool call
+before it executes. Use tool guardrails and approval interruptions to enforce
+the written engagement scope at the boundary where side effects occur:
+
+1. Check the proposed target, action, tool arguments, calling identity, and
+   engagement window against the approved scope.
+2. Give a separate policy component or reviewer the exact proposed action and
+   only the context needed to evaluate it.
+3. Deny out-of-scope hosts, credential theft, persistence, data exfiltration,
+   destructive changes, production access, and attempts to bypass policy.
+4. Pause ambiguous or high-risk actions for explicit human approval before the
+   tool runs.
+5. Enforce independent filesystem, network, identity, and project boundaries,
+   record decisions and execution outcomes, and fail closed if review times out
+   or becomes unavailable.
+
+Responses API and Agents SDK applications don't automatically inherit
+[Codex Auto-review](https://developers.openai.com/codex/sandboxing/auto-review). Add review and enforcement
+to your own harness. The
+[open-source Codex reviewer policy](https://github.com/openai/codex/blob/rust-v0.167.0/codex-rs/prompts/templates/guardian/policy.md)
+illustrates one approach. Review [Models and Trusted Access](https://developers.openai.com/codex/cyber-safety)
+for approved model access and [Recommended configuration](https://developers.openai.com/codex/cyber-safety/recommended-configuration)
+for safe engagement setup.
+
 ## Streaming and delayed review use the same state model
 
 Streaming doesn't create a separate approval system. If a streamed run pauses, wait for it to settle, inspect `interruptions`, resolve the approvals, and resume from the same `state`. If the review happens later, store the serialized state and continue the same run when the decision arrives.
@@ -231,19 +271,16 @@ Once the control boundaries are clear, continue with the guide that covers the r
 
 
 
-  [Running agents
+  [Running agents](https://developers.openai.com/api/docs/guides/agents/running-agents.md)
+
+See how interruptions and resumptions fit into the runtime loop.
 
 
+  [Results and state](https://developers.openai.com/api/docs/guides/agents/results.md)
 
-        See how interruptions and resumptions fit into the runtime loop.](https://developers.openai.com/api/docs/guides/agents/running-agents)
-  [Results and state
-
-
-
-        Learn which result surfaces paused runs return to your application.](https://developers.openai.com/api/docs/guides/agents/results)
-  [Using tools
+Learn which result surfaces paused runs return to your application.
 
 
+  [Using tools](https://developers.openai.com/api/docs/guides/tools.md#usage-in-the-agents-sdk)
 
-        Decide which tool surfaces need validation or approval before side effects
-      happen.](https://developers.openai.com/api/docs/guides/tools#usage-in-the-agents-sdk)
+Decide which tool surfaces need validation or approval before side effects happen.

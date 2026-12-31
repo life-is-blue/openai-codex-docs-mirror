@@ -42,7 +42,11 @@ The model cannot cite material that has not been presented clearly. Whether mate
 - Readable Text: Clearly formatted source material.
 - Metadata (optional): URLs, timestamps, titles, and similar context.
 
-Example citable material
+
+
+### Example citable material
+
+
 
 ```text
 Citation Marker: {CITATION_START}cite{CITATION_DELIMITER}file0{CITATION_STOP}
@@ -54,6 +58,10 @@ Updated: 2026-03-01
 [L2] Additional remote days require manager approval.
 [L3] Exceptions may apply for approved accommodations.
 ```
+
+
+
+
 
 **Source IDs vs. locators:** A source ID is a stable,
   model-generated identifier such as `block1`. A locator is the
@@ -125,7 +133,11 @@ If you want to define your own prompt, define:
 - what formats are forbidden.
 - what to do when support is missing.
 
-Recommended prompt instructions
+
+
+### Recommended prompt instructions
+
+
 
 Clearly instruct the model using the following format:
 
@@ -160,7 +172,15 @@ You *must* cite any results you use from this tool using the:
 - Do not attempt to cite items without a corresponding citation marker, as they are not meant to be cited.
 - You MUST include line ranges in your citations.
 
-Optional instructions for higher-quality grounding
+
+
+
+
+
+
+### Optional instructions for higher-quality grounding
+
+
 
 The following rules are often worth including when you need higher-quality grounding behavior. Adapt this section based on your use case requirements.
 
@@ -180,6 +200,10 @@ Remember, the quality of a domain/source depends on the context.
 </extra_considerations_for_citations>
 ```
 
+
+
+
+
 ## Parse citations
 
 Once the model emits citations, you need to extract them from the response text
@@ -193,13 +217,101 @@ locators while preserving character offsets in the original text.
 This example supports line locators only and should be adapted if your system
 uses a different locator format.
 
-Post-processor examples
+
+
+### Post-processor examples
+
 
 Citation parsing helpers
 
+```typescript
+const CITATION_START = "\uE200";
+const CITATION_DELIMITER = "\uE202";
+const CITATION_STOP = "\uE201";
+
+const SOURCE_ID_RE = /^[A-Za-z0-9_-]+$/;
+const LINE_LOCATOR_RE = /^L\d+(?:-L\d+)?$/;
+
+// Extract citations such as:
+//
+//   {CITATION_START}cite{CITATION_DELIMITER}turn0file0{CITATION_STOP}
+//   {CITATION_START}cite{CITATION_DELIMITER}turn0file0{CITATION_DELIMITER}L8-L13{CITATION_STOP}
+//   {CITATION_START}cite{CITATION_DELIMITER}turn0search0{CITATION_DELIMITER}turn1news2{CITATION_STOP}
+function extractCitations(text: string, { families = ["cite"] } = {}) {
+  if (families.length === 0) {
+    return [];
+  }
+
+  const familyPattern = families
+    .map((family) => family.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
+
+  const tokenRe = new RegExp(
+    `${CITATION_START}(?<family>${familyPattern})${CITATION_DELIMITER}(?<body>[\\s\\S]*?)${CITATION_STOP}`,
+    "g"
+  );
+
+  const citations = [];
+
+  for (const match of text.matchAll(tokenRe)) {
+    const body = match.groups?.body ?? "";
+    const parts = body
+      .split(CITATION_DELIMITER)
+      .map((part: string) => part.trim())
+      .filter(Boolean);
+
+    if (parts.length === 0) {
+      continue;
+    }
+
+    let locator = null;
+    const lastPart = parts[parts.length - 1];
+    if (LINE_LOCATOR_RE.test(lastPart)) {
+      locator = parts.pop() ?? null;
+    }
+
+    if (
+      parts.length === 0 ||
+      parts.some((part: string) => !SOURCE_ID_RE.test(part))
+    ) {
+      continue;
+    }
+
+    citations.push({
+      raw: match[0],
+      family: match.groups?.family ?? "",
+      source_ids: parts,
+      locator,
+      start: match.index ?? 0,
+      end: (match.index ?? 0) + match[0].length,
+    });
+  }
+
+  return citations;
+}
+
+function stripCitations(
+  text: string,
+  citations: ReturnType<typeof extractCitations>
+) {
+  let cleanText = text;
+  const sortedCitations = Array.from(citations).sort(
+    (left, right) => right.start - left.start
+  );
+
+  for (const citation of sortedCitations) {
+    cleanText =
+      cleanText.slice(0, citation.start) + cleanText.slice(citation.end);
+  }
+
+  return cleanText;
+}
+```
+
 ```python
 import re
-from typing import Iterable, TypedDict
+from collections.abc import Iterable
+from typing import TypedDict
 
 CITATION_START = "\ue200"
 CITATION_DELIMITER = "\ue202"
@@ -286,104 +398,214 @@ def strip_citations(text: str, citations: Iterable[Citation]) -> str:
     return clean_text
 ```
 
-```javascript
-const CITATION_START = "\uE200";
-const CITATION_DELIMITER = "\uE202";
-const CITATION_STOP = "\uE201";
+```go
+// Start and End are UTF-8 byte offsets, suitable for Go string slicing.
+type Citation struct {
+	Raw, Family string
+	SourceIDs   []string
+	Locator     string
+	Start, End  int
+}
 
-const SOURCE_ID_RE = /^[A-Za-z0-9_-]+$/;
-const LINE_LOCATOR_RE = /^L\d+(?:-L\d+)?$/;
+var sourceID = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+var lineLocator = regexp.MustCompile(`^L\d+(?:-L\d+)?$`)
 
-/**
- * @typedef {Object} Citation
- * @property {string} raw
- * @property {string} family
- * @property {string[]} source_ids
- * @property {string | null} locator
- * @property {number} start
- * @property {number} end
- */
+func extractCitations(text string, families []string) []Citation {
+	citations := []Citation{}
+	if len(families) == 0 {
+		return citations
+	}
+	escaped := make([]string, len(families))
+	for i, family := range families {
+		escaped[i] = regexp.QuoteMeta(family)
+	}
+	token := regexp.MustCompile("(?s)\uE200(" + strings.Join(escaped, "|") + ")\uE202(.*?)\uE201")
+	for _, match := range token.FindAllStringSubmatchIndex(text, -1) {
+		parts := []string{}
+		for _, part := range strings.Split(text[match[4]:match[5]], "\uE202") {
+			if part = strings.TrimSpace(part); part != "" {
+				parts = append(parts, part)
+			}
+		}
+		locator := ""
+		if len(parts) > 0 && lineLocator.MatchString(parts[len(parts)-1]) {
+			locator = parts[len(parts)-1]
+			parts = parts[:len(parts)-1]
+		}
+		valid := len(parts) > 0
+		for _, part := range parts {
+			if !sourceID.MatchString(part) {
+				valid = false
+				break
+			}
+		}
+		if valid {
+			citations = append(citations, Citation{
+				text[match[0]:match[1]],
+				text[match[2]:match[3]],
+				parts,
+				locator,
+				match[0],
+				match[1],
+			})
+		}
+	}
+	return citations
+}
+func stripCitations(text string, citations []Citation) string {
+	sorted := append([]Citation(nil), citations...)
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i].Start > sorted[j].Start
+	})
+	for _, citation := range sorted {
+		text = text[:citation.Start] + text[citation.End:]
+	}
+	return text
+}
+```
 
-/**
- * Extract citations such as:
- *
- *   {CITATION_START}cite{CITATION_DELIMITER}turn0file0{CITATION_STOP}
- *   {CITATION_START}cite{CITATION_DELIMITER}turn0file0{CITATION_DELIMITER}L8-L13{CITATION_STOP}
- *   {CITATION_START}cite{CITATION_DELIMITER}turn0search0{CITATION_DELIMITER}turn1news2{CITATION_STOP}
- *
- * @param {string} text
- * @param {{ families?: string[] }} [options]
- * @returns {Citation[]}
- */
-function extractCitations(text, { families = ["cite"] } = {}) {
-  if (families.length === 0) {
-    return [];
-  }
+```java
+import java.util.*;
+import java.util.regex.Pattern;
 
-  const familyPattern = families
-    .map((family) => family.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|");
+// Java string offsets are UTF-16 code units, matching substring().
+record Citation(
+    String raw, String family, List<String> sourceIds, String locator, int start, int end) {}
 
-  const tokenRe = new RegExp(
-    `\uE200(?<family>${familyPattern})\uE202(?<body>[\\s\\S]*?)\uE201`,
-    "g"
-  );
+static final Pattern SOURCE_ID = Pattern.compile("^[A-Za-z0-9_-]+$");
+static final Pattern LINE_LOCATOR = Pattern.compile("^L\\d+(?:-L\\d+)?$");
 
-  /** @type {Citation[]} */
-  const citations = [];
-
-  for (const match of text.matchAll(tokenRe)) {
-    const body = match.groups?.body ?? "";
-    const parts = body
-      .split(CITATION_DELIMITER)
-      .map((part) => part.trim())
-      .filter(Boolean);
-
-    if (parts.length === 0) {
+static List<Citation> extractCitations(String text, List<String> families) {
+  var citations = new ArrayList<Citation>();
+  if (families.isEmpty()) return citations;
+  var familyPattern =
+      families.stream().map(Pattern::quote).collect(java.util.stream.Collectors.joining("|"));
+  var matcher =
+      Pattern.compile("\uE200(" + familyPattern + ")\uE202(.*?)\uE201", Pattern.DOTALL)
+          .matcher(text);
+  while (matcher.find()) {
+    var parts =
+        new ArrayList<>(
+            Arrays.stream(matcher.group(2).split("\uE202"))
+                .map(String::strip)
+                .filter(s -> !s.isEmpty())
+                .toList());
+    String locator = null;
+    if (!parts.isEmpty() && LINE_LOCATOR.matcher(parts.get(parts.size() - 1)).matches())
+      locator = parts.remove(parts.size() - 1);
+    if (parts.isEmpty() || parts.stream().anyMatch(s -> !SOURCE_ID.matcher(s).matches()))
       continue;
-    }
-
-    let locator = null;
-    const lastPart = parts[parts.length - 1];
-    if (LINE_LOCATOR_RE.test(lastPart)) {
-      locator = parts.pop() ?? null;
-    }
-
-    if (parts.length === 0 || parts.some((part) => !SOURCE_ID_RE.test(part))) {
-      continue;
-    }
-
-    citations.push({
-      raw: match[0],
-      family: match.groups?.family ?? "",
-      source_ids: parts,
-      locator,
-      start: match.index ?? 0,
-      end: (match.index ?? 0) + match[0].length,
-    });
+    citations.add(
+        new Citation(
+            matcher.group(),
+            matcher.group(1),
+            List.copyOf(parts),
+            locator,
+            matcher.start(),
+            matcher.end()));
   }
-
   return citations;
 }
 
-/**
- * @param {string} text
- * @param {Iterable<Citation>} citations
- * @returns {string}
- */
-function stripCitations(text, citations) {
-  let cleanText = text;
-  const sortedCitations = Array.from(citations).sort(
-    (left, right) => right.start - left.start
-  );
-
-  for (const citation of sortedCitations) {
-    cleanText = cleanText.slice(0, citation.start) + cleanText.slice(citation.end);
-  }
-
-  return cleanText;
+static String stripCitations(String text, List<Citation> citations) {
+  var sorted = new ArrayList<>(citations);
+  sorted.sort(Comparator.comparingInt(Citation::start).reversed());
+  for (var citation : sorted)
+    text = text.substring(0, citation.start()) + text.substring(citation.end());
+  return text;
 }
 ```
+
+```csharp
+using System.Text.RegularExpressions;
+
+private sealed record Citation(string Raw, string Family, string[] SourceIds, string? Locator, int Start, int End);
+
+private static List<Citation> ExtractCitations(string text, params string[] families)
+{
+    if (families.Length == 0) return [];
+    string familyPattern = string.Join("|", families.Select(Regex.Escape));
+    Regex tokens = new($"\uE200(?<family>{familyPattern})\uE202(?<body>.*?)\uE201", RegexOptions.Singleline);
+    List<Citation> citations = [];
+    foreach (Match match in tokens.Matches(text))
+    {
+        List<string> parts = match.Groups["body"].Value.Split('\uE202')
+            .Select(part => part.Trim()).Where(part => part.Length > 0).ToList();
+        if (parts.Count == 0) continue;
+        string? locator = null;
+        if (Regex.IsMatch(parts[^1], @"\AL[0-9]+(?:-L[0-9]+)?\z"))
+        {
+            locator = parts[^1];
+            parts.RemoveAt(parts.Count - 1);
+        }
+        if (parts.Count == 0 || parts.Any(part => !Regex.IsMatch(part, @"\A[A-Za-z0-9_-]+\z"))) continue;
+        citations.Add(new(match.Value, match.Groups["family"].Value, parts.ToArray(), locator,
+            match.Index, match.Index + match.Length));
+    }
+    return citations;
+}
+
+private static string StripCitations(string text, IEnumerable<Citation> citations)
+{
+    foreach (Citation citation in citations.OrderByDescending(citation => citation.Start))
+        text = text.Remove(citation.Start, citation.End - citation.Start);
+    return text;
+}
+```
+
+```ruby
+CITATION_START = "\u{E200}"
+CITATION_DELIMITER = "\u{E202}"
+CITATION_STOP = "\u{E201}"
+
+SOURCE_ID_RE = /\A[A-Za-z0-9_-]+\z/
+LINE_LOCATOR_RE = /\AL\d+(?:-L\d+)?\z/
+
+def extract_citations(text, families: ["cite"])
+  return [] if families.empty?
+
+  family_pattern = families.map { |family| Regexp.escape(family) }.join("|")
+  token_re = Regexp.new(
+    "#{Regexp.escape(CITATION_START)}" \
+      "(?<family>#{family_pattern})" \
+      "#{Regexp.escape(CITATION_DELIMITER)}" \
+      "(?<body>.*?)" \
+      "#{Regexp.escape(CITATION_STOP)}",
+    Regexp::MULTILINE
+  )
+
+  text.enum_for(:scan, token_re).map do
+    match = Regexp.last_match
+    next unless match
+
+    body = match[:body]
+    next unless body
+
+    parts = body.split(CITATION_DELIMITER).map(&:strip).reject(&:empty?)
+    locator = parts.pop if parts.last&.match?(LINE_LOCATOR_RE)
+    next if parts.empty? || parts.any? { |part| !part.match?(SOURCE_ID_RE) }
+
+    {
+      raw: match[0],
+      family: match[:family],
+      source_ids: parts,
+      locator: locator,
+      start: match.begin(0),
+      end: match.end(0)
+    }
+  end.compact
+end
+
+def strip_citations(text, citations)
+  citations.sort_by { |citation| -citation.fetch(:start) }.each_with_object(text.dup) do |citation, clean|
+    clean[citation.fetch(:start)...citation.fetch(:end)] = ""
+  end
+end
+```
+
+
+
+
 
 
 If your source IDs use a different shape, update `SOURCE_ID_RE` to match your
@@ -406,7 +628,11 @@ You should choose the citable units based on the precision required for your use
 
 The examples below show a few recommended tool output formats. The underlying tool may vary by application, but what matters most is that the output is presented in a clear, stable structure like these examples.
 
-Line-level example
+
+
+##### Line-level example
+
+
 
 The following is an example of the tool call output:
 
@@ -422,7 +648,15 @@ Citation Marker: {CITATION_START}cite{CITATION_DELIMITER}turn0file1{CITATION_STO
 
 Here, `turn0file0` is the stable source ID. The line numbers are the locators.
 
-Block-level example
+
+
+
+
+
+
+##### Block-level example
+
+
 
 The following is an example of the tool call output:
 
@@ -439,6 +673,10 @@ Citation Marker: {CITATION_START}cite{CITATION_DELIMITER}turn0file1{CITATION_STO
 ```
 
 If you want block-level citations instead of line-level citations, the recommended option is to make each retrieved block its own stable source ID and still cite it with the same two-field cite shape, for example `{CITATION_START}cite{CITATION_DELIMITER}turn0file0{CITATION_STOP}`, rather than inventing a completely different citation family.
+
+
+
+
 
 #### Write prompt instructions
 
@@ -542,6 +780,6 @@ The Court held that the District Court lacked personal jurisdiction over the pet
 
 **Note:** OpenAI-hosted tools such as web search provide
   automatic inline citations. If you want to use hosted tools instead, see the 
-  [tools overview](https://developers.openai.com/api/docs/guides/tools), 
-  [web search guide](https://developers.openai.com/api/docs/guides/tools-web-search), and 
-  [file search guide](https://developers.openai.com/api/docs/guides/tools-file-search).
+  [tools overview](https://developers.openai.com/api/docs/guides/tools.md), 
+  [web search guide](https://developers.openai.com/api/docs/guides/tools-web-search.md), and 
+  [file search guide](https://developers.openai.com/api/docs/guides/tools-file-search.md).

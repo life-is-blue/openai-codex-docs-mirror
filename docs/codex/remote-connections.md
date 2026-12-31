@@ -3,13 +3,24 @@
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
 Remote connections let you access work running on another device or machine.
-In the ChatGPT mobile app, open **Remote** to work with ChatGPT or Codex chats on
-a connected Mac or Windows device. You can also continue work from another
-supported device running the ChatGPT desktop app or connect the app to projects
-on an SSH host.
+In the ChatGPT mobile app for iOS, open **Codex** to work with ChatGPT or Codex
+chats on a connected Mac or Windows device. If your mobile app still shows
+**Remote**, open it instead. You can also continue work from another supported
+device running the ChatGPT desktop app or connect the app to projects on an SSH
+host.
 
 Remote access uses the connected host's projects, chats, files, credentials,
 permissions, plugins, Computer Use, browser setup, and local tools.
+
+
+
+
+## Local computer access with Work Cloud and Remote connections
+
+To continue a Work conversation on desktop, mobile, or web, follow
+[Continue a chat across devices](https://learn.chatgpt.com/docs/use-chatgpt-for-work#continue-work-across-devices). Work Cloud can use approved local
+resources through a connected computer. The instructions below cover connecting
+to a desktop host from Codex or opening a project on an SSH host.
 
 ## What you can do remotely
 
@@ -20,37 +31,37 @@ permissions, plugins, Computer Use, browser setup, and local tools.
 - Get notified when ChatGPT completes a task or needs your attention.
 - Switch between connected hosts and chats.
 
-The next sections cover opening **Remote** in the ChatGPT mobile app to access a
-desktop host. To connect Codex to a project on an SSH host, see
+The next sections cover using the ChatGPT mobile app to access a desktop host.
+To connect Codex to a project on an SSH host, see
 [connect to an SSH host](#connect-to-an-ssh-host).
 
 
 
-  <CodexScreenshot
-    alt="Remote setup screen in the ChatGPT mobile app"
-    lightSrc="/images/codex/app/mobile-setup-light.webp"
-    darkSrc="/images/codex/app/mobile-setup-dark.webp"
-    variant="no-wallpaper"
-    maxHeight="none"
-    maxWidth="420px"
-  />
+  
+    
+
+> Illustration: Mobile connection setup screen in the ChatGPT mobile app
+
+
+  
 
 
 
-<a id="before-you-set-up-mobile-access"></a>
+<a id="before-you-set-up-remote"></a>
 
-## Before you set up Remote
+## Before you set up mobile access
 
-Remote supports hosts running the ChatGPT desktop app on macOS and Windows.
-  You can control a host from ChatGPT on iOS or Android, or from another Mac or
-  Windows device when **Control other devices** is available. Availability can
-  vary by rollout.
+Remote access supports hosts running the ChatGPT desktop app on macOS and
+  Windows. You can control a host from ChatGPT on iOS or Android, or from
+  another Mac or Windows device when **Control other devices** is available.
+  Availability can vary by rollout.
 
 Make sure you have:
 
 - Codex access in the ChatGPT account and workspace you want to use.
-- The latest ChatGPT mobile app on an iOS or Android device. If **Remote**
-  doesn't appear in the app, update ChatGPT first.
+- The latest ChatGPT mobile app on an iOS or Android device. If you don't see
+  **Codex** on iOS or **Remote** in an app that still uses that label, update
+  ChatGPT first.
 - The latest ChatGPT desktop app for macOS or Windows running on a host that's awake,
   online, and signed in to the same account and workspace. Mobile setup starts
   from the app; you can't set it up from the Codex CLI or IDE extension.
@@ -60,9 +71,9 @@ Make sure you have:
 If you use Codex through a ChatGPT workspace, your admin may need to enable
 Remote Control access before you can connect from your phone.
 
-<a id="set-up-mobile-access"></a>
+<a id="set-up-remote"></a>
 
-## Set up Remote
+## Set up mobile access
 
 Start in the ChatGPT desktop app on the host you want to connect. The setup flow
 enables remote access for that host, then shows a QR code you can scan from your
@@ -76,9 +87,11 @@ Existing connections used since June 8, 2026, remain paired. If you haven't
 
 <WorkflowSteps variant="headings">
 
-1. Start Remote setup.
+1. Start setup on your computer.
 
-   Open the app on the host and select **Set up Remote** in the sidebar.
+   Open the ChatGPT desktop app on the host. Go to **Settings** >
+   **Connections** > **Control this Mac or PC**, then select **Set up** or
+   **Add**. Approve remote access and complete any requested verification.
 
 2. Scan the QR code.
 
@@ -87,25 +100,24 @@ Existing connections used since June 8, 2026, remain paired. If you haven't
 
 3. Finish setup in ChatGPT.
 
-   ChatGPT opens the Remote setup flow. Confirm the same ChatGPT account
+   ChatGPT opens the connection setup flow. Confirm the same ChatGPT account
    and workspace, then complete any required multi-factor authentication, SSO,
-   or passkey steps. After setup succeeds, the host appears in Remote on your
-   phone.
+   or passkey steps. After setup succeeds, the host appears in **Codex** on iOS,
+   or **Remote** if your mobile app still shows that label.
 
 4. Review host settings.
 
-   In the app on the host, use **Settings > Connections** to manage connected
+   In the app on the host, use **Settings** > **Connections** to manage connected
    devices. You can also choose whether to keep the computer awake, enable
    Computer Use, or install the Chrome extension.
 
 </WorkflowSteps>
 
-<Illustration description="Connections controls for allowing devices to control this Mac and keeping it awake.">
-  <RemoteConnectionsIllustration
-    view="control-this-mac"
-    ariaLabel="Connections controls for allowing devices to control this Mac and keeping it awake."
-  />
-</Illustration>
+
+
+> Illustration: Connections controls for allowing devices to control this Mac and keeping it awake.
+
+
 
 ## Choose what to connect
 
@@ -201,12 +213,11 @@ On a Mac or Windows device where the feature is available, use **Settings >
 Connections > Control other devices** to add the other host. A device can allow
 remote access and control another device at the same time.
 
-<Illustration description="Connections setup card for controlling another device from this Mac.">
-  <RemoteConnectionsIllustration
-    view="control-other-devices"
-    ariaLabel="Connections setup card for controlling another device from this Mac."
-  />
-</Illustration>
+
+
+> Illustration: Connections setup card for controlling another device from this Mac.
+
+
 
 ## Connect to an SSH host
 
@@ -214,13 +225,16 @@ In the ChatGPT desktop app, add remote projects from an SSH host and run chats
 against the remote filesystem and shell. Remote project chats run commands,
 read files, and write changes on the remote host.
 
+For an AWS setup with no public IP address or inbound SSH rule, follow
+[Set up a dev box](https://learn.chatgpt.com/docs/environments/dev-box).
+
 Keep the remote host configured with the same security expectations you use for
 normal SSH access: trusted keys, least-privilege accounts, and no
 unauthenticated public listeners.
 
 <WorkflowSteps variant="headings">
 
-1. Add the host to your SSH config so Codex can auto-discover it.
+1. Add the host to your SSH config so Codex can discover it automatically.
 
 ```text
    Host devbox
@@ -249,12 +263,11 @@ unauthenticated public listeners.
 
 </WorkflowSteps>
 
-<Illustration description="Connections SSH list with three remote hosts.">
-  <RemoteConnectionsIllustration
-    view="ssh"
-    ariaLabel="Connections SSH list with three remote hosts."
-  />
-</Illustration>
+
+
+> Illustration: Connections SSH list with three remote hosts.
+
+
 
 <a id="hand-off-a-thread-between-hosts"></a>
 <a id="hand-off-a-chat-between-hosts"></a>
@@ -316,10 +329,11 @@ restart the ChatGPT desktop app on the host, then try again.
 
 ### The approval request doesn't appear
 
-In the ChatGPT mobile app, open **Remote**. Confirm that the phone and host use
-the same ChatGPT account and workspace, then scan the QR code again or restart
-setup from the host. If you use a ChatGPT workspace, ask your admin to confirm
-that they've enabled Remote Control access.
+In the ChatGPT mobile app for iOS, open **Codex**. If your mobile app still
+shows **Remote**, open it instead. Confirm that the phone and host use the same
+ChatGPT account and workspace, then scan the QR code again or restart setup from
+the host. If you use a ChatGPT workspace, ask your admin to confirm that they've
+enabled Remote Control access.
 
 ### The remote session disconnects
 

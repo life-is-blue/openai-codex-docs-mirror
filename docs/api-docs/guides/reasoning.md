@@ -2,12 +2,12 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-**Reasoning models** like [GPT-5.5](https://developers.openai.com/api/docs/models/gpt-5.5) use internal reasoning tokens before producing a response. This helps the model plan, use tools effectively, inspect alternatives, recover from ambiguity, and solve harder multi-step tasks. Reasoning models work especially well for complex problem solving, coding, scientific reasoning, and multi-step agentic workflows. They're also the best models for [Codex CLI](https://github.com/openai/codex), our lightweight coding agent.
+**Reasoning models** use internal reasoning tokens before producing a response. This helps the model plan, use tools effectively, inspect alternatives, recover from ambiguity, and solve harder multi-step tasks. Reasoning models work especially well for complex problem solving, coding, scientific reasoning, and multi-step agentic workflows. They're also the best models for [Codex CLI](https://github.com/openai/codex), our lightweight coding agent.
 
-Start with `gpt-5.6` for most reasoning workloads. If you need the highest-intelligence API option for more challenging problems that can tolerate more latency, use [`gpt-5.6-sol`](https://developers.openai.com/api/docs/models/gpt-5.6-sol) in the Responses API with `reasoning.mode` set to `pro`. For lower cost, consider [`gpt-5.6-terra`](https://developers.openai.com/api/docs/models/gpt-5.6-terra), or [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) for the lowest cost and latency.
+Start with `gpt-6.3-astra` for most reasoning workloads. For lower cost, consider [`gpt-6.1-terra`](https://developers.openai.com/api/docs/models/gpt-6.1-terra), or [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna) for the lowest cost and latency. See [reasoning mode](#reasoning-mode) for models that support `pro`.
 
 **Reasoning models work better with the [Responses
-  API](https://developers.openai.com/api/docs/guides/migrate-to-responses)**. While the Chat Completions API
+  API](https://developers.openai.com/api/docs/guides/migrate-to-responses.md)**. While the Chat Completions API
   is still supported, you'll get improved model intelligence and performance by
   using Responses.
 
@@ -17,7 +17,7 @@ Call the [Responses API](https://developers.openai.com/api/reference/resources/r
 
 Using a reasoning model in the Responses API
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
@@ -28,7 +28,7 @@ format '[1,2],[3,4],[5,6]' and prints the transpose in the same format.
 `;
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   reasoning: { effort: "low" },
   input: [
     {
@@ -52,7 +52,7 @@ format '[1,2],[3,4],[5,6]' and prints the transpose in the same format.
 """
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     reasoning={"effort": "low"},
     input=[{"role": "user", "content": prompt}],
 )
@@ -60,12 +60,118 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	prompt := `Write a bash script that takes a matrix represented as a string with
+format '[1,2],[3,4],[5,6]' and prints the transpose in the same format.`
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Reasoning: responses.ReasoningParam{
+			Effort: responses.ReasoningEffortLow,
+		},
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String(prompt),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.ResponseCreateParams;
+
+String prompt =
+    """
+    Write a bash script that takes a matrix represented as a string with format
+    '[1,2],[3,4],[5,6]' and prints the transpose in the same format.
+    """
+        .strip();
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(prompt)
+        .reasoning(Reasoning.builder().effort(ReasoningEffort.LOW).build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+string prompt =
+    """
+    Write a bash script that takes a matrix represented as a string with format
+    '[1,2],[3,4],[5,6]' and prints the transpose in the same format.
+    """;
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    ReasoningOptions = new ResponseReasoningOptions
+    {
+        ReasoningEffortLevel = ResponseReasoningEffortLevel.Low,
+    },
+};
+options.InputItems.Add(ResponseItem.CreateUserMessageItem(prompt));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+prompt = <<~PROMPT
+  Write a bash script that takes a matrix represented as a string with format
+  '[1,2],[3,4],[5,6]' and prints the transpose in the same format.
+PROMPT
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  reasoning: { effort: :low },
+  input: prompt
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "reasoning": {"effort": "low"},
     "input": [
       {
@@ -81,7 +187,30 @@ curl https://api.openai.com/v1/responses \
 
 The `reasoning.effort` parameter guides the model on how much to think when performing a task.
 
-Supported values are model-dependent and can include `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Lower effort favors speed and lower token usage, while at higher effort the model thinks more completely to provide higher quality responses. The models also reason adaptively across reasoning efforts, using fewer tokens for simpler tasks and thinking harder for complex tasks.
+Supported values depend on the model and API and can include `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Lower effort favors speed and lower token usage, while at higher effort the model thinks more completely to provide higher quality responses. The models also reason adaptively across reasoning efforts, using fewer tokens for simpler tasks and thinking harder for complex tasks.
+
+For a text request without tools using [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra),
+  set `reasoning_effort` in Chat Completions to `low`, `medium`, `high`, or `xhigh`.
+  If Chat Completions rejects `max` with HTTP 400 (`unsupported_value`), try `xhigh`.
+  The Responses API accepts those four values and `max` for `reasoning.effort`.
+  When you omit effort in either API, the model defaults to `medium`.
+
+[GPT-6 Astra](https://developers.openai.com/api/docs/models/gpt-6-astra) does not support `none` reasoning
+effort. Setting `reasoning.effort` (Responses) or `reasoning_effort` (Chat
+Completions) to `none` returns HTTP 400. [GPT-6.1 Sol](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md#gpt-61-sol)
+does not support `none` or `minimal` and defaults to `medium`.
+
+[GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) and [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) reject requests that set `reasoning.effort` (Responses) or `reasoning_effort` (Chat Completions) to `none`.
+
+Use the [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses.md) for function
+calling. Chat Completions does not support function calling with GPT-6 Astra or
+GPT-6.1 Sol.
+
+For a text request without tools using `gpt-5.4`, both APIs reject `minimal`.
+Choose `low` to keep reasoning enabled. If you also set `temperature` to
+`0.5` and `top_p` to `0.8`, remove both sampling fields. Keeping either can
+cause another HTTP 400 error. In the Responses API, setting `top_p` to
+`1` can fail even when the same request succeeds without it.
 
 Defaults are also model-dependent rather than universal. `gpt-5.5` defaults to `medium` reasoning effort. This is the best starting point for `gpt-5.5`’s full balance of quality, reliability and performance.
 
@@ -100,9 +229,11 @@ Some models support only a subset of these values, so check the relevant [model 
 
 ## Reasoning mode
 
-GPT-5.6 models support `standard` and `pro` reasoning modes in the Responses API. `standard` is the default. Set `reasoning.mode` to `pro` for difficult tasks that need more model work and can tolerate higher latency and token usage.
+In the Responses API, `standard` is the default reasoning mode. GPT-6.3 Astra doesn’t support `pro` mode.
 
-Reasoning mode and reasoning effort are independent. Mode selects standard or pro execution, while `reasoning.effort` controls how much reasoning the model applies within that mode. If you omit `reasoning.effort`, GPT-5.6 defaults to `medium` in both modes.
+On supported GPT-5.6 and GPT-6 models, set `reasoning.mode` to `pro` for difficult tasks that need more model work and can tolerate higher latency and token usage.
+
+Reasoning mode and reasoning effort are independent. Mode selects standard or pro execution, while `reasoning.effort` controls how much reasoning the model applies within that mode. If you omit `reasoning.effort`, GPT-5.6 defaults to `medium` in both modes. GPT-6.1 Sol, GPT-6 Sol, and GPT-6 Luna also default to `medium` reasoning effort.
 
 Using pro reasoning mode
 
@@ -111,7 +242,7 @@ curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.2-sol",
     "reasoning": {
       "mode": "pro",
       "effort": "medium"
@@ -121,13 +252,13 @@ curl https://api.openai.com/v1/responses \
 ```
 
 
-Pro mode aggregates the model work performed to produce the final answer and bills those tokens at the selected model's standard [token rates](https://developers.openai.com/api/docs/pricing). Pro mode performs more model work than standard mode, increasing token usage and cost. Existing Pro model IDs keep their current behavior and pricing.
+Pro mode aggregates the model work performed to produce the final answer and bills those tokens at the selected model's standard [token rates](https://developers.openai.com/api/docs/pricing.md). Pro mode performs more model work than standard mode, increasing token usage and cost. Existing Pro model IDs keep their current behavior and pricing.
 
 ## How reasoning works
 
 Reasoning models introduce **reasoning tokens** in addition to input and output tokens. The models use these reasoning tokens to "think," breaking down the prompt and considering multiple approaches to generating a response. Our reasoning models like `gpt-5.5` and `gpt-5.4` support interleaved thinking, where the model is able to generate visible output tokens before and in between thinking, and is able to think in between tool calls.
 
-Here is the default behavior for a multi-step conversation between a user and an assistant. Input and output tokens from each step are carried over, while reasoning from earlier turns is not rendered into the next sample. Models that support persisted reasoning can change this behavior with `reasoning.context`.
+For models released before GPT-5.6, the default behavior in a multi-step conversation is to carry over input and output tokens from each step without rendering reasoning from earlier turns into the next sample. GPT-5.6 models instead default to rendering available reasoning from earlier turns. Use `reasoning.context` to select either behavior on supported models.
 
 ![Reasoning tokens with current-turn context](https://cdn.openai.com/API/docs/images/context-window.png)
 
@@ -135,16 +266,25 @@ While reasoning tokens are not visible via the API, they still occupy space in
   the model's context window and are billed as [output
   tokens](https://openai.com/api/pricing).
 
+## Controlling costs
+
+To manage costs with reasoning models, you can limit the total number of tokens the
+model generates, including reasoning tokens, visible output tokens, and non-visible
+formatting tokens, by using the
+[`max_output_tokens`](https://developers.openai.com/api/reference/resources/responses/methods/create#%28resource%29%20responses%20%3E%20%28method%29%20create%20%3E%20%28params%29%200.non_streaming%20%3E%20%28param%29%20max_output_tokens%20%3E%20%28schema%29)
+parameter. See [output token counts](https://developers.openai.com/api/docs/guides/token-counting.md#understand-output-token-counts) for details about how generated tokens are reflected in usage and output limits.
+
 ### Managing the context window
 
-It's important to ensure there's enough space in the context window for reasoning tokens when creating responses. Depending on the problem's complexity, the models may generate anywhere from a few hundred to tens of thousands of reasoning tokens. The exact number of reasoning tokens used is visible in the [usage object of the response object](https://developers.openai.com/api/reference/resources/responses), under `output_tokens_details`:
+It's important to ensure there's enough space in the context window for reasoning tokens when creating responses. Depending on the problem's complexity, the models may generate anywhere from a few hundred to tens of thousands of reasoning tokens. The exact number of reasoning tokens used is visible in the [usage object of the response object](https://developers.openai.com/api/reference/resources/responses/methods/create#%28resource%29%20responses%20%3E%20%28model%29%20response%20%3E%20%28schema%29%20%3E%20%28property%29%20usage), under `output_tokens_details`:
 
 ```json
 {
   "usage": {
     "input_tokens": 75,
     "input_tokens_details": {
-      "cached_tokens": 0
+      "cached_tokens": 0,
+      "cache_write_tokens": 0
     },
     "output_tokens": 1186,
     "output_tokens_details": {
@@ -155,15 +295,8 @@ It's important to ensure there's enough space in the context window for reasonin
 }
 ```
 
+
 Context window lengths are found on the [model reference page](https://developers.openai.com/api/docs/models), and will differ across model snapshots.
-
-### Controlling costs
-
-To manage costs with reasoning models, you can limit the total number of tokens the
-model generates, including reasoning tokens, visible output tokens, and non-visible
-formatting tokens, by using the
-[`max_output_tokens`](https://developers.openai.com/api/reference/resources/responses/methods/create#responses-create-max_output_tokens)
-parameter. See [output token counts](https://developers.openai.com/api/docs/guides/token-counting#understand-output-token-counts) for details about how generated tokens are reflected in usage and output limits.
 
 ### Allocating space for reasoning
 
@@ -173,7 +306,7 @@ To prevent this, ensure there's sufficient space in the context window or adjust
 
 Handling incomplete responses
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
@@ -184,7 +317,7 @@ format '[1,2],[3,4],[5,6]' and prints the transpose in the same format.
 `;
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   reasoning: { effort: "medium" },
   input: [
     {
@@ -197,7 +330,7 @@ const response = await openai.responses.create({
 
 if (
   response.status === "incomplete" &&
-  response.incomplete_details.reason === "max_output_tokens"
+  response.incomplete_details?.reason === "max_output_tokens"
 ) {
   console.log("Ran out of tokens");
   if (response.output_text?.length > 0) {
@@ -219,7 +352,7 @@ format '[1,2],[3,4],[5,6]' and prints the transpose in the same format.
 """
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     reasoning={"effort": "medium"},
     input=[{"role": "user", "content": prompt}],
     max_output_tokens=300,
@@ -236,16 +369,155 @@ if (
         print("Ran out of tokens during reasoning")
 ```
 
+```go
+package main
 
-### Keeping reasoning items in context
+import (
+	"context"
+	"fmt"
 
-When doing [function calling](https://developers.openai.com/api/docs/guides/function-calling) with a reasoning model in the [Responses API](https://developers.openai.com/api/reference/resources/responses), we highly recommend you pass back any reasoning items returned with the last function call (in addition to the output of your function). If the model calls multiple functions consecutively, you should pass back all reasoning items, function call items, and function call output items, since the last `user` message. This allows the model to continue its reasoning process to produce better results in the most token-efficient manner.
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
 
-The simplest way to do this is to pass in all reasoning items from a previous response into the next one. Our systems will smartly ignore any reasoning items that aren't relevant to your functions, and only retain those in context that are relevant. You can pass reasoning items from previous responses either using the `previous_response_id` parameter, or by manually passing in all the [output](https://developers.openai.com/api/reference/resources/responses#responses/object-output) items from a past response into the [input](https://developers.openai.com/api/reference/resources/responses/methods/create#responses-create-input) of a new one.
+func main() {
+	client := openai.NewClient()
+	prompt := `Write a bash script that takes a matrix represented as a string with
+format '[1,2],[3,4],[5,6]' and prints the transpose in the same format.`
 
-For advanced use cases where you might be truncating and optimizing parts of the context window before passing them on to the next response, just ensure all items between the last user message and your function call output are passed into the next response untouched. This will ensure that the model has all the context it needs.
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:           "gpt-6.3-astra",
+		MaxOutputTokens: openai.Int(300),
+		Reasoning: responses.ReasoningParam{
+			Effort: responses.ReasoningEffortMedium,
+		},
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String(prompt),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
 
-Check out [this guide](https://developers.openai.com/api/docs/guides/conversation-state) to learn more about manual context management.
+	if response.Status == responses.ResponseStatusIncomplete {
+		fmt.Println("Ran out of tokens")
+		if text := response.OutputText(); text != "" {
+			fmt.Println("Partial output:", text)
+		}
+	}
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.Response;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseStatus;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(
+            "Write a bash script that takes a matrix represented as a string with format "
+                + "'[1,2],[3,4],[5,6]' and prints the transpose in the same format.")
+        .maxOutputTokens(300)
+        .reasoning(Reasoning.builder().effort(ReasoningEffort.MEDIUM).build())
+        .build();
+
+var response = client.responses().create(params);
+if (response.status().filter(ResponseStatus.INCOMPLETE::equals).isPresent()
+    && response
+        .incompleteDetails()
+        .flatMap(Response.IncompleteDetails::reason)
+        .filter(Response.IncompleteDetails.Reason.MAX_OUTPUT_TOKENS::equals)
+        .isPresent()) {
+  System.out.println("Ran out of tokens");
+  response.outputOrThrow().stream()
+      .flatMap(item -> item.message().stream())
+      .flatMap(message -> message.contentOrThrow().stream())
+      .flatMap(content -> content.outputText().stream())
+      .forEach(text -> System.out.println("Partial output: " + text.textOrThrow()));
+}
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    MaxOutputTokenCount = 300,
+    ReasoningOptions = new ResponseReasoningOptions
+    {
+        ReasoningEffortLevel = ResponseReasoningEffortLevel.Medium,
+    },
+};
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem(
+        "Write a bash script that takes a matrix represented as a string with "
+        + "format '[1,2],[3,4],[5,6]' and prints the transpose in the same format.")
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+if (
+    response.Status == ResponseStatus.Incomplete
+    && response.IncompleteStatusDetails?.Reason == ResponseIncompleteStatusReason.MaxOutputTokens
+)
+{
+    Console.WriteLine("The response ended before all output tokens were generated.");
+    string partialOutput = response.GetOutputText();
+    Console.WriteLine(
+        string.IsNullOrWhiteSpace(partialOutput)
+            ? "Ran out of tokens during reasoning."
+            : $"Partial output: {partialOutput}"
+    );
+}
+else if (
+    response.Status == ResponseStatus.Incomplete
+    && response.IncompleteStatusDetails?.Reason == ResponseIncompleteStatusReason.ContentFilter
+)
+{
+    Console.WriteLine("The response was interrupted by the content filter.");
+}
+else if (response.Status == ResponseStatus.Completed)
+{
+    Console.WriteLine(response.GetOutputText());
+}
+else
+{
+    throw new InvalidOperationException($"The response ended with status: {response.Status}");
+}
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+prompt = <<~PROMPT
+  Write a bash script that takes a matrix represented as a string with format
+  '[1,2],[3,4],[5,6]' and prints the transpose in the same format.
+PROMPT
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  max_output_tokens: 300,
+  reasoning: { effort: :medium },
+  input: prompt
+)
+
+if response.status == OpenAI::Responses::ResponseStatus::INCOMPLETE
+  puts("Ran out of tokens")
+  puts("Partial output: #{response.output_text}") unless response.output_text.empty?
+end
+```
+
 
 ## Preserve reasoning across calls
 
@@ -253,19 +525,25 @@ Conversation state and reasoning state serve different purposes. Passing message
 
 Persisted reasoning provides continuity; it does not expose the model's raw reasoning. The reasoning items remain opaque, and the API does not return their reasoning text. Set `reasoning.context` to control which available reasoning items the model can use:
 
-Support for `reasoning.context` modes is model-dependent. Replace
-  `YOUR_MODEL_ID` in the examples with a model that supports the mode
-  you select.
+The [GPT-5.6 model family](https://developers.openai.com/api/docs/guides/latest-model/gpt-5.6.md)
+  supports `all_turns` and uses it by default. Earlier models default
+  to `current_turn`. [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) also
+  supports `all_turns`. Omit `reasoning.context` or set it
+  to `auto` to use the selected model's default.
 
-| Value          | Behavior                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Uses the selected model's default. Omitting `reasoning.context` has the same effect as `auto`.                                  |
-| `current_turn` | Makes reasoning from the active turn available, but does not render reasoning from earlier turns into the next sample.          |
-| `all_turns`    | Renders available, compatible reasoning items from earlier turns into the next sample. Only supported models accept this value. |
+| Value          | Behavior                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Uses the selected model's default. Omitting `reasoning.context` has the same effect as `auto`.                                            |
+| `current_turn` | Makes reasoning from the active turn available, but does not render reasoning from earlier turns into the next sample.                    |
+| `all_turns`    | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value. |
 
 The response's `reasoning.context` field contains the effective mode, either `current_turn` or `all_turns`. Check this field on each response to confirm which mode the model used. The setting does not create reasoning items that are not already available.
 
 `all_turns` has an effect only when the request has access to earlier response items. Use `previous_response_id`, attach the response to a conversation, or manually replay the complete response history. On the first request, `current_turn` and `all_turns` behave the same because no earlier reasoning exists.
+
+Persisted reasoning can be reused only within the same model family. For example, `gpt-5.6-sol`, `gpt-5.6-terra`, and `gpt-5.6-luna` can reuse each other's reasoning, but reasoning does not carry between the GPT-5.6 and GPT-5.5 families.
+
+When you switch model families, the API omits incompatible reasoning from the model's context, even when `reasoning.context` is `all_turns`.
 
 ### Continue reasoning with stored responses
 
@@ -273,19 +551,19 @@ Use `previous_response_id` for the shortest stateful integration:
 
 Preserve reasoning with a previous response
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const client = new OpenAI();
 
 const first = await client.responses.create({
-  model: "YOUR_MODEL_ID",
+  model: "gpt-6.1-sol",
   input: "Inspect this repository and identify the likely bug.",
   reasoning: { context: "current_turn" },
 });
 
 const second = await client.responses.create({
-  model: "YOUR_MODEL_ID",
+  model: "gpt-6.1-sol",
   previous_response_id: first.id,
   input: "Now patch the bug and explain the change.",
   reasoning: { context: "all_turns" },
@@ -298,7 +576,7 @@ console.log(second.output_text);
 from openai import OpenAI
 
 client = OpenAI()
-model = "gpt-5.6"
+model = "gpt-6.1-sol"
 
 first = client.responses.create(
     model=model,
@@ -316,6 +594,135 @@ second = client.responses.create(
 print(second.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	model := "gpt-6.1-sol"
+
+	first, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: model,
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String("Inspect this repository and identify the likely bug."),
+		},
+		Reasoning: responses.ReasoningParam{
+			Context: responses.ReasoningContextCurrentTurn,
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	second, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:              model,
+		PreviousResponseID: openai.String(first.ID),
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String("Now patch the bug and explain the change."),
+		},
+		Reasoning: responses.ReasoningParam{
+			Context: responses.ReasoningContextAllTurns,
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(second.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.Reasoning;
+import com.openai.models.responses.ResponseCreateParams;
+
+var first =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.1-sol")
+                .input("Inspect this repository and identify the likely bug.")
+                .reasoning(
+                    Reasoning.builder()
+                        .putAdditionalProperty("context", JsonValue.from("current_turn"))
+                        .build())
+                .build());
+
+var second =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.1-sol")
+                .input("Now patch the bug and explain the change.")
+                .previousResponseId(first.idOrThrow())
+                .reasoning(
+                    Reasoning.builder()
+                        .putAdditionalProperty("context", JsonValue.from("all_turns"))
+                        .build())
+                .build());
+second.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+List<ResponseItem> history = [ResponseItem.CreateUserMessageItem("Inspect this repository and identify the likely bug.")];
+ResponseResult first = await client.CreateResponseAsync(new CreateResponseOptions("gpt-6.1-sol", history)
+{
+    ReasoningOptions = new ResponseReasoningOptions { Context = ResponseReasoningContext.CurrentTurn },
+});
+
+ResponseResult second = await client.CreateResponseAsync(new CreateResponseOptions(
+    "gpt-6.1-sol", [ResponseItem.CreateUserMessageItem("Now patch the bug and explain the change.")])
+{
+    PreviousResponseId = first.Id,
+    ReasoningOptions = new ResponseReasoningOptions { Context = ResponseReasoningContext.AllTurns },
+});
+Console.WriteLine(second.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+first = client.responses.create(
+  model: "gpt-6.1-sol",
+  input: "Inspect this repository and identify the likely bug.",
+  reasoning: { context: :current_turn }
+)
+
+second = client.responses.create(
+  model: "gpt-6.1-sol",
+  previous_response_id: first.id,
+  input: "Now patch the bug and explain the change.",
+  reasoning: { context: :all_turns }
+)
+
+puts(second.output_text)
+```
+
 
 Use `current_turn` when replaying older response items that the model no longer needs. Those reasoning items can remain in the API payload for continuity, but the service does not render them into the new sample. This can reduce the rendered context for long-running workflows.
 
@@ -330,7 +737,7 @@ curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "store": false,
     "reasoning": {"effort": "medium"},
     "input": "What is the weather like today?",
@@ -345,13 +752,13 @@ To use `all_turns` with `store: false`, preserve every output item, append the n
 
 Preserve reasoning without storing responses
 
-```javascript
+```typescript
 import OpenAI from "openai";
+import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
 
 const client = new OpenAI();
 
-/** @type {OpenAI.Responses.ResponseInput} */
-const history = [
+const history: OpenAI.Responses.ResponseInput = [
   {
     role: "user",
     content: "Inspect this repository and identify the likely bug.",
@@ -359,21 +766,21 @@ const history = [
 ];
 
 const first = await client.responses.create({
-  model: "YOUR_MODEL_ID",
+  model: "gpt-6.1-sol",
   store: false,
   input: history,
   reasoning: { context: "current_turn" },
 });
 
-// Keep every output item, including encrypted reasoning and assistant phase.
-history.push(...first.output);
+// Keep replayable output, including encrypted reasoning and assistant phase.
+history.push(...toResponseInputItems(first.output));
 history.push({
   role: "user",
   content: "Now patch the bug and explain the change.",
 });
 
 const second = await client.responses.create({
-  model: "YOUR_MODEL_ID",
+  model: "gpt-6.1-sol",
   store: false,
   input: history,
   reasoning: { context: "all_turns" },
@@ -386,7 +793,7 @@ console.log(second.output_text);
 from openai import OpenAI
 
 client = OpenAI()
-model = "gpt-5.6"
+model = "gpt-6.1-sol"
 
 history = [
     {
@@ -403,7 +810,7 @@ first = client.responses.create(
 )
 
 # Keep every output item, including encrypted reasoning and assistant phase.
-history.extend(item.model_dump() for item in first.output)
+history.extend(item.to_dict() for item in first.output)
 history.append(
     {
         "role": "user",
@@ -421,25 +828,440 @@ second = client.responses.create(
 print(second.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	history := []responses.ResponseInputItemUnionParam{
+		responses.ResponseInputItemParamOfMessage("Inspect this repository and identify the likely bug.", responses.EasyInputMessageRoleUser),
+	}
+	first, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:     "gpt-6.1-sol",
+		Store:     openai.Bool(false),
+		Input:     responses.ResponseNewParamsInputUnion{OfInputItemList: history},
+		Reasoning: shared.ReasoningParam{Context: shared.ReasoningContextCurrentTurn},
+	})
+	if err != nil {
+		panic(err)
+	}
+	history = append(history, outputAsInput(first.Output)...)
+	history = append(history, responses.ResponseInputItemParamOfMessage(
+		"Now patch the bug and explain the change.",
+		responses.EasyInputMessageRoleUser,
+	))
+	second, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:     "gpt-6.1-sol",
+		Store:     openai.Bool(false),
+		Input:     responses.ResponseNewParamsInputUnion{OfInputItemList: history},
+		Reasoning: shared.ReasoningParam{Context: shared.ReasoningContextAllTurns},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(second.OutputText())
+}
+
+func outputAsInput(output []responses.ResponseOutputItemUnion) []responses.ResponseInputItemUnionParam {
+	input := make([]responses.ResponseInputItemUnionParam, 0, len(output))
+	for _, item := range output {
+		var converted responses.ResponseInputItemUnion
+		if err := json.Unmarshal([]byte(item.RawJSON()), &converted); err != nil {
+			panic(err)
+		}
+		input = append(input, converted.ToParam())
+	}
+	return input
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.Reasoning;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.ArrayList;
+
+var history = new ArrayList<ResponseInputItem>();
+history.add(
+    ResponseInputItem.ofEasyInputMessage(
+        EasyInputMessage.builder()
+            .role(EasyInputMessage.Role.USER)
+            .content("Inspect this repository and identify the likely bug.")
+            .build()));
+
+var first =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.1-sol")
+                .inputOfResponse(history)
+                .store(false)
+                .reasoning(
+                    Reasoning.builder()
+                        .putAdditionalProperty("context", JsonValue.from("current_turn"))
+                        .build())
+                .build());
+first.outputOrThrow().stream()
+    .map(item -> JsonValue.from(item).convert(ResponseInputItem.class))
+    .forEach(history::add);
+history.add(
+    ResponseInputItem.ofEasyInputMessage(
+        EasyInputMessage.builder()
+            .role(EasyInputMessage.Role.USER)
+            .content("Now patch the bug and explain the change.")
+            .build()));
+
+client
+    .responses()
+    .create(
+        ResponseCreateParams.builder()
+            .model("gpt-6.1-sol")
+            .inputOfResponse(history)
+            .store(false)
+            .reasoning(
+                Reasoning.builder()
+                    .putAdditionalProperty("context", JsonValue.from("all_turns"))
+                    .build())
+            .build())
+    .outputOrThrow()
+    .stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+List<ResponseItem> history = [ResponseItem.CreateUserMessageItem("Inspect this repository and identify the likely bug.")];
+ResponseResult first = await client.CreateResponseAsync(new CreateResponseOptions("gpt-6.1-sol", history)
+{
+    ReasoningOptions = new ResponseReasoningOptions { Context = ResponseReasoningContext.CurrentTurn },
+    StoredOutputEnabled = false,
+});
+
+// Preserve every output item, including encrypted reasoning.
+history.AddRange(first.OutputItems);
+history.Add(ResponseItem.CreateUserMessageItem("Now patch the bug and explain the change."));
+ResponseResult second = await client.CreateResponseAsync(new CreateResponseOptions("gpt-6.1-sol", history)
+{
+    StoredOutputEnabled = false,
+    ReasoningOptions = new ResponseReasoningOptions { Context = ResponseReasoningContext.AllTurns },
+});
+Console.WriteLine(second.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+history = [
+  {
+    role: :user,
+    content: "Inspect this repository and identify the likely bug."
+  }
+]
+
+first = client.responses.create(
+  model: "gpt-6.1-sol",
+  store: false,
+  input: history,
+  reasoning: { context: :current_turn }
+)
+history.concat(first.output)
+history << {
+  role: :user,
+  content: "Now patch the bug and explain the change."
+}
+
+second = client.responses.create(
+  model: "gpt-6.1-sol",
+  store: false,
+  input: history,
+  reasoning: { context: :all_turns }
+)
+
+puts(second.output_text)
+```
+
+
+### Keeping reasoning items in context
+
+When doing [function calling](https://developers.openai.com/api/docs/guides/function-calling.md) with a reasoning model in the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create), pass back the reasoning items returned with the function calls along with the tool outputs. This lets the model continue reasoning after a tool call.
+
+You can carry reasoning items forward using `previous_response_id`. If you manage conversation history yourself, include the original input and all [output](https://developers.openai.com/api/reference/resources/responses/methods/create#%28resource%29%20responses%20%3E%20%28model%29%20response%20%3E%20%28schema%29%20%3E%20%28property%29%20output) items from each response in the [input](https://developers.openai.com/api/reference/resources/responses/methods/create#%28resource%29%20responses%20%3E%20%28method%29%20create%20%3E%20%28params%29%200.non_streaming%20%3E%20%28param%29%20input%20%3E%20%28schema%29) of the next request. Keep those items in their original order and append new items.
+
+For newer frontier models, changes to the history preceding a reasoning item can cause the API to drop that reasoning. See [Keep the prefix unchanged](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged.md) for guidance on changing instructions and tool outputs, and managing long conversations.
+
+## Change reasoning mid-conversation
+
+Use `configuration_update` to increase reasoning effort for difficult work or reduce it for routine follow-ups. Add the update between responses while leaving the request-level `reasoning.effort` unchanged. This preserves the original prompt prefix for [prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching.md).
+
+On supported GPT-6 and later models, you can update reasoning effort and
+  response format in standard, single-agent mode.
+
+Add the following item before the next user message in the `input` array of an HTTP Responses request or a WebSocket `response.create` request:
+
+```json
+{
+  "type": "configuration_update",
+  "reasoning": {
+    "effort": "high"
+  }
+}
+```
+
+
+For example, if the conversation starts with request-level effort `low`, this update selects `high` for the next response and subsequent responses until another update overrides it.
+
+Increase reasoning effort for a follow-up
+
+```typescript
+import OpenAI from "openai";
+
+const client = new OpenAI();
+const model = "gpt-6-astra";
+
+const first = await client.responses.create({
+  model,
+  reasoning: { effort: "low" },
+  input: "Draft a database migration plan.",
+});
+
+const next = await client.responses.create({
+  model,
+  reasoning: { effort: "low" },
+  previous_response_id: first.id,
+  input: [
+    { type: "configuration_update", reasoning: { effort: "high" } },
+    {
+      role: "user",
+      content: "Analyze the failure modes and propose rollback steps.",
+    },
+  ],
+});
+console.log(next.output_text);
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+model = "gpt-6-astra"
+
+response = client.responses.create(
+    model=model,
+    reasoning={"effort": "low"},
+    input="Draft a database migration plan.",
+    store=True,
+)
+print(response.output_text)
+
+response = client.responses.create(
+    model=model,
+    previous_response_id=response.id,
+    reasoning={"effort": "low"},
+    input=[
+        {
+            "type": "configuration_update",
+            "reasoning": {"effort": "high"},
+        },
+        {
+            "role": "user",
+            "content": "Analyze the failure modes and propose rollback steps.",
+        },
+    ],
+    store=True,
+)
+print(response.output_text)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	ctx := context.Background()
+	first, err := client.Responses.New(ctx, responses.ResponseNewParams{
+		Store:     openai.Bool(true),
+		Model:     "gpt-6-astra",
+		Reasoning: shared.ReasoningParam{Effort: shared.ReasoningEffortLow},
+		Input:     responses.ResponseNewParamsInputUnion{OfString: openai.String("Draft a database migration plan.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(first.OutputText())
+	response, err := client.Responses.New(ctx, responses.ResponseNewParams{
+		Model:              "gpt-6-astra",
+		PreviousResponseID: openai.String(first.ID),
+		// Keep the original request-level setting; the item updates the conversation.
+		Reasoning: shared.ReasoningParam{Effort: shared.ReasoningEffortLow},
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			{OfConfigurationUpdate: &responses.ResponseConfigurationUpdateItemParam{
+				Reasoning: responses.ResponseConfigurationUpdateItemParamReasoning{Effort: shared.ReasoningEffortHigh},
+			}},
+			responses.ResponseInputItemParamOfMessage("Analyze the failure modes and propose rollback steps.", responses.EasyInputMessageRoleUser),
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.Response;
+import com.openai.models.responses.ResponseConfigurationUpdateItemParam;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+Response first =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6-astra")
+                .store(true)
+                .reasoning(Reasoning.builder().effort(ReasoningEffort.LOW).build())
+                .input("Draft a database migration plan.")
+                .build());
+Response response =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6-astra")
+                .previousResponseId(first.idOrThrow())
+                // Keep the original request-level setting; the item updates the conversation.
+                .reasoning(Reasoning.builder().effort(ReasoningEffort.LOW).build())
+                .inputOfResponse(
+                    List.of(
+                        ResponseInputItem.ofConfigurationUpdate(
+                            ResponseConfigurationUpdateItemParam.builder()
+                                .reasoning(
+                                    ResponseConfigurationUpdateItemParam.Reasoning.builder()
+                                        .effort(ReasoningEffort.HIGH)
+                                        .build())
+                                .build()),
+                        ResponseInputItem.ofEasyInputMessage(
+                            EasyInputMessage.builder()
+                                .role(EasyInputMessage.Role.USER)
+                                .content(
+                                    "Analyze the failure modes and propose rollback steps.")
+                                .build())))
+                .build());
+response.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+first = client.responses.create(
+  model: "gpt-6-astra",
+  store: true,
+  reasoning: OpenAI::Models::Reasoning.new(effort: :low),
+  input: "Draft a database migration plan."
+)
+puts(first.output_text)
+response = client.responses.create(
+  model: "gpt-6-astra",
+  previous_response_id: first.id,
+  # Keep the original request-level setting; the item updates the conversation.
+  reasoning: OpenAI::Models::Reasoning.new(effort: :low),
+  input: [
+    OpenAI::Models::Responses::ResponseConfigurationUpdateItemParam.new(
+      reasoning: OpenAI::Models::Responses::ResponseConfigurationUpdateItemParam::Reasoning.new(
+        effort: :high
+      )
+    ),
+    OpenAI::Models::Responses::EasyInputMessage.new(
+      role: :user,
+      content: "Analyze the failure modes and propose rollback steps."
+    )
+  ]
+)
+puts(response.output_text)
+```
+
+
+Preserve updates with `previous_response_id`, or replay them in their original positions when [managing conversation history manually](https://developers.openai.com/api/docs/guides/conversation-state.md#manually-manage-conversation-state). The response's `reasoning.effort` continues to report the request-level setting, not the effort selected by the update.
+
+You can set `reasoning.effort` and [`text.format`](https://developers.openai.com/api/docs/guides/structured-outputs.md?api-mode=responses#change-the-response-format-mid-conversation) in the same `configuration_update` item. An update to either setting alone preserves the other.
+
+You can combine configuration updates with automatic compaction through `context_management`. If earlier updates exist, the API emits a fresh update after the compaction item with the latest effort and output format. Automatic truncation and the standalone `/responses/compact` endpoint still reject histories containing updates. See the [Compaction guide](https://developers.openai.com/api/docs/guides/compaction.md#continue-with-configuration-updates-and-tools) for how to prepare a standalone request.
+
+You can still explicitly compact history by including a `compaction_trigger` item in a `/responses` request. After compaction, add a fresh `configuration_update` before the next user message. Restate each setting you changed, including the format if you changed it.
+
+Normal prompt caching requirements still apply. To send user instructions while a response is running, use [Mid-turn steering](https://developers.openai.com/api/docs/guides/steering.md).
+
+## Reasoning item removal across requests
+
+The API removes reasoning items if you switch model families, downgrade to a less capable model, or switch organizations or users mid-conversation as one of our safeguards against distillation. Starting with 6.2, reasoning items with a `safety_identifier` change or a modified conversation history (the prefix) will also be removed.
+
+You can use `input_transformations` in the response to diagnose unintended removal:
+
+| Reason                  | When the API removes the item                                                                                                                                                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prefix_mismatch`       | On GPT-6.2 and later, you change the history before the reasoning item. For example, rewriting an earlier tool result or deleting a user message changes the prefix, but appending new items after the reasoning item does not by itself trigger this reason.                                          |
+| `end_user_mismatch`     | On GPT-6.2 and later, the `safety_identifier` on the request that created the item differs from the one on the request that reuses it. This includes supplying an identifier on only one of the two requests. Using the same identifier on both requests, or omitting it from both, passes this check. |
+| `model_mismatch`        | You switch model families or move to a less capable model within the same family. Moving to a more capable model within the same family preserves compatible reasoning if the other checks pass.                                                                                                       |
+| `organization_mismatch` | You reuse an item from another organization, or from a different workspace under a different user.                                                                                                                                                                                                     |
+| `turn_boundary`         | The item comes from an earlier turn and the model uses only current-turn reasoning. Models released before GPT-5.6 use current-turn reasoning by default. On supported models, `reasoning.context` controls whether earlier turns are eligible.                                                        |
 
 ## Reasoning summaries
 
-While we don't expose the raw reasoning tokens emitted by the model, you can view a summary of the model's reasoning using the `summary` parameter. See our [model documentation](https://developers.openai.com/api/docs/models) to check which reasoning models support summaries.
+For models that support reasoning summaries, set `reasoning.summary` to `auto` to request the most detailed summary available for the model. The API doesn't expose raw reasoning tokens.
 
-Different models support different reasoning summary settings. For example, our computer use model supports the `concise` summarizer, while o4-mini supports `detailed`. To access the most detailed summarizer available for a model, set the value of this parameter to `auto`. `auto` will be equivalent to `detailed` for most reasoning models today, but there may be more granular settings in the future.
+Look for `summary_text` entries in the [`summary` array](https://developers.openai.com/api/reference/resources/responses/methods/create#%28resource%29%20responses%20%3E%20%28model%29%20response_output_item%20%3E%20%28schema%29%20%3E%20%28variant%29%207%20%3E%20%28property%29%20summary) of each `reasoning` output item. Even with `auto`, the model can return an answer without a reasoning item or with an empty `summary` array. Handle the assistant message independently so your application can display the answer even when there's no summary.
 
-Reasoning summary output is part of the `summary` array in the `reasoning` [output item](https://developers.openai.com/api/reference/resources/responses#responses/object-output). This output will not be included unless you explicitly opt in to including reasoning summaries.
+Request a reasoning summary
 
-The example below shows how to make an API request that includes a reasoning summary.
-
-Include a reasoning summary with the API response
-
-```javascript
+```typescript
 import OpenAI from "openai";
 const openai = new OpenAI();
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "What is the capital of France?",
   reasoning: {
     effort: "low",
@@ -456,7 +1278,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input="What is the capital of France?",
     reasoning={"effort": "low", "summary": "auto"},
 )
@@ -464,12 +1286,121 @@ response = client.responses.create(
 print(response.output)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String("What is the capital of France?"),
+		},
+		Reasoning: responses.ReasoningParam{
+			Effort:  responses.ReasoningEffortLow,
+			Summary: responses.ReasoningSummaryAuto,
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.Output)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.ResponseCreateParams;
+
+public final class ReasoningReasoningGenerateSummaryResponsesApiExample {
+  private ReasoningReasoningGenerateSummaryResponsesApiExample() {}
+
+  public static void main(String[] args) {
+    OpenAIClient client = OpenAIOkHttpClient.fromEnv();
+
+    ResponseCreateParams params =
+        ResponseCreateParams.builder()
+            .model("gpt-6.3-astra")
+            .input("What is the capital of France?")
+            .reasoning(
+                Reasoning.builder()
+                    .effort(ReasoningEffort.LOW)
+                    .summary(Reasoning.Summary.AUTO)
+                    .build())
+            .build();
+
+    client.responses().create(params)._output().asKnown().orElseThrow().stream()
+        .flatMap(item -> item.reasoning().stream())
+        .flatMap(reasoning -> reasoning._summary().asKnown().stream())
+        .flatMap(java.util.List::stream)
+        .flatMap(summary -> summary._text().asKnown().stream())
+        .forEach(System.out::println);
+  }
+}
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    ReasoningOptions = new ResponseReasoningOptions
+    {
+        ReasoningEffortLevel = ResponseReasoningEffortLevel.Low,
+        ReasoningSummaryVerbosity = ResponseReasoningSummaryVerbosity.Auto,
+    },
+};
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("What is the capital of France?"));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+foreach (ReasoningResponseItem reasoning in response.OutputItems.OfType<ReasoningResponseItem>())
+{
+    Console.WriteLine(reasoning.GetSummaryText());
+}
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "What is the capital of France?",
+  reasoning: {
+    effort: :low,
+    summary: :auto
+  }
+)
+
+puts(response.output)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": "What is the capital of France?",
     "reasoning": {
         "effort": "low",
@@ -479,7 +1410,15 @@ curl https://api.openai.com/v1/responses \
 ```
 
 
-This API request will return an output array with both an assistant message and a summary of the model's reasoning in generating that response.
+
+
+
+The Java example prints only summary text, so it prints nothing when the response has no summary.
+
+
+
+
+When a summary is available, the `output` array can contain both a reasoning item and the assistant message, as shown below.
 
 ```json
 [
@@ -510,6 +1449,7 @@ This API request will return an output array with both an assistant message and 
 ]
 ```
 
+
 Before using summarizers with our latest reasoning models, you may need to
   complete [organization
   verification](https://help.openai.com/en/articles/10910291-api-organization-verification)
@@ -521,18 +1461,18 @@ Before using summarizers with our latest reasoning models, you may need to
 For long-running or tool-heavy flows with GPT-5.5 and GPT-5.4 in the Responses API, use the assistant message `phase` field to avoid early stopping and other misbehavior.
 `phase` is optional at the API level, but OpenAI recommends using it. Use `phase: "commentary"` for intermediate assistant updates, such as preambles before tool calls, and `phase: "final_answer"` for the completed answer. Don't add `phase` to user messages.
 Using `previous_response_id` is usually the simplest path because prior assistant state is preserved. If you replay assistant history manually, preserve each original `phase` value.
-Missing or dropped `phase` can cause preambles to be treated as final answers in those workflows. For model-specific prompt guidance, see [Prompting GPT-5.5](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.5#prompting-best-practices).
+Missing or dropped `phase` can cause preambles to be treated as final answers in those workflows. For model-specific prompt guidance, see [Prompting GPT-5.5](https://developers.openai.com/api/docs/guides/latest-model/gpt-5.5.md#prompting-best-practices).
 
 ### Round-trip assistant phase values
 
 Round-trip assistant phase values
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "assistant",
@@ -561,7 +1501,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "assistant",
@@ -583,16 +1523,122 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	commentary := responses.ResponseInputItemParamOfMessage(
+		"I’ll inspect the logs and then summarize root cause and remediation.",
+		responses.EasyInputMessageRoleAssistant,
+	)
+	commentary.OfMessage.Phase = responses.EasyInputMessagePhaseCommentary
+	finalAnswer := responses.ResponseInputItemParamOfMessage(
+		"Root cause: cache invalidation race.",
+		responses.EasyInputMessageRoleAssistant,
+	)
+	finalAnswer.OfMessage.Phase = responses.EasyInputMessagePhaseFinalAnswer
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			commentary,
+			finalAnswer,
+			responses.ResponseInputItemParamOfMessage("Great—now give me a rollout-safe fix plan.", responses.EasyInputMessageRoleUser),
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.ASSISTANT)
+                        .phase(EasyInputMessage.Phase.COMMENTARY)
+                        .content(
+                            "I'll inspect the logs and then summarize root cause and remediation.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.ASSISTANT)
+                        .phase(EasyInputMessage.Phase.FINAL_ANSWER)
+                        .content("Root cause: cache invalidation race.")
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("Great—now give me a rollout-safe fix plan.")
+                        .build())))
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: [
+    {
+      role: :assistant,
+      phase: :commentary,
+      content: "I'll inspect the logs and then summarize root cause and remediation."
+    },
+    {
+      role: :assistant,
+      phase: :final_answer,
+      content: "Root cause: cache invalidation race."
+    },
+    {
+      role: :user,
+      content: "Great—now give me a rollout-safe fix plan."
+    }
+  ]
+)
+
+puts(response.output_text)
+```
+
 
 ## Advice on prompting
 
-Consider these differences when prompting a reasoning model. Reasoning-capable GPT-5 models usually work best when you give them a clear goal, strong constraints, and an explicit output contract without prescribing every intermediate step.
+Give the model a clear goal, constraints, and the output format you need. Let it choose the intermediate steps.
 
-- Give the model the task, constraints, and desired output format.
-- Treat `reasoning.effort` as a tuning knob, not the primary way to recover quality.
-- For agentic or research-heavy workflows, define what counts as done and how the model should verify its work.
-
-For more information on best practices when using reasoning models, [refer to this guide](https://developers.openai.com/api/docs/guides/reasoning-best-practices).
+- Separate instructions from source material with headings or XML tags.
+- Start without examples. If the output misses a requirement, add a few examples that follow your instructions.
+- For ambiguous tasks, tell the model when to ask a clarifying question.
+- For agents and research tasks, define what counts as done and how to verify the result.
+- Test different `reasoning.effort` settings on representative tasks. Compare answer quality, latency, and cost.
 
 ### Prompt examples
 
@@ -602,14 +1648,12 @@ Coding (refactoring)
 
     
 
-OpenAI o-series models are able to implement complex algorithms and produce code. This prompt asks o1 to refactor a React component based on some specific criteria.
-
-
+Reasoning models can implement complex algorithms and produce code. This prompt asks the model to refactor a React component based on specific criteria.
 
 
   Refactor code
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
@@ -643,7 +1687,7 @@ export default function BookList() {
 `.trim();
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -654,6 +1698,7 @@ const response = await openai.responses.create({
 
 console.log(response.output_text);
 ```
+
 
 ```python
 from openai import OpenAI
@@ -689,7 +1734,7 @@ export default function BookList() {
 """
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -700,6 +1745,145 @@ response = client.responses.create(
 
 print(response.output_text)
 ```
+
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	prompt := `Instructions:
+- Given the React component below, change it so that nonfiction books have red text.
+- Return only the code in your reply.
+- Do not include any additional formatting, such as markdown code blocks.
+
+const books = [
+  { title: 'Dune', category: 'fiction', id: 1 },
+  { title: 'Frankenstein', category: 'fiction', id: 2 },
+  { title: 'Moneyball', category: 'nonfiction', id: 3 },
+];`
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String(prompt),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+
+String prompt =
+    """
+    Instructions:
+    - Given the React component below, change it so that nonfiction books have red text.
+    - Return only the code in your reply.
+    - Do not include any additional formatting, such as markdown code blocks.
+
+    const books = [
+    { title: 'Dune', category: 'fiction', id: 1 },
+    { title: 'Frankenstein', category: 'fiction', id: 2 },
+    { title: 'Moneyball', category: 'nonfiction', id: 3 },
+    ];
+    """
+        .strip();
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder().model("gpt-6.3-astra").input(prompt).build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+string prompt =
+    """
+    Instructions:
+    - Given the React component below, make nonfiction book titles red.
+    - Return only the updated component code in your reply.
+    - Do not include any additional formatting, such as markdown code blocks.
+    - For formatting, use four space tabs, and do not allow any lines of code to
+      exceed 80 columns.
+
+    const books = [
+      { title: 'Dune', category: 'fiction', id: 1 },
+      { title: 'Frankenstein', category: 'fiction', id: 2 },
+      { title: 'Moneyball', category: 'nonfiction', id: 3 },
+    ];
+
+    export default function BookList() {
+      const listItems = books.map(book =>
+        <li>
+          {book.title}
+        </li>
+      );
+
+      return (
+        <ul>{listItems}</ul>
+      );
+    }
+    """;
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    [ResponseItem.CreateUserMessageItem(prompt)]
+);
+Console.WriteLine(response.GetOutputText());
+```
+
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+prompt = <<~PROMPT
+  Instructions:
+  - Given the React component below, change it so that nonfiction books have red text.
+  - Return only the code in your reply.
+  - Do not include any additional formatting, such as markdown code blocks.
+
+  const books = [
+    { title: 'Dune', category: 'fiction', id: 1 },
+    { title: 'Frankenstein', category: 'fiction', id: 2 },
+    { title: 'Moneyball', category: 'nonfiction', id: 3 },
+  ];
+PROMPT
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: prompt
+)
+
+puts(response.output_text)
+```
+
 
 
   
@@ -711,14 +1895,12 @@ Coding (planning)
 
     
 
-OpenAI o-series models are also adept in creating multi-step plans. This example prompt asks o1 to create a filesystem structure for a full solution, along with Python code that implements the desired use case.
-
-
+Reasoning models can also create multi-step plans. This example prompt asks the model to create a filesystem structure for a full solution, along with Python code that implements the desired use case.
 
 
   Plan and create a Python project
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
@@ -734,7 +1916,7 @@ your reasoning at the beginning and end, not throughout the code.
 `.trim();
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -745,6 +1927,7 @@ const response = await openai.responses.create({
 
 console.log(response.output_text);
 ```
+
 
 ```python
 from openai import OpenAI
@@ -762,7 +1945,7 @@ your reasoning at the beginning and end, not throughout the code.
 """
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=[
         {
             "role": "user",
@@ -773,6 +1956,107 @@ response = client.responses.create(
 
 print(response.output_text)
 ```
+
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	prompt := `I want to build a Python app that takes user questions and looks them up
+in a database where they are mapped to answers. If there is a close match, it
+retrieves the matched answer. If there is not, it asks the user to provide an
+answer and stores the question/answer pair in the database. Make a plan for the
+directory structure you will need, then return each file in full.`
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String(prompt),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+
+String prompt =
+    """
+    I want to build a Python app that looks up user questions in a database where
+    they are mapped to answers. If there is a close match, it retrieves the answer.
+    Otherwise, it asks the user for an answer and stores the question and answer.
+    Plan the directory structure, then return each file in full.
+    """
+        .strip();
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder().model("gpt-6.3-astra").input(prompt).build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+string prompt =
+    """
+    I want to build a Python app that looks up user questions in a database where
+    they are mapped to answers. If there is a close match, it retrieves the answer.
+    Otherwise, it asks the user for an answer and stores the question and answer.
+    Plan the directory structure, then return each file in full.
+    Only supply your reasoning at the beginning and end, not throughout the code.
+    """;
+ResponseResult response = await client.CreateResponseAsync("gpt-6.3-astra", prompt);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+prompt = <<~PROMPT
+  I want to build a Python app that looks up user questions in a database where
+  they are mapped to answers. If there is a close match, it retrieves the answer.
+  Otherwise, it asks the user for an answer and stores the question and answer.
+  Plan the directory structure, then return each file in full.
+PROMPT
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: prompt
+)
+
+puts(response.output_text)
+```
+
 
 
   
@@ -787,11 +2071,9 @@ STEM Research
 OpenAI o-series models have shown excellent performance in STEM research. Prompts asking for support of basic research tasks should show strong results.
 
 
-
-
   Ask questions related to basic scientific research
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
@@ -803,7 +2085,7 @@ them?
 `;
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: [
     {
       role: "user",
@@ -814,6 +2096,7 @@ const response = await openai.responses.create({
 
 console.log(response.output_text);
 ```
+
 
 ```python
 from openai import OpenAI
@@ -827,26 +2110,169 @@ them?
 """
 
 response = client.responses.create(
-    model="gpt-5.6", input=[{"role": "user", "content": prompt}]
+    model="gpt-6.3-astra", input=[{"role": "user", "content": prompt}]
 )
 
 print(response.output_text)
 ```
 
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	prompt := `What are three compounds we should consider investigating to advance
+research into new antibiotics? Why should we consider them?`
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String(prompt),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+
+String prompt =
+    """
+    What are three compounds we should consider investigating to advance research
+    into new antibiotics? Why should we consider them?
+    """
+        .strip();
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder().model("gpt-6.3-astra").input(prompt).build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+string prompt =
+    """
+    What are three compounds we should investigate to advance research into
+    new antibiotics? Why should we consider them?
+    """;
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    [ResponseItem.CreateUserMessageItem(prompt)]
+);
+Console.WriteLine(response.GetOutputText());
+```
+
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+prompt = <<~PROMPT
+  What are three compounds we should consider investigating to advance research
+  into new antibiotics? Why should we consider them?
+PROMPT
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: prompt
+)
+
+puts(response.output_text)
+```
+
+
+
 
 ## Use case examples
 
-Some examples of using reasoning models for real-world use cases can be found in [the cookbook](https://developers.openai.com/cookbook).
+Use reasoning for tasks that require connecting several pieces of evidence, such as tracing an intermittent bug to its root cause, weighing conflicting evidence to explain a drop in sales, or planning a database migration that keeps an application online. An agent can plan which tools to call, evaluate their results, and decide what to do next. For images, select a model that supports vision and ask it to inspect the relevant details.
 
-[Using reasoning for data validation
-
-
-
-      Evaluate a synthetic medical data set for discrepancies.](https://developers.openai.com/cookbook/examples/o1/using_reasoning_for_data_validation)
-
-[Using reasoning for routine generation
+For an evaluation task, define the grading criteria and compare the model's judgments with expert labels. Measure quality, cost, and latency on examples from your workload before choosing a model or reasoning effort.
 
 
 
-      Use help center articles to generate actions that an agent could perform.](https://developers.openai.com/cookbook/examples/o1/using_reasoning_for_routine_generation)
+### Historical customer examples with earlier reasoning models
+
+
+
+These customers described results from the model versions named in their accounts.
+
+> “o1’s reasoning capabilities enable our multi-agent platform Matrix to produce exhaustive, well-formatted, and detailed responses when processing complex documents. For example, o1 enabled Matrix to easily identify baskets available under the restricted payments capacity in a credit agreement, with a basic prompt. No former models are as performant. o1 yielded stronger results on 52% of complex prompts on dense Credit Agreements compared to other models.”
+>
+> —[Hebbia](https://www.hebbia.com/), AI knowledge platform company for legal and finance
+
+> "To analyze a company's acquisition, o1 reviewed dozens of company documents—like contracts and leases—to find any tricky conditions that might affect the deal. The model was tasked with flagging key terms and in doing so, identified a crucial "change of control" provision in the footnotes: if the company was sold, it would have to pay off a $75 million loan immediately. o1's extreme attention to detail enables our AI agents to support finance professionals by identifying mission-critical information."
+>
+> —[Endex](https://endex.ai/), AI financial intelligence platform
+
+> “Tax research requires synthesizing multiple documents to produce a final, cogent answer. We swapped GPT-4o for o1 and found that o1 was much better at reasoning over the interplay between documents to reach logical conclusions that were not evident in any one single document. As a result, we saw a 4x improvement in end-to-end performance by switching to o1—incredible.”
+>
+> —[Blue J](https://www.bluej.com/), AI platform for tax research
+
+> "In financial analyses, analysts often tackle complex scenarios around shareholder equity and need to understand the relevant legal intricacies. We tested about 10 models from different providers with a challenging but common question: how does a fundraise affect existing shareholders, especially when they exercise their anti-dilution privileges? This required reasoning through pre- and post-money valuations and dealing with circular dilution loops—something top financial analysts would spend 20-30 minutes to figure out. We found that o1 and o3-mini can do this flawlessly! The models even produced a clear calculation table showing the impact on a $100k shareholder."
+>
+> –[BlueFlame AI](https://www.blueflame.ai/), AI platform for investment management
+
+> “We use o1 as the planner in our agent infrastructure, letting it orchestrate other models in the workflow to complete a multistep task. We find o1 is really good at selecting data types and breaking down big questions into smaller chunks, enabling other models to focus on execution.”
+>
+> —[Argon AI](https://argon-ai.com/), AI knowledge platform for the pharmaceutical industry
+
+> “o1 powers many of our agentic workflows at Lindy, our AI assistant for work. The model uses function calling to pull information from your calendar or email and then can automatically help you schedule meetings, send emails, and manage other parts of your day-to-day tasks. We switched all of our agentic steps that used to cause issues to o1 and observing our agents becoming basically flawless overnight!”
+>
+> —[Lindy.AI](http://Lindy.AI), AI assistant for work
+
+> “We automate risk and compliance reviews for millions of products online, including luxury jewelry dupes, endangered species, and controlled substances. GPT-4o reached 50% accuracy on our hardest image classification tasks. o1 achieved an impressive 88% accuracy without any modifications to our pipeline.”
+>
+> —[SafetyKit](https://www.safetykit.com/), AI-powered risk and compliance platform
+
+> “We deliver automated AI Code Reviews on platforms like GitHub and GitLab. While code review process is not inherently latency-sensitive, it does require understanding the code diffs across multiple files. This is where o1 really shines—it's able to reliably detect minor changes to a codebase that could be missed by a human reviewer. We were able to increase product conversion rates by 3x after switching to o-series models.”
+>
+> —[CodeRabbit](https://www.coderabbit.ai/), AI code review startup
+
+> “o3-mini consistently produces high-quality, conclusive code, and very frequently arrives at the correct solution when the problem is well-defined, even for very challenging coding tasks. While other models may only be useful for small-scale, quick code iterations, o3-mini excels at planning and executing complex software design systems.”
+>
+> —[Windsurf](https://codeium.com/), collaborative agentic AI-powered IDE, built by Codeium
+
+> "Many customers use LLM-as-a-judge as part of their eval process in Braintrust. For example, a healthcare company might summarize patient questions using a workhorse model like gpt-4o, then assess the summary quality with o1. One Braintrust customer saw the F1 score of a judge go from 0.12 with 4o to 0.74 with o1! In these use cases, they’ve found o1’s reasoning to be a game-changer in finding nuanced differences in completions, for the hardest and most complex grading tasks."
+>
+> —[Braintrust](https://www.braintrust.dev/), AI evals platform
+
+Find current examples in the [OpenAI Cookbook](https://developers.openai.com/cookbook). These archived notebooks show how `o1-preview` handled two tasks.
+
+[Check data with a reasoning model (archived)](https://developers.openai.com/cookbook/examples/o1/using_reasoning_for_data_validation)
+
+See how the model found inconsistencies in synthetic medical records.
+
+
+
+[Generate agent routines from help center articles (archived)](https://developers.openai.com/cookbook/examples/o1/using_reasoning_for_routine_generation)
+
+See how the model turned support instructions into steps for an agent.

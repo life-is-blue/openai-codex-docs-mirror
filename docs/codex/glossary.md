@@ -110,7 +110,7 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
       href: "/codex/projects#start-a-chat",
       appliesTo: "Desktop app, Web, Mobile, CLI, IDE extension, Cloud",
       description:
-        "A saved space for exchanging messages with ChatGPT or Codex, including shared context, results, and actions. Quick chat starts a ChatGPT chat from Codex.",
+        "A saved space for exchanging messages with ChatGPT or Codex, including shared context, results, and actions.",
     },
     {
       key: "ChatGPT sign-in",
@@ -120,28 +120,29 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
         "Authentication using a ChatGPT account and workspace permissions.",
     },
     {
-      key: "Chronicle",
-      href: "/codex/customization/chronicle",
+      key: "Computer History",
+      href: "/codex/customization/computer-history",
       appliesTo: "Desktop app",
       description:
-        "Opt-in feature that builds memories from recent screen context.",
+        "Opt-in macOS feature that builds memories and a timeline from interaction events across allowed apps and websites.",
     },
     {
-      key: "Cloud",
+      key: "Codex Cloud",
       href: "/codex/cloud",
       appliesTo: "Desktop app, IDE extension, Web",
       description:
-        "Mode where Codex works remotely in an OpenAI-managed environment.",
+        "Coding tasks that run in the cloud with their own workspaces, repositories, and tools.",
     },
     {
       key: "Cloud environment",
-      href: "/codex/environments/cloud-environment",
+      href: "/codex/environments/cloud-environments",
       appliesTo: "Cloud",
-      description: "Configured container setup used for Codex cloud chats.",
+      description:
+        "Reusable repositories, dependencies, tools, and access settings for tasks in Codex Cloud.",
     },
     {
       key: "Cloud chat",
-      href: "/codex/environments/cloud-environment#how-codex-cloud-tasks-run",
+      href: "/codex/environments/cloud-environments#how-codex-cloud-tasks-run",
       appliesTo: "Cloud",
       description: "A Codex chat that runs remotely in a cloud environment.",
     },
@@ -156,7 +157,7 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
       href: "/codex/app",
       appliesTo: "Desktop",
       description:
-        "Desktop app with ChatGPT and Codex, including Chat and Work, projects, file previews, scheduled tasks, and developer tools.",
+        "Desktop app with ChatGPT and Codex, including projects, file previews, scheduled tasks, and developer tools.",
     },
     {
       key: "Codex app-server",
@@ -171,13 +172,6 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
       appliesTo: "Terminal",
       description:
         "Terminal client for running Codex interactively or in scripts.",
-    },
-    {
-      key: "Codex cloud",
-      href: "/codex/cloud",
-      appliesTo: "Web, Desktop app, IDE extension",
-      description:
-        "OpenAI-managed execution environment where Codex can work on repository tasks remotely.",
     },
     {
       key: "codex exec",
@@ -202,7 +196,7 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
     },
     {
       key: "Codex-managed worktree",
-      href: "/codex/environments/git-worktrees#codex-managed-and-permanent-worktrees",
+      href: "/codex/environments/git-worktrees#codex-managed-worktrees",
       appliesTo: "Desktop app",
       description: "A temporary worktree Codex creates and manages for a chat.",
     },
@@ -238,12 +232,12 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
       href: "/codex/remote-connections#what-comes-from-the-connected-host",
       appliesTo: "Desktop app, Mobile",
       description:
-        "Computer or development environment that provides files, tools, and shell access for ChatGPT or Codex chats opened through Remote.",
+        "Computer or development environment that provides files, tools, and shell access for ChatGPT or Codex chats opened through remote connections.",
     },
     {
       key: "Connector",
       href: "/codex/plugins",
-      appliesTo: "Desktop app (ChatGPT Work, Codex), Web (ChatGPT Work)",
+      appliesTo: "Desktop app, Web",
       description:
         "A component of a plugin that connects ChatGPT or Codex to data and actions in an external service.",
     },
@@ -253,13 +247,6 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
       appliesTo: "Desktop app, Web, Mobile, CLI, IDE extension, Cloud",
       description:
         "The ongoing exchange of messages and shared context between a person and ChatGPT or Codex within a chat.",
-    },
-    {
-      key: "Container cache",
-      href: "/codex/environments/cloud-environment#container-caching",
-      appliesTo: "Cloud",
-      description:
-        "Saved cloud container state reused to speed up future cloud chats.",
     },
     {
       key: "Context",
@@ -298,10 +285,10 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
     },
     {
       key: "Domain allowlist",
-      href: "/codex/cloud/internet-access#domain-allowlist",
+      href: "/codex/environments/cloud-environments#connect-to-services",
       appliesTo: "Cloud",
       description:
-        "Set of domains Codex cloud can reach when agent internet access is enabled.",
+        "Set of domains allowed by a Codex Cloud environment’s network policy.",
     },
     {
       key: "Environment (local)",
@@ -312,7 +299,7 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
     },
     {
       key: "Environment variable",
-      href: "/codex/environments/cloud-environment#environment-variables-and-secrets",
+      href: "/codex/environments/cloud-environments#environment-variables-and-secrets",
       appliesTo: "Cloud, CLI, IDE extension",
       description:
         "Runtime configuration value available during task execution.",
@@ -415,12 +402,6 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
       description: "A ChatGPT or Codex chat that runs on the user's machine.",
     },
     {
-      key: "Maintenance script",
-      href: "/codex/environments/cloud-environment#container-caching",
-      appliesTo: "Cloud",
-      description: "Optional script run when a cached cloud container resumes.",
-    },
-    {
       key: "Managed configuration",
       href: "/codex/enterprise/managed-configuration",
       appliesTo: "Enterprise",
@@ -500,12 +481,6 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
         "JSON Schema passed to `codex exec` to constrain the final response.",
     },
     {
-      key: "Permanent worktree",
-      href: "/codex/environments/git-worktrees#codex-managed-and-permanent-worktrees",
-      appliesTo: "Desktop app",
-      description: "A long-lived worktree kept as its own project.",
-    },
-    {
       key: "Permission profile",
       href: "/codex/permissions#define-and-select-a-profile",
       appliesTo: "Desktop app, CLI, IDE extension",
@@ -521,7 +496,7 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
     {
       key: "Plugin",
       href: "/codex/plugins",
-      appliesTo: "Desktop app (ChatGPT Work, Codex), Web (ChatGPT Work), CLI",
+      appliesTo: "Desktop app, Web, CLI",
       description:
         "An installable bundle of capabilities, such as skills, connectors, and tools, distributed through the universal directory shared by ChatGPT and Codex.",
     },
@@ -548,7 +523,7 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
     {
       key: "Progressive disclosure",
       href: "/codex/build-skills",
-      appliesTo: "Desktop app, Web (ChatGPT Work), CLI, IDE extension",
+      appliesTo: "Desktop app, Web, CLI, IDE extension",
       description:
         "Loading skill details only when needed to preserve context.",
     },
@@ -646,11 +621,11 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
       description: "The timing rule for a scheduled task.",
     },
     {
-      key: "Secret",
-      href: "/codex/environments/cloud-environment#environment-variables-and-secrets",
-      appliesTo: "Cloud",
+      key: "Network secret",
+      href: "/codex/environments/cloud-environments#environment-variables-and-secrets",
+      appliesTo: "Codex Cloud",
       description:
-        "Encrypted value available to setup scripts but removed before the agent phase.",
+        "A credential for a specific HTTPS service. Programs receive a placeholder; the proxy substitutes the credential for allowed destinations during setup and tasks.",
     },
     {
       key: "Setup script",
@@ -662,14 +637,14 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
     {
       key: "Skill",
       href: "/codex/build-skills",
-      appliesTo: "Desktop app, Web (ChatGPT Work), CLI, IDE extension",
+      appliesTo: "Desktop app, Web, CLI, IDE extension",
       description:
         "Reusable workflow package with instructions and optional scripts or references.",
     },
     {
       key: "Skill invocation",
       href: "/codex/build-skills#how-codex-uses-skills",
-      appliesTo: "Desktop app, Web (ChatGPT Work), CLI, IDE extension",
+      appliesTo: "Desktop app, Web, CLI, IDE extension",
       description: "Explicit or implicit activation of a skill.",
     },
     {
@@ -755,13 +730,6 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
         "One exchange in a chat, usually a user prompt plus the agent's response and actions.",
     },
     {
-      key: "Universal image",
-      href: "/codex/environments/cloud-environment#default-universal-image",
-      appliesTo: "Cloud",
-      description:
-        "Default Codex cloud container image with common tools preinstalled.",
-    },
-    {
       key: "Web search cache",
       href: "/codex/config-file/config-basic#web-search-mode",
       appliesTo: "Desktop app, CLI, IDE extension",
@@ -770,10 +738,10 @@ Use this glossary as a quick reference for Codex terms across the app, CLI, IDE 
     },
     {
       key: "ChatGPT Work",
-      href: "/codex/get-started-with-work",
-      appliesTo: "Desktop app, Web",
+      href: "/codex/use-chatgpt-for-work",
+      appliesTo: "Desktop app, Web, Mobile",
       description:
-        "The agent in ChatGPT for research, analysis, and creating documents, presentations, spreadsheets, and other finished work.",
+        "A name you may still see for tasks such as analyzing files or creating presentations. If Chat and Work appear separately, select Work. Otherwise, ask ChatGPT in the same chat.",
     },
     {
       key: "Worktree",

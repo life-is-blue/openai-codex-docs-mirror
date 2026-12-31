@@ -1,115 +1,102 @@
-# Codex Security cloud FAQ
+# Daybreak Defense Factory FAQ
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-This FAQ covers Codex Security cloud. For local scans and workflows that run in
-a Codex task, see the [Codex Security plugin quickstart](https://learn.chatgpt.com/docs/security/plugin).
+[Set up Daybreak Defense Factory](https://learn.chatgpt.com/docs/security/setup) walks you through your first cloud scan. Local scans have separate
+[plugin](https://learn.chatgpt.com/docs/security/plugin) and [CLI](https://learn.chatgpt.com/docs/security/cli) guides.
 
-{/* vale Microsoft.Auto = NO */}
-{/* vale Vale.Spelling = NO */}
+## Billing
 
-## Getting started
+### How are cloud scans billed?
 
-### What is Codex Security?
+Repository scans and continuous monitoring are billed by token usage at your
+plan’s rates, in credits or USD. Your plan’s included usage allowance does
+not cover these scans.
 
-Software security remains one of the hardest and most important problems in engineering. Codex Security is an LLM-driven security analysis toolkit that inspects source code and returns structured, ranked vulnerability findings with proposed patches. It helps developers and security teams discover and fix security issues at scale.
+Repository scans and continuous monitoring draw from the same credit balance.
+In a workspace, everyone shares that balance. Free scanning credits don’t
+expire. When they run out, further scans are billed at your plan’s rates.
 
-### Why does it matter?
+### Where can I see scan costs?
 
-Software is foundational to modern industry and society, and vulnerabilities create systemic risk. Codex Security supports a defender-first workflow by continuously identifying likely issues, validating them when possible, and proposing fixes. That helps teams improve security without slowing development.
+Open **Usage** to compare costs by repository over a date range. **Scan cost**
+shows the cost before credits and exemptions. **Billable remainder** shows
+the amount remaining after credits and exemptions apply.
 
-### What business problem does Codex Security solve?
-
-Codex Security shortens the path from a suspected issue to a confirmed, reproducible finding with evidence and a proposed patch. That reduces triage load and cuts false positives compared with traditional scanners alone.
-
-### How does Codex Security work?
-
-Codex Security runs analysis in an ephemeral, isolated container and temporarily clones the target repository. It performs code-level analysis and returns structured findings with a description, file and location, criticality, root cause, and a suggested remediation.
-
-For findings that include verification steps, the system executes proposed commands or tests in the same sandbox, records success or failure, exit codes, stdout, stderr, test results, and any generated diffs or artifacts, and attaches that output as evidence for review.
-
-### Does it replace SAST?
-
-No. Codex Security complements SAST. It adds semantic, LLM-based reasoning and automated validation, while existing SAST tools still provide broad deterministic coverage.
-
-## Features
-
-### What is the analysis pipeline?
-
-Codex Security follows a staged pipeline:
-
-1. **Analysis** builds a threat model for the repository.
-2. **Commit scanning** reviews merged commits and repository history for likely issues.
-3. **Validation** tries to reproduce likely vulnerabilities in a sandbox to reduce false positives.
-4. **Patching** integrates with Codex to propose patches that reviewers can inspect before opening a PR.
-
-It works alongside engineers in GitHub, Codex, and standard review workflows.
-
-### What languages are supported?
-
-Codex Security is language-agnostic. In practice, performance depends on the model's reasoning ability for the language and framework used by the repository.
-
-### What outputs do I get after the scan completes?
-
-You get ranked findings with criticality, validation status, and a proposed patch when one is available. Findings can also include crash output, reproduction evidence, call-path context, and related annotations.
-
-### How is customer code isolated?
-
-Each analysis and validation job runs in an ephemeral Codex container with session-scoped tools. Artifacts are extracted for review, and the container is torn down after the job completes.
-
-### Does Codex Security auto-apply patches?
-
-No. The proposed patch is a recommended remediation. Users can review it and push it as a PR to GitHub from the findings UI, but Codex Security does not auto-apply changes to the repository.
+## Scanning
 
 ### Does the project need to be built for scanning?
 
-No. Codex Security can produce findings from repository and commit context without a compile step. During auto-validation, it may try to build the project inside the container if that helps reproduce the issue. For environment setup details, see [Codex cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environment).
+Daybreak can analyze source without a successful build. Validation may
+need dependencies or a working build to reproduce an issue. Configure those
+requirements in the [Codex cloud
+environment](https://learn.chatgpt.com/docs/environments/cloud-environment).
 
-### How does Codex Security reduce false positives and avoid broken patches?
+### What languages are supported?
 
-Codex Security uses two stages. First, the model ranks likely issues. Then auto-validation tries to reproduce each issue in a clean container. Findings that successfully reproduce are marked as validated, which helps reduce false positives before human review.
+Daybreak analyzes source across languages. Results depend on the model's
+ability to reason about the language and framework, and on the available
+repository context. Check the report for the scope reviewed, since coverage can
+vary across languages and components.
 
-### How long do initial scans take, and what happens after that?
+### Which scan should I use?
 
-Initial scan time depends on repository size, build time, and how many findings proceed to validation. For some repositories, scans can take several hours. For larger repositories, they can take multiple days. Later scans are usually faster because they focus on new commits and incremental changes.
+Use a repository scan to look for issues already in the code, continuous
+monitoring to check new commits on the default branch, or a scheduled scan for
+recurring repository reviews. You can check changes before they merge with
+[PR reviews](https://learn.chatgpt.com/docs/security/security-review#enable-pr-reviews-in-daybreak).
 
-### What is a threat model?
+### Can I pause commit monitoring?
 
-A threat model is the scan-time security context for a repository. It combines a concise project overview with attack-surface details such as entry points, trust boundaries, auth assumptions, and risky components. For more detail, see [Improving the threat model](https://learn.chatgpt.com/docs/security/threat-model).
-
-### How is a threat model generated?
-
-Codex Security prompts the model to summarize the repository architecture and security entry points, classify the repository type, run specialized extractors, and merge the results into a project overview or threat model artifact used throughout the scan.
-
-### Does it replace manual security review?
-
-No. Codex Security accelerates review and helps rank findings, but it does not replace code-level validation, exploitability checks, or human threat assessment.
+Yes. Open **Repositories**, select the repository, and open **Continuous scanning settings**.
+Turn off **Continuous monitoring** and save your changes. You can turn it back on in the same settings.
 
 ### Can I edit the threat model?
 
-Yes. Codex Security creates the initial threat model, and you can update it as the architecture, risks, and business context change. For the editing workflow, see [Improving the threat model](https://learn.chatgpt.com/docs/security/threat-model).
+Yes. Open **Threat model** in the monitored repository and update it when the
+architecture, deployment, or security assumptions change. Your edits apply to
+future scans. The [threat model guide](https://learn.chatgpt.com/docs/security/threat-model) explains what to include.
 
-### Do I need to configure a scan before using threat modeling?
+### Can I scan code hosted on GitLab?
 
-Yes. Threat-model guidance is tied to how and what you scan, so you need to configure the repository first. See [Codex Security setup](https://learn.chatgpt.com/docs/security/setup).
+Cloud scans use a connected GitHub repository. For GitLab, scan a [local
+checkout](https://learn.chatgpt.com/docs/security/setup#scan-your-local-checkout) or run the
+[Codex Security CLI in GitLab CI/CD](https://learn.chatgpt.com/docs/security/cli/ci/gitlab).
 
-### What does the proposed patch contain?
+## Findings and validation
 
-The proposed patch contains a minimal actionable diff with filename and line context when a remediation can be generated for the finding.
+### What does validation establish?
 
-### Does the patch directly modify my PR branch?
-
-No. The workflow generates a diff, patch file, or suggested change for maintainers and reviewers to inspect before applying.
-
-## Validation
-
-### What is auto-validation?
-
-Auto-validation is the phase that tries to reproduce a suspected issue in an isolated container. It records whether reproduction succeeded or failed and captures logs, commands, and related artifacts as evidence.
+Source analysis can establish a vulnerable code path. A successful reproducer
+or test can demonstrate the issue at runtime. Check the finding's evidence and
+prerequisites to decide whether it applies to your system. If validation can't
+run, identify what still depends on runtime or deployment behavior.
 
 ### What happens if validation fails?
 
-The finding remains unvalidated. Logs and reports still capture what was attempted so engineers can retry, investigate further, or adjust the reproduction steps.
+Inspect the attempted validation and any available logs. The issue may not
+apply, or the environment or test may have been unable to exercise it.
+Investigate before dismissing the finding.
 
-{/* vale Microsoft.Auto = YES */}
-{/* vale Vale.Spelling = YES */}
+### What if the scan reports no findings?
+
+Check that the scan completed on the intended repository and revision, and
+review any coverage limits or unfinished work. A report with no findings
+doesn't rule out vulnerabilities.
+
+## Fixes
+
+
+
+
+### Does Daybreak apply patches automatically?
+
+Daybreak saves a proposed patch for review. **Fix with Codex** lets you
+discuss or refine it. **Create PR** opens a draft pull request on GitHub.
+See [Review a proposed fix](https://learn.chatgpt.com/docs/security/findings-and-fixes#review-a-proposed-fix).
+
+### How do I know whether a patch fixed the issue?
+
+Check whether the original issue still reproduces and whether legitimate
+behavior still works. If validation is incomplete, record what remains
+untested. A patch, pull request, or status change alone doesn't verify a fix.

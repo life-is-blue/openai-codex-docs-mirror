@@ -3,16 +3,15 @@
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
 Each chat in the ChatGPT desktop app includes a terminal scoped to its current project or
-worktree. Open it from the terminal icon in the top-right corner of the app, or
-press <kbd>Ctrl</kbd>+<kbd>`</kbd>.
+worktree. Select **New tab**, then **Terminal**, or press <kbd>Ctrl</kbd>+<kbd>`</kbd>.
 
-<CodexScreenshot
-  alt="Integrated terminal drawer open beneath a ChatGPT chat"
-  lightSrc="/images/codex/app/integrated-terminal-light.webp"
-  darkSrc="/images/codex/app/integrated-terminal-dark.webp"
-  maxHeight="400px"
-  class="my-8"
-/>
+
+  
+
+> Illustration: Integrated terminal drawer open beneath a ChatGPT chat
+
+
+
 
 ## Run and validate your project
 

@@ -2,72 +2,104 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-| Contents                                                                        | Expected impact                     |
-| ------------------------------------------------------------------------------- | ----------------------------------- |
-| [Use the Responses API](#use-the-responses-api)                                 | Quality, cost, latency, reliability |
-| [Choose a GPT-5.6 model](#choose-a-gpt-56-model)                                | Quality, cost, latency              |
-| [Set up `reasoning.effort`](#set-up-reasoningeffort)                            | Quality, cost, latency              |
-| [Set up `text.verbosity`](#set-up-textverbosity)                                | Quality, cost, latency              |
-| [Set up the assistant `phase` parameter](#set-up-the-assistant-phase-parameter) | Quality, cost                       |
-| [Use `tool_search`](#use-toolsearch)                                            | Cost, latency                       |
-| [Use Programmatic Tool Calling](#use-programmatic-tool-calling)                 | Quality, cost, latency              |
-| [Use Multi-agent for parallel work](#use-multi-agent-for-parallel-work)         | Quality, cost, latency              |
-| [Leverage built-in tools](#leverage-built-in-tools)                             | Quality                             |
-| [Leverage compaction](#leverage-compaction)                                     | Cost                                |
-| [Use `prompt_cache_key`](#use-promptcachekey)                                   | Latency, cost                       |
-| [Use `reasoning.encrypted_content`](#use-reasoningencryptedcontent)             | Quality, latency                    |
-| [Set image detail intentionally](#set-image-detail-intentionally)               | Quality, cost, latency              |
-| [Send a safety identifier](#send-a-safety-identifier)                           | Safety, reliability                 |
-| [Use `background=True`](#use-backgroundtrue)                                    | Resumability                        |
-| [Use WebSocket mode](#use-websocket-mode)                                       | Latency                             |
+**Keep the conversation prefix unchanged.** Append new messages and tool results.
+If you need to shorten a tool result, do it before you first send it. With
+GPT-6.2 and later, the Responses API can drop saved reasoning that follows
+an edit to earlier history as part of its safeguards. The model may spend extra
+time and tokens repeating work. If it cannot recover that work, answer quality may drop.
+
+Before deployment, run a multi-turn task. Log each response’s
+[`input_transformations`](https://developers.openai.com/api/reference/resources/responses/methods/create#%28resource%29%20responses%20%3E%20%28model%29%20response%20%3E%20%28schema%29%20%3E%20%28property%29%20input_transformations)
+when the field is nonempty. If you see `prefix_mismatch`,
+[find and fix the edit](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged.md#how-to-update-integrations-to-avoid-prefix-changes).
+In production, [track how often this happens](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged.md#auditing-your-integration-for-prefix-changes)
+by measuring the percentage of responses with at least one `prefix_mismatch` per model.
+
+| Contents                                                                                                | Expected impact                     |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| [Use the Responses API](#use-the-responses-api)                                                         | Quality, cost, latency, reliability |
+| [Choose a model for the workload](#choose-a-model-for-the-workload)                                     | Quality, cost, latency              |
+| [Set up `reasoning.effort`](#set-up-reasoningeffort)                                                    | Quality, cost, latency              |
+| [Change reasoning effort mid-conversation](#change-reasoning-effort-mid-conversation)                   | Quality, cost, latency              |
+| [Set up `text.verbosity`](#set-up-textverbosity)                                                        | Quality, cost, latency              |
+| [Set up the assistant `phase` parameter](#set-up-the-assistant-phase-parameter)                         | Quality, cost                       |
+| [Use `tool_search`](#use-toolsearch)                                                                    | Cost, latency                       |
+| [Use Programmatic Tool Calling](#use-programmatic-tool-calling)                                         | Quality, cost, latency              |
+| [Use Multi-agent for parallel work](#use-multi-agent-for-parallel-work)                                 | Quality, cost, latency              |
+| [Use async tool calling](#use-async-tool-calling)                                                       | Latency                             |
+| [Leverage built-in tools](#leverage-built-in-tools)                                                     | Quality                             |
+| [Leverage compaction](#leverage-compaction)                                                             | Cost                                |
+| [Optimize prompt caching](#optimize-prompt-caching)                                                     | Latency, cost                       |
+| [Use `reasoning.encrypted_content`](#use-reasoningencryptedcontent)                                     | Quality, latency                    |
+| [Set image detail intentionally](#set-image-detail-intentionally)                                       | Quality, cost, latency              |
+| [Send a safety identifier](#send-a-safety-identifier)                                                   | Safety, reliability                 |
+| [Handle misalignment monitoring](#handle-misalignment-monitoring)                                       | Safety, reliability                 |
+| [Handle rapid traffic increases and model overload](#handle-rapid-traffic-increases-and-model-overload) | Reliability                         |
+| [Use `background=True`](#use-backgroundtrue)                                                            | Task continuity                     |
+| [Use WebSocket mode](#use-websocket-mode)                                                               | Latency                             |
+| [Use mid-turn steering](#use-mid-turn-steering)                                                         | Quality                             |
 
 ## Use the Responses API
 
 **Always start** with the
-[Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses). It is OpenAI's flagship
+[Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses.md). It is OpenAI's flagship
 API and the best place to access the newest model behavior, built-in tools,
 stateful workflows, and agent features.
 
-## Choose a GPT-5.6 model
+## Choose a model for the workload
 
-Choose a [GPT-5.6 model](https://developers.openai.com/api/docs/guides/latest-model) for the workload instead
-of routing every request to the most capable tier. Use `gpt-5.6` or
-`gpt-5.6-sol` for frontier capability, `gpt-5.6-terra` for strong performance
-at a lower price, and `gpt-5.6-luna` for efficient, high-volume workloads.
+Start with [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol) at medium reasoning effort for most API workflows.
+Evaluate [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra) for demanding engineering or analysis,
+use [`gpt-6.1-terra`](https://developers.openai.com/api/docs/models/gpt-6.1-terra) for visual tasks such as interpreting charts and screenshots,
+and use [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna) for small, repeatable tasks. Choose the model that performs well on representative
+tasks rather than routing every request to the most capable model. See
+[model selection](https://developers.openai.com/api/docs/guides/model-selection.md) for more workload guidance.
 
-When migrating, preserve the current model's workload role and effective
-reasoning effort for the first comparison. Run representative evals before
-changing prompts or adding new capabilities. Compare task success, latency,
-input, output, reasoning, and cache-write tokens, and cost per successful task.
+When migrating to GPT-6, preserve your current model's workload role and
+effective reasoning effort where supported. Use the Responses API for reasoning
+with tools. GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, and GPT-6.1 Terra require Responses for
+tool calling. GPT-6 Luna supports function calling in Chat Completions only with
+`reasoning_effort: "none"`.
+When reasoning effort is not `none`, remove `temperature`, `top_p`, and
+`top_logprobs`; also remove `logprobs` from Chat Completions requests and
+`message.output_text.logprobs` from the Responses `include` array. Check
+[data residency eligibility](https://developers.openai.com/api/docs/guides/data-residency.md#which-models-and-features-are-eligible-for-data-residency)
+before selecting a model or processing tier. See the
+[GPT-6.3 migration guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md#migrating-from-gpt-62-astra)
+for settings to update when moving from GPT-6.2 Astra. Run representative evals before changing prompts or adding new
+capabilities. Compare task success, latency, input, output, reasoning, and
+cache-write tokens, and cost per successful task.
 
 ## Set up `reasoning.effort`
 
 Use `reasoning.effort` to decide how much thinking the model should do before it
 answers.
 
-For GPT-5.6 models, the supported values are `none`, `low`, `medium`, `high`,
-`xhigh`, and `max`. The default is `medium`. Lower effort is faster and uses
+In Responses, GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, and GPT-6 Luna support `low`,
+`medium`, `high`, `xhigh`, and `max`. GPT-6.1 Terra and GPT-6 Luna also support
+`none`. GPT-6.3 Astra, GPT-6.2 Astra, and GPT-6.2 Sol require at least `low`. Lower effort is faster and uses
 fewer reasoning tokens. Higher effort gives the model more time for planning,
 debugging, synthesis, and multi-step tradeoffs.
 
 Use `low` when the job is mostly extraction, routing, classification, or a
-simple rewrite. Use `medium` or `high` when the model needs to diagnose a
+routine rewrite. Use `medium` or `high` when the model needs to diagnose a
 problem, compare options, write a plan, or reason through code. Use `xhigh` or
 `max` only when representative evals show that the quality gain justifies the
-extra latency and cost. When migrating from GPT-5.5 or GPT-5.4, start with the
-current effort and compare the same setting with one level lower. GPT-5.6 can
-often maintain or improve quality with fewer reasoning tokens, so the lower
-setting may also reduce latency and cost.
+extra latency and cost. When migrating from `minimal` or from an unsupported
+`none` setting, start with `low` and compare results. Otherwise, preserve
+your current effective effort and test changes against your quality, latency,
+and cost targets.
 
-For the hardest quality-first workloads, also compare
-[`reasoning.mode: "pro"`](https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode) with
+On models such as GPT-6.2 Astra, you can compare
+[`reasoning.mode: "pro"`](https://developers.openai.com/api/docs/guides/reasoning.md#reasoning-mode) with
 standard mode at the same effort. Reasoning mode and effort are independent.
 Pro mode can improve reliability by applying more model work before returning a
-single final answer, but it increases latency and token usage.
+single final answer, but it increases latency and token usage. GPT-6.3 Astra
+doesn't support Pro mode and we recommend trying out [persistent reasoning](https://developers.openai.com/api/docs/guides/persistent-reasoning.md) instead.
 
 Tune reasoning effort for the task
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
@@ -82,7 +114,7 @@ const prompt = [
 ].join("\n");
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.2-astra",
   reasoning: { effort: "xhigh", mode: "pro" },
   input: prompt,
 });
@@ -105,7 +137,7 @@ Identify the likeliest root cause and the smallest safe fix.
 """
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.2-astra",
     reasoning={"effort": "xhigh", "mode": "pro"},
     input=prompt,
 )
@@ -113,6 +145,107 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	prompt := strings.Join([]string{
+		"Our CI job started failing after a dependency bump.",
+		"",
+		"Error:",
+		"TypeError: Timeout.__init__() got an unexpected keyword argument 'connect'",
+		"",
+		"Identify the likeliest root cause and the smallest safe fix.",
+	}, "\n")
+	reasoning := shared.ReasoningParam{Effort: shared.ReasoningEffortXhigh}
+	reasoning.SetExtraFields(map[string]any{"mode": "pro"})
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:     "gpt-6.2-astra",
+		Reasoning: reasoning,
+		Input:     responses.ResponseNewParamsInputUnion{OfString: openai.String(prompt)},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.ResponseCreateParams;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.2-astra")
+        .input(
+            "Our CI job started failing after a dependency bump. Error: TypeError: Timeout.__init__() got an unexpected keyword argument 'connect'. Identify the likeliest root cause and the smallest safe fix.")
+        .reasoning(
+            Reasoning.builder()
+                .effort(ReasoningEffort.XHIGH)
+                .putAdditionalProperty("mode", JsonValue.from("pro"))
+                .build())
+        .build();
+
+client.responses().create(params).output().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.content().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.text()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+prompt = <<~PROMPT
+  Our CI job started failing after a dependency bump.
+
+  Error:
+  TypeError: Timeout.__init__() got an unexpected keyword argument 'connect'
+
+  Identify the likeliest root cause and the smallest safe fix.
+PROMPT
+
+response = client.responses.create(
+  model: "gpt-6.2-astra",
+  reasoning: {
+    effort: :xhigh,
+    mode: :pro
+  },
+  input: prompt
+)
+
+puts(response.output_text)
+```
+
+
+## Change reasoning effort mid-conversation
+
+For GPT-6 models in standard, single-agent mode, add a
+[`configuration_update`](https://developers.openai.com/api/docs/guides/reasoning.md#change-reasoning-mid-conversation)
+input item before the next user message to change effort between responses.
+Leave the request-level `reasoning.effort` unchanged so the original prompt
+prefix remains eligible for caching. The update applies to the next response
+and continues until another update overrides it. Configuration updates cannot
+be combined with automatic compaction or truncation, and `/responses/compact`
+rejects histories containing them. To compact the history, include a
+`compaction_trigger` item and add a fresh update afterward.
 
 ## Set up `text.verbosity`
 
@@ -125,15 +258,17 @@ generates less and returns output faster.
 For coding, `medium` and `high` tend to produce longer, more organized output
 with clearer structure. `low` keeps the answer tighter and more minimal.
 
-GPT-5.6 tends to be more concise by default than GPT-5.5. When migrating, check
-whether broad instructions like "Be concise" still help. In some cases, they may
-make responses too brief. Keep them only when they still help, and prefer using
-`text.verbosity` to control the default level of detail; then use the prompt to
-specify required content, structure, and a more specific length, if applicable.
+When migrating, check whether broad instructions like "Be concise" still help.
+Prefer `text.verbosity` to control the default level of detail, then use the
+prompt to specify required content, structure, and length.
+
+Prompts also affect quality, token usage, cost, and latency. Review the
+[GPT-6.3 prompting best practices](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md#prompting-best-practices)
+when you tune verbosity and define how agents verify their work.
 
 Set lower verbosity for compact output
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
@@ -147,7 +282,7 @@ const incident = [
 ].join("\n");
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   text: { verbosity: "low" },
   input: incident,
 });
@@ -161,7 +296,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     text={"verbosity": "low"},
     input="""
     Summarize this incident for the next on-call engineer.
@@ -173,6 +308,81 @@ response = client.responses.create(
 )
 
 print(response.output_text)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	incident := strings.Join([]string{
+		"Summarize this incident for the next on-call engineer.",
+		"- checkout latency spiked from 220 ms to 4.8 s",
+		"- only us-east-1 was affected",
+		"- rollback is complete",
+		"- likely trigger: cache stampede after deploy",
+	}, "\n")
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Text:  responses.ResponseTextConfigParam{Verbosity: "low"},
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String(incident)},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseTextConfig;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(
+            "Summarize this incident for the next on-call engineer: checkout latency spiked from 220 ms to 4.8 s, only us-east-1 was affected, rollback is complete, and the likely trigger was a cache stampede.")
+        .text(ResponseTextConfig.builder().verbosity(ResponseTextConfig.Verbosity.LOW).build())
+        .build();
+
+client.responses().create(params).output().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.content().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.text()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+incident = <<~INCIDENT
+  Summarize this incident for the next on-call engineer.
+  - checkout latency spiked from 220 ms to 4.8 s
+  - only us-east-1 was affected
+  - rollback is complete
+  - likely trigger: cache stampede after deploy
+INCIDENT
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  text: { verbosity: :low },
+  input: incident
+)
+
+puts(response.output_text)
 ```
 
 
@@ -217,10 +427,12 @@ back on follow-up requests for `gpt-5.3-codex` and later models,
 progress updates from the final result. This helps reduce early stopping, making
 the agent more likely to continue until it reaches the final answer.
 
+<a id="use-toolsearch" className="scroll-mt-[110px]"></a>
+
 ## Use `tool_search`
 
 Instead of loading the full tool catalog into every request, use
-[tool search](https://developers.openai.com/api/docs/guides/tools-tool-search): add
+[tool search](https://developers.openai.com/api/docs/guides/tools-tool-search.md): add
 `{"type": "tool_search"}` and mark expensive tool definitions with
 `defer_loading: true`. The model can then load the subset it needs at runtime.
 At request start, the model only sees the search tool name and description. If
@@ -228,7 +440,7 @@ the model decides it needs a deferred tool, it runs tool search, and only then
 are the deferred tool definitions loaded into context. Only then will the model
 call them. This saves tokens and preserves cache performance.
 
-There are two modes:
+Tool search has two modes:
 
 - **Hosted tool search** is the simpler option. Use it when you already know
   which tools could be available for the request.
@@ -239,7 +451,7 @@ There are two modes:
 **Start with hosted tool search** unless your app really needs to control
 discovery itself.
 
-Group your tools by user intent. Use namespaces or MCP servers when you can. It
+Group your tools by user intent. Use a namespace or an MCP server when you can. It
 is easier for the model to choose between a few clear groups than a long flat
 list of functions. We recommend keeping each namespace under about 10 functions
 for optimal token efficiency and model performance.
@@ -250,13 +462,12 @@ namespace for everything.
 
 Use hosted tool search with deferred tools
 
-```javascript
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
 
-/** @type {OpenAI.Responses.Tool} */
-const billingNamespace = {
+const billingNamespace: OpenAI.Responses.NamespaceTool = {
   type: "namespace",
   name: "billing",
   description: "Billing tools for invoices, payments, taxes, and credits.",
@@ -280,8 +491,7 @@ const billingNamespace = {
   ],
 };
 
-/** @type {OpenAI.Responses.Tool} */
-const crmNamespace = {
+const crmNamespace: OpenAI.Responses.NamespaceTool = {
   type: "namespace",
   name: "crm",
   description:
@@ -306,7 +516,7 @@ const crmNamespace = {
 };
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input:
     "Find the right billing tool and explain why invoice INV-1043 still " +
     "shows overdue after a payment yesterday.",
@@ -368,7 +578,7 @@ crm_namespace = {
 }
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=(
         "Find the right billing tool and explain why invoice INV-1043 still "
         "shows overdue after a payment yesterday."
@@ -379,12 +589,189 @@ response = client.responses.create(
 print(response.output)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	billing := namespaceTool(
+		"billing",
+		"Billing tools for invoices, payments, taxes, and credits.",
+		"lookup_invoice",
+		"Look up invoice state, taxes, credits, and payment attempts.",
+		"invoice_id",
+	)
+	crm := namespaceTool(
+		"crm",
+		"CRM tools for account ownership, plans, health, and payment history.",
+		"get_account",
+		"Fetch account owner, plan, health, and payment history.",
+		"account_id",
+	)
+	toolSearch := responses.ToolUnionParam{OfToolSearch: &responses.ToolSearchToolParam{}}
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String(
+			"Find the right billing tool and explain why invoice INV-1043 still shows overdue after a payment yesterday.",
+		)},
+		Tools: []responses.ToolUnionParam{billing, crm, toolSearch},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.Output)
+}
+
+func namespaceTool(namespace, namespaceDescription, name, description, argument string) responses.ToolUnionParam {
+	parameters := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			argument: map[string]any{"type": "string"},
+		},
+		"required":             []string{argument},
+		"additionalProperties": false,
+	}
+	function := responses.NamespaceToolToolFunctionParam{
+		Name: name, Description: openai.String(description), Parameters: parameters, Strict: openai.Bool(true), DeferLoading: openai.Bool(true),
+	}
+	return responses.ToolParamOfNamespace(
+		namespaceDescription,
+		namespace,
+		[]responses.NamespaceToolToolUnionParam{{OfFunction: &function}},
+	)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.NamespaceTool;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ToolSearchTool;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(
+            "Find the right billing tool and explain why invoice INV-1043 still shows overdue after a payment yesterday.")
+        .addTool(
+            namespace(
+                "billing",
+                "Billing tools for invoices, payments, taxes, and credits.",
+                "lookup_invoice",
+                "Look up invoice state, taxes, credits, and payment attempts.",
+                "invoice_id"))
+        .addTool(
+            namespace(
+                "crm",
+                "CRM tools for account ownership, plans, health, and payment history.",
+                "get_account",
+                "Fetch account owner, plan, health, and payment history.",
+                "account_id"))
+        .addTool(ToolSearchTool.builder().execution(ToolSearchTool.Execution.SERVER).build())
+        .build();
+
+client.responses().create(params).output().forEach(System.out::println);
+
+private static NamespaceTool namespace(
+    String name,
+    String description,
+    String function,
+    String functionDescription,
+    String argument) {
+  return NamespaceTool.builder()
+      .name(name)
+      .description(description)
+      .addTool(
+          NamespaceTool.Tool.Function.builder()
+              .name(function)
+              .description(functionDescription)
+              .deferLoading(true)
+              .strict(true)
+              .parameters(
+                  JsonValue.from(
+                      Map.of(
+                          "type",
+                          "object",
+                          "properties",
+                          Map.of(argument, Map.of("type", "string")),
+                          "required",
+                          List.of(argument),
+                          "additionalProperties",
+                          false)))
+              .build())
+      .build();
+}
+```
+
+```ruby
+require "openai"
+
+def namespace_tool(name, description, function_name, function_description, argument)
+  {
+    type: :namespace,
+    name: name,
+    description: description,
+    tools: [
+      {
+        type: :function,
+        name: function_name,
+        description: function_description,
+        defer_loading: true,
+        strict: true,
+        parameters: {
+          type: "object",
+          properties: { argument => { type: "string" } },
+          required: [argument],
+          additionalProperties: false
+        }
+      }
+    ]
+  }
+end
+
+client = OpenAI::Client.new
+billing = namespace_tool(
+  "billing",
+  "Billing tools for invoices, payments, taxes, and credits.",
+  "lookup_invoice",
+  "Look up invoice state, taxes, credits, and payment attempts.",
+  "invoice_id"
+)
+crm = namespace_tool(
+  "crm",
+  "CRM tools for account ownership, plans, health, and payment history.",
+  "get_account",
+  "Fetch account owner, plan, health, and payment history.",
+  "account_id"
+)
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "Find the right billing tool and explain why invoice INV-1043 still shows overdue after a payment yesterday.",
+  tools: [billing, crm, { type: :tool_search }]
+)
+
+puts(response.output)
+```
+
 
 ## Use Programmatic Tool Calling
 
-[Programmatic Tool Calling](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)
-lets GPT-5.6 write JavaScript that calls eligible tools and reduces their
-intermediate results inside a hosted runtime. Use it for bounded stages where
+[Programmatic Tool Calling](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling.md)
+lets supported models write JavaScript that calls eligible tools and reduces
+their intermediate results inside a hosted runtime. Use it for bounded stages where
 code can filter, join, rank, remove duplicates, combine, or check large tool
 results before returning a smaller structured result to the model.
 
@@ -408,9 +795,9 @@ using direct tool calls.
 
 ## Use Multi-agent for parallel work
 
-[Multi-agent](https://developers.openai.com/api/docs/guides/responses-multi-agent) is a GPT-5.6 feature that
-lets a root agent delegate independent workstreams to subagents and synthesize
-their results. Use it when you can split research, analysis, or implementation
+[Multi-agent](https://developers.openai.com/api/docs/guides/responses-multi-agent.md) lets supported models,
+including GPT-6 models, delegate independent workstreams to subagents and
+synthesize their results. Use it when you can split research, analysis, or implementation
 into concrete, bounded tasks that use separate context and run in parallel.
 
 Set `multi_agent.enabled` to `true` in the request. For HTTP, use the beta
@@ -430,9 +817,20 @@ Before enabling Multi-agent, account for its current limitations:
 supported. The server automatically compacts the root context and every
 subagent context.
 
+## Use async tool calling
+
+On GPT-6 models, set `async: true` on a function or custom tool when the model
+can keep working while your application runs it. Start slow tool calls early and
+let the model handle independent work. Your application still executes and
+tracks the call, then returns the result in a later Responses request with the
+original `call_id`. Async execution does not apply to built-in tools or
+programmatic tool calls. In Multi-agent mode, do not combine async tools with
+parallel tool calls. See [async tool calling](https://developers.openai.com/api/docs/guides/async-tool-calling.md)
+for the full flow.
+
 ## Leverage built-in tools
 
-[Built-in tools](https://developers.openai.com/api/docs/guides/tools) are the API's native capabilities.
+[Built-in tools](https://developers.openai.com/api/docs/guides/tools.md) are native capabilities of the API.
 Instead of building every tool yourself, you can give the model access to tools
 that already work inside the Responses API. The model can then decide when to
 use them.
@@ -453,7 +851,7 @@ Current built-in tools and related tool options include:
 - **Skills**: Attach reusable instruction bundles and workflow files
 - **Apply patch**: Make structured code edits
 
-There is also a model-quality reason to prefer them. Built-in tools are
+Model quality is another reason to prefer them. Built-in tools are
 in-distribution for our post-training, meaning that the models are trained and
 evaluated around these tool shapes, behaviors, and outputs. With built-in tools,
 OpenAI models support better tool selection, cleaner execution, and fewer
@@ -461,7 +859,7 @@ failures than with new tools.
 
 ## Leverage compaction
 
-[Compaction](https://developers.openai.com/api/docs/guides/compaction) is a context engineering tool: it
+[Compaction](https://developers.openai.com/api/docs/guides/compaction.md) is a context engineering tool: it
 decides what information the model carries forward across many turns. In
 long-running agents, the problem is not just, "Will I hit the context limit?" It
 is that old messages, tool logs, retries, and stale details crowd out the state
@@ -474,7 +872,7 @@ and continue from the compacted output. This keeps the model sharp because the
 next turn is built around the important state, not every intermediate reasoning,
 failed command, and obsolete branch of reasoning.
 
-There are two ways to leverage compaction:
+You can use compaction in two ways:
 
 - **Let the server handle it**: if you use `previous_response_id`, turn on
   `context_management` with a `compact_threshold`. The server will automatically
@@ -490,8 +888,9 @@ user message.
 
 Continue from compacted response state
 
-```javascript
+```typescript
 import OpenAI from "openai";
+import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
 
 const openai = new OpenAI();
 
@@ -500,15 +899,16 @@ const openai = new OpenAI();
 const longWindow = sessionItems;
 
 const compacted = await openai.responses.compact({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: longWindow,
 });
 
 const nextResponse = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   store: false,
   input: [
-    ...compacted.output, // Use compact output as-is.
+    // Preserve replayable compacted items.
+    ...toResponseInputItems(compacted.output),
     {
       type: "message",
       role: "user",
@@ -532,12 +932,12 @@ client = OpenAI()
 long_window = session_items
 
 compacted = client.responses.compact(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=long_window,
 )
 
 next_response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     store=False,
     input=[
         *compacted.output,  # Use compact output as-is.
@@ -555,39 +955,183 @@ next_response = client.responses.create(
 print(next_response.output_text)
 ```
 
+```go
+package main
 
-## Use `prompt_cache_key`
+import (
+	"context"
+	"encoding/json"
+	"fmt"
 
-[Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching) automatically reduces latency
-and cost when requests reuse the same long prefix. For high-volume workflows,
-set
-[`prompt_cache_key`](https://developers.openai.com/api/reference/resources/responses/methods/create#responses-create-prompt_cache_key)
-consistently for requests that share the same stable prefix. The service
-combines the key with the prompt prefix hash to help route similar requests to
-the same cache without changing the model input. Keep the key stable for
-genuinely shared prefixes, choose a granularity that avoids sending too much
-traffic to one key, and keep total traffic across the prefixes for each key to
-about 15 requests per minute. Partition higher-volume traffic across more keys
-with a stable mapping.
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	longWindow := []responses.ResponseInputItemUnionParam{
+		responses.ResponseInputItemParamOfMessage("Find the cache invalidation bug in this debugging session.", responses.EasyInputMessageRoleUser),
+	}
+	compacted, err := client.Responses.Compact(context.Background(), responses.ResponseCompactParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseCompactParamsInputUnion{OfResponseInputItemArray: longWindow},
+	})
+	if err != nil {
+		panic(err)
+	}
+	input := append(outputAsInput(compacted.Output),
+		responses.ResponseInputItemParamOfMessage(
+			"We found the bad cache invalidation path. Write the fix plan and the verification checklist.",
+			responses.EasyInputMessageRoleUser,
+		),
+	)
+	nextResponse, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Store: openai.Bool(false),
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: input},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(nextResponse.OutputText())
+}
+
+func outputAsInput(output []responses.ResponseOutputItemUnion) []responses.ResponseInputItemUnionParam {
+	input := make([]responses.ResponseInputItemUnionParam, 0, len(output))
+	for _, item := range output {
+		var converted responses.ResponseInputItemUnion
+		if err := json.Unmarshal([]byte(item.RawJSON()), &converted); err != nil {
+			panic(err)
+		}
+		input = append(input, converted.ToParam())
+	}
+	return input
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCompactParams;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.ArrayList;
+
+var compacted =
+    client
+        .responses()
+        .compact(
+            ResponseCompactParams.builder()
+                .model("gpt-6.3-astra")
+                .input("Find the cache invalidation bug in this debugging session.")
+                .build());
+var input = new ArrayList<ResponseInputItem>();
+for (var item : compacted.output()) {
+  input.add(JsonValue.from(item).convert(ResponseInputItem.class));
+}
+input.add(
+    ResponseInputItem.ofEasyInputMessage(
+        EasyInputMessage.builder()
+            .role(EasyInputMessage.Role.USER)
+            .content(
+                "We found the bad cache invalidation path. Write the fix plan and the verification checklist.")
+            .build()));
+
+client
+    .responses()
+    .create(
+        ResponseCreateParams.builder()
+            .model("gpt-6.3-astra")
+            .inputOfResponse(input)
+            .store(false)
+            .build())
+    .output()
+    .stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.content().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.text()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+long_window = [
+  {
+    role: :user,
+    content: "Find the cache invalidation bug in this debugging session."
+  }
+]
+
+compacted = client.responses.compact(
+  model: "gpt-6.3-astra",
+  input: long_window
+)
+input = compacted.output.dup
+input << {
+  role: :user,
+  content: "We found the bad cache invalidation path. Write the fix plan and the verification checklist."
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  store: false,
+  input: input
+)
+
+puts(response.output_text)
+```
+
+
+<a id="use-promptcachekey"></a>
+
+<a id="separate-prompts-with-promptcachekey"></a>
+
+## Optimize prompt caching
+
+[Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching.md) automatically reduces latency
+and cost when requests reuse the same long prefix. Put stable instructions in
+the first `developer` message in `input`. Place shared examples and reference
+material before user-specific content. Keep tool definitions and ordering stable,
+and append new conversation turns without rewriting earlier context.
 
 GPT-5.6 introduced explicit prompt caching. Implicit caching remains the
 default, but GPT-5.6 models and later model families also support explicit
-cache breakpoints and request-wide cache policy. On those models, set
-`prompt_cache_key` to use the more reliable matching for both implicit caching
-and explicit breakpoints. If a changing suffix comes after a stable prefix, add
-an explicit `prompt_cache_breakpoint` at the reusable boundary. Set
+cache breakpoints and request-wide cache policy. If a changing suffix comes
+after a stable prefix, add an explicit `prompt_cache_breakpoint` at the reusable boundary. Set
 `prompt_cache_options.mode` to `explicit` only when the request should use only
 the breakpoints you provide and no implicit breakpoint. Earlier models continue
 to use automatic prompt caching only.
 
+When migrating from GPT-5.5 or earlier, replace `prompt_cache_retention` with
+`prompt_cache_options.ttl: "30m"`. See the [prompt caching model
+differences](https://developers.openai.com/api/docs/guides/prompt-caching.md#summary-of-model-differences)
+before changing cache settings.
+
 On GPT-5.6 models and later model families, cache writes cost 1.25× the
 uncached input token rate. Log `cached_tokens` and `cache_write_tokens`, then
-compare write volume with later cache reads to measure net cost and tune key
-granularity and breakpoint placement.
+compare write volume with later cache reads to measure net cost and tune
+breakpoint placement.
 
-Route related requests to the same prompt cache
+Use a stable `prompt_cache_key` for requests that share a reusable prefix to
+help route related requests to the same cache and optimize cache hit rates on
+models before GPT-5.6. For busy groups, follow the [guidance for distributing
+traffic across more keys](https://developers.openai.com/api/docs/guides/prompt-caching.md#prompt-cache-keys).
 
-```javascript
+On GPT-5.6 and later, `prompt_cache_key` is optional: you can achieve optimal
+cache hit rates without it. You can use it to maintain separate cache accounting
+for customers, users, or workspaces. This can make cached token usage and billing
+easier to explain for each group. Assign a distinct key to each customer and
+keep it stable across that customer's related requests. Separate keys also help
+prevent cache-hit probing across customers. See [Separate cache accounting with
+keys](https://developers.openai.com/api/docs/guides/prompt-caching.md#separate-prompts-with-cache-keys).
+
+Maintain separate cache accounting for a customer
+
+```typescript
 import OpenAI from "openai";
 
 const openai = new OpenAI();
@@ -599,10 +1143,15 @@ const instructions = [
 ].join("\n");
 
 const response = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   prompt_cache_key: "tenant-acme-support-agent",
-  instructions,
-  input: "Summarize the current escalation for the on-call lead.",
+  input: [
+    { role: "developer", content: instructions },
+    {
+      role: "user",
+      content: "Summarize the current escalation for the on-call lead.",
+    },
+  ],
 });
 
 console.log(response.output_text);
@@ -620,30 +1169,159 @@ Use the same tone, safety rules, and tool plan for each ticket.
 """
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     prompt_cache_key="tenant-acme-support-agent",
-    instructions=instructions,
-    input="Summarize the current escalation for the on-call lead.",
+    input=[
+        {"role": "developer", "content": instructions},
+        {
+            "role": "user",
+            "content": "Summarize the current escalation for the on-call lead.",
+        },
+    ],
 )
 
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	instructions := strings.Join([]string{
+		"You are the support agent for Acme.",
+		"Follow the Acme support policy and escalation rubric.",
+		"Use the same tone, safety rules, and tool plan for each ticket.",
+	}, "\n")
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:          "gpt-6.3-astra",
+		PromptCacheKey: openai.String("tenant-acme-support-agent"),
+		Input: responses.ResponseNewParamsInputUnion{
+			OfInputItemList: responses.ResponseInputParam{
+				responses.ResponseInputItemParamOfMessage(instructions, responses.EasyInputMessageRoleDeveloper),
+				responses.ResponseInputItemParamOfMessage("Summarize the current escalation for the on-call lead.", responses.EasyInputMessageRoleUser),
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+String instructions =
+    "You are the support agent for Acme.\n"
+        + "Follow the Acme support policy and escalation rubric.\n"
+        + "Use the same tone, safety rules, and tool plan for each ticket.";
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .inputOfResponse(
+            List.of(
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.DEVELOPER)
+                        .content(instructions)
+                        .build()),
+                ResponseInputItem.ofEasyInputMessage(
+                    EasyInputMessage.builder()
+                        .role(EasyInputMessage.Role.USER)
+                        .content("Summarize the current escalation for the on-call lead.")
+                        .build())))
+        .promptCacheKey("tenant-acme-support-agent")
+        .build();
+
+client.responses().create(params).output().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.content().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.text()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    PromptCacheKey = "tenant-acme-support-agent",
+};
+options.InputItems.Add(ResponseItem.CreateDeveloperMessageItem("Follow the Acme support policy and escalation rubric."));
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem("Summarize the current escalation for the on-call lead.")
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+instructions = <<~INSTRUCTIONS
+  You are the support agent for Acme.
+  Follow the Acme support policy and escalation rubric.
+  Use the same tone, safety rules, and tool plan for each ticket.
+INSTRUCTIONS
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  prompt_cache_key: "tenant-acme-support-agent",
+  input: [
+    {
+      role: :developer,
+      content: instructions
+    },
+    {
+      role: :user,
+      content: "Summarize the current escalation for the on-call lead."
+    }
+  ]
+)
+
+puts(response.output_text)
+```
+
+
+<a id="use-reasoningencryptedcontent" className="scroll-mt-[110px]"></a>
 
 ## Use `reasoning.encrypted_content`
 
-GPT-5.6 can [preserve reasoning across
-calls](https://developers.openai.com/api/docs/guides/reasoning#preserve-reasoning-across-calls). Use
+Supported models, including GPT-6 models, can [preserve reasoning across
+calls](https://developers.openai.com/api/docs/guides/reasoning.md#preserve-reasoning-across-calls). Use
 `reasoning.context: "all_turns"` when the task's goals, assumptions, and
 priorities remain stable. Use `current_turn` when earlier reasoning is no longer
 relevant and might anchor the model to an outdated approach. If you omit
 `reasoning.context` or set it to `auto`, inspect the response's
 `reasoning.context` field to confirm the effective mode.
 
-[Persisted reasoning](https://developers.openai.com/api/docs/guides/reasoning#keeping-reasoning-items-in-context)
+[Persisted reasoning](https://developers.openai.com/api/docs/guides/reasoning.md#keeping-reasoning-items-in-context)
 works only when earlier reasoning items are available. Use `previous_response_id`
 for stored responses. If your [Zero Data Retention
-(ZDR)](https://developers.openai.com/api/docs/guides/your-data#zero-data-retention) requirements do not allow
+(ZDR)](https://developers.openai.com/api/docs/guides/your-data.md#zero-data-retention) requirements do not allow
 storing response data, encrypted reasoning content enables a stateless
 handoff.
 
@@ -655,13 +1333,13 @@ during the next turn, so the model can use it to continue the workflow.
 
 Pass encrypted reasoning between stateless turns
 
-```javascript
+```typescript
 import OpenAI from "openai";
+import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
 
 const openai = new OpenAI();
 
-/** @type {OpenAI.Responses.ResponseInput} */
-const history = [
+const history: OpenAI.Responses.ResponseInput = [
   {
     role: "user",
     content: "Investigate why invoice INV-1043 has mismatched tax totals.",
@@ -669,20 +1347,20 @@ const history = [
 ];
 
 const first = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   store: false,
   reasoning: { effort: "medium", context: "current_turn" },
   input: history,
 });
 
-history.push(...first.output);
+history.push(...toResponseInputItems(first.output));
 history.push({
   role: "user",
   content: "Now write the customer-facing explanation in plain English.",
 });
 
 const second = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   store: false,
   reasoning: { effort: "medium", context: "all_turns" },
   input: history,
@@ -704,13 +1382,13 @@ history = [
 ]
 
 first = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     store=False,
     reasoning={"effort": "medium", "context": "current_turn"},
     input=history,
 )
 
-history.extend(item.model_dump(exclude={"status"}) for item in first.output)
+history.extend(item.to_dict() for item in first.output)
 history.append(
     {
         "role": "user",
@@ -719,7 +1397,7 @@ history.append(
 )
 
 second = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     store=False,
     reasoning={"effort": "medium", "context": "all_turns"},
     input=history,
@@ -728,26 +1406,224 @@ second = client.responses.create(
 print(second.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	history := []responses.ResponseInputItemUnionParam{
+		responses.ResponseInputItemParamOfMessage("Investigate why invoice INV-1043 has mismatched tax totals.", responses.EasyInputMessageRoleUser),
+	}
+	first, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:     "gpt-6.3-astra",
+		Store:     openai.Bool(false),
+		Reasoning: shared.ReasoningParam{Effort: shared.ReasoningEffortMedium, Context: shared.ReasoningContextCurrentTurn},
+		Include:   []responses.ResponseIncludable{responses.ResponseIncludableReasoningEncryptedContent},
+		Input:     responses.ResponseNewParamsInputUnion{OfInputItemList: history},
+	})
+	if err != nil {
+		panic(err)
+	}
+	history = append(history, outputAsInput(first.Output)...)
+	history = append(history, responses.ResponseInputItemParamOfMessage(
+		"Now write the customer-facing explanation in plain English.",
+		responses.EasyInputMessageRoleUser,
+	))
+	second, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:     "gpt-6.3-astra",
+		Store:     openai.Bool(false),
+		Reasoning: shared.ReasoningParam{Effort: shared.ReasoningEffortMedium, Context: shared.ReasoningContextAllTurns},
+		Input:     responses.ResponseNewParamsInputUnion{OfInputItemList: history},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(second.OutputText())
+}
+
+func outputAsInput(output []responses.ResponseOutputItemUnion) []responses.ResponseInputItemUnionParam {
+	input := make([]responses.ResponseInputItemUnionParam, 0, len(output))
+	for _, item := range output {
+		var converted responses.ResponseInputItemUnion
+		if err := json.Unmarshal([]byte(item.RawJSON()), &converted); err != nil {
+			panic(err)
+		}
+		input = append(input, converted.ToParam())
+	}
+	return input
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.Reasoning;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseIncludable;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.ArrayList;
+
+var history = new ArrayList<ResponseInputItem>();
+history.add(
+    ResponseInputItem.ofEasyInputMessage(
+        EasyInputMessage.builder()
+            .role(EasyInputMessage.Role.USER)
+            .content("Investigate why invoice INV-1043 has mismatched tax totals.")
+            .build()));
+
+var first =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .inputOfResponse(history)
+                .store(false)
+                .reasoning(
+                    Reasoning.builder()
+                        .effort(com.openai.models.ReasoningEffort.MEDIUM)
+                        .putAdditionalProperty("context", JsonValue.from("current_turn"))
+                        .build())
+                .addInclude(ResponseIncludable.of("reasoning.encrypted_content"))
+                .build());
+first.output().stream()
+    .map(item -> JsonValue.from(item).convert(ResponseInputItem.class))
+    .forEach(history::add);
+history.add(
+    ResponseInputItem.ofEasyInputMessage(
+        EasyInputMessage.builder()
+            .role(EasyInputMessage.Role.USER)
+            .content("Now write the customer-facing explanation in plain English.")
+            .build()));
+
+client
+    .responses()
+    .create(
+        ResponseCreateParams.builder()
+            .model("gpt-6.3-astra")
+            .inputOfResponse(history)
+            .store(false)
+            .reasoning(
+                Reasoning.builder()
+                    .effort(com.openai.models.ReasoningEffort.MEDIUM)
+                    .putAdditionalProperty("context", JsonValue.from("all_turns"))
+                    .build())
+            .build())
+    .output()
+    .stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.content().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.text()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+List<ResponseItem> history = [ResponseItem.CreateUserMessageItem(
+    "Investigate why invoice INV-1043 has mismatched tax totals.")];
+CreateResponseOptions firstOptions = new("gpt-6.3-astra", history)
+{
+    StoredOutputEnabled = false,
+    ReasoningOptions = new()
+    {
+        ReasoningEffortLevel = ResponseReasoningEffortLevel.Medium,
+        Context = ResponseReasoningContext.CurrentTurn
+    }
+};
+ResponseResult first = await client.CreateResponseAsync(firstOptions);
+history.AddRange(first.OutputItems);
+history.Add(ResponseItem.CreateUserMessageItem(
+    "Now write the customer-facing explanation in plain English."));
+CreateResponseOptions secondOptions = new("gpt-6.3-astra", history)
+{
+    StoredOutputEnabled = false,
+    ReasoningOptions = new()
+    {
+        ReasoningEffortLevel = ResponseReasoningEffortLevel.Medium,
+        Context = ResponseReasoningContext.AllTurns
+    }
+};
+ResponseResult second = await client.CreateResponseAsync(secondOptions);
+Console.WriteLine(second.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+history = [
+  {
+    role: :user,
+    content: "Investigate why invoice INV-1043 has mismatched tax totals."
+  }
+]
+
+first = client.responses.create(
+  model: "gpt-6.3-astra",
+  store: false,
+  reasoning: {
+    effort: :medium,
+    context: :current_turn
+  },
+  include: ["reasoning.encrypted_content"],
+  input: history
+)
+history.concat(first.output)
+history << {
+  role: :user,
+  content: "Now write the customer-facing explanation in plain English."
+}
+
+second = client.responses.create(
+  model: "gpt-6.3-astra",
+  store: false,
+  reasoning: {
+    effort: :medium,
+    context: :all_turns
+  },
+  input: history
+)
+
+puts(second.output_text)
+```
+
 
 ## Set image detail intentionally
 
-On GPT-5.6 models, omitted image `detail` and `detail: "auto"` use the same
-sizing behavior as `original`. The service preserves the input dimensions
-instead of resizing the image to a patch budget or pixel-dimension limit. Large
-images can use more input tokens and add latency as a result.
+Image `detail` defaults to `auto`, and its sizing behavior depends on the model.
+Large images can use more input tokens and add latency. Check the [sizing table
+for listed models](https://developers.openai.com/api/docs/guides/images-vision.md#model-sizing-behavior), and
+measure image token use and limits with your selected model before deployment.
 
-Choose [`detail`](https://developers.openai.com/api/docs/guides/images-vision#choose-an-image-detail-level)
+Choose [`detail`](https://developers.openai.com/api/docs/guides/images-vision.md#choose-an-image-detail-level)
 for the task. Resize the image, use `low` when fine visual detail is not
-important, or use `high` for standard high-fidelity image understanding. Keep
-`original` for large, dense, coordinate-sensitive, OCR, localization, or
-visual-inspection tasks where the extra detail improves quality. Measure
-worst-case image tokens and latency before deployment.
+important, or use `high` for standard high-fidelity image understanding. Use
+`original` where supported for large, dense, coordinate-sensitive, OCR,
+localization, or visual-inspection tasks where the extra detail improves quality.
+Measure worst-case image tokens and latency before deployment.
 
 ## Send a safety identifier
 
 If your application serves individual end users, send a stable,
 privacy-preserving
-[`safety_identifier`](https://developers.openai.com/api/docs/guides/safety-best-practices#implement-safety-identifiers)
+[`safety_identifier`](https://developers.openai.com/api/docs/guides/safety-best-practices.md#implement-safety-identifiers)
 with each request. It helps OpenAI detect misuse and gives your team a stable way
 to trace policy violations. It also reduces the chance that one user's misuse
 disrupts access for your broader organization.
@@ -755,9 +1631,39 @@ disrupts access for your broader organization.
 Hash the user's username or email address instead of sending identifying
 information. For logged-out experiences, use a stable session ID.
 
+## Handle misalignment monitoring
+
+For agent workflows with models covered by [misalignment
+monitoring](https://developers.openai.com/api/docs/guides/safety-checks/misalignment-monitoring.md), plan for
+blocked requests. If a request
+returns `403` with `misalignment_policy_violation`, stop dispatching actions for
+that conversation and do not automatically retry the blocked workflow. Handle
+errors during streaming too, and review any actions that may already have run.
+Subscribe to `safety.alert.created` if your team needs project alerts; the
+webhook does not replace request error handling. Check the guide for which
+Responses requests can be stopped automatically.
+
+## Handle rapid traffic increases and model overload
+
+Check the HTTP status and `error.code` before choosing a recovery action. A
+`429` with `slow_down` means the request rate increased too quickly: follow
+`Retry-After` when present, reduce traffic, then ramp gradually.
+
+A `503` with `server_is_overloaded` means the requested model is temporarily
+overloaded. Stop if the API returns `x-should-retry: false`. Retry only requests
+that are safe to repeat. Follow the [model overload steps](https://developers.openai.com/api/docs/guides/error-codes.md#model-overload).
+If neither `Retry-After-Ms` nor `Retry-After` gives a valid delay, use
+exponential backoff with jitter. Stop if the next attempt would exceed the
+job's deadline or attempt limit. Otherwise, wait the full delay before retrying.
+
+Billing, spend, and
+quota errors require action before retrying; do not treat every `429` as a
+temporary rate limit. See [rate limits](https://developers.openai.com/api/docs/guides/rate-limits.md#handle-rapid-traffic-increases-and-model-overload)
+and [error codes](https://developers.openai.com/api/docs/guides/error-codes.md).
+
 ## Use `background=True`
 
-Use [`background=True`](https://developers.openai.com/api/docs/guides/background) for requests that may take
+Use [`background=True`](https://developers.openai.com/api/docs/guides/background.md) for requests that may take
 a long time. Instead of keeping the client connection open, the API starts a job
 and returns an ID. Your app can poll that job until it finishes, fails, or is
 canceled. Use it for large analyses, long tool runs, or work that needs status
@@ -765,13 +1671,15 @@ and retry behavior.
 
 Run and poll a background response
 
-```javascript
+```typescript
+// Replace the illustrative IDs and URLs below with your own resource values.
 import OpenAI from "openai";
 
 const openai = new OpenAI();
+const logBundleFileId = "file_123";
 
 let job = await openai.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   background: true,
   store: false,
   input: "Analyze this large log bundle and cluster the primary failure modes.",
@@ -786,7 +1694,7 @@ let job = await openai.responses.create({
   ],
 });
 
-while (["queued", "in_progress"].includes(job.status)) {
+while (job.status === "queued" || job.status === "in_progress") {
   await new Promise((resolve) => setTimeout(resolve, 2000));
   job = await openai.responses.retrieve(job.id);
 }
@@ -795,13 +1703,15 @@ console.log(job.output_text);
 ```
 
 ```python
+# Replace the illustrative IDs and URLs below with your own resource values.
 from openai import OpenAI
 import time
 
 client = OpenAI()
+log_bundle_file_id = "file_123"
 
 job = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     background=True,
     store=False,
     input="Analyze this large log bundle and cluster the primary failure modes.",
@@ -823,6 +1733,134 @@ while job.status in {"queued", "in_progress"}:
 print(job.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfCodeInterpreter(responses.ToolCodeInterpreterContainerCodeInterpreterContainerAutoParam{
+		FileIDs: []string{"file_abc123"},
+	})
+	job, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:      "gpt-6.3-astra",
+		Background: openai.Bool(true),
+		Store:      openai.Bool(false),
+		Input:      responses.ResponseNewParamsInputUnion{OfString: openai.String("Analyze this large log bundle and cluster the primary failure modes.")},
+		Tools:      []responses.ToolUnionParam{tool},
+	})
+	if err != nil {
+		panic(err)
+	}
+	for job.Status == responses.ResponseStatusQueued || job.Status == responses.ResponseStatusInProgress {
+		time.Sleep(2 * time.Second)
+		job, err = client.Responses.Get(context.Background(), job.ID, responses.ResponseGetParams{})
+		if err != nil {
+			panic(err)
+		}
+	}
+	fmt.Println(job.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseStatus;
+import com.openai.models.responses.Tool;
+
+String fileId = "file_abc123";
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Analyze this large log bundle and cluster the primary failure modes.")
+        .background(true)
+        .store(false)
+        .addCodeInterpreterTool(
+            Tool.CodeInterpreter.Container.CodeInterpreterToolAuto.builder()
+                .addFileId(fileId)
+                .build())
+        .build();
+
+var response = client.responses().create(params);
+while (response.status().filter(ResponseStatus.QUEUED::equals).isPresent()
+    || response.status().filter(ResponseStatus.IN_PROGRESS::equals).isPresent()) {
+  Thread.sleep(1000);
+  response = client.responses().retrieve(response.id());
+}
+if (response.status().filter(ResponseStatus.COMPLETED::equals).isEmpty()) {
+  throw new IllegalStateException(
+      "Research ended with status: " + response.status().orElseThrow());
+}
+
+response.output().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.content().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.text()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+CreateResponseOptions options = new("gpt-6.3-astra", [ResponseItem.CreateUserMessageItem("Analyze this large log bundle and cluster the primary failure modes.")])
+{
+    BackgroundModeEnabled = true,
+    StoredOutputEnabled = false
+};
+options.Tools.Add(ResponseTool.CreateCodeInterpreterTool(
+    CodeInterpreterToolContainerConfiguration.CreateAutomaticContainerConfiguration(["file_abc123"])));
+ResponseResult response = await client.CreateResponseAsync(options);
+while (response.Status is ResponseStatus.Queued or ResponseStatus.InProgress)
+{
+    await Task.Delay(TimeSpan.FromSeconds(2));
+    response = await client.GetResponseAsync(response.Id);
+}
+if (response.Status != ResponseStatus.Completed)
+    throw new InvalidOperationException($"Response ended with status {response.Status}");
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+job = client.responses.create(
+  model: "gpt-6.3-astra",
+  background: true,
+  store: false,
+  input: "Analyze this large log bundle and cluster the primary failure modes.",
+  tools: [
+    {
+      type: :code_interpreter,
+      container: {
+        type: :auto,
+        file_ids: ["file_abc123"]
+      }
+    }
+  ]
+)
+
+while [:queued, :in_progress].include?(job.status)
+  sleep(2)
+  job = client.responses.retrieve(job.id)
+end
+
+puts(job.output_text)
+```
+
 
 You can combine it with `stream=True` for progress events, but the first event
 may take longer than a normal request.
@@ -832,11 +1870,11 @@ the status; the result will appear here when it's ready."
 
 ## Use WebSocket mode
 
-[WebSocket mode](https://developers.openai.com/api/docs/guides/websocket-mode) is built for long-running,
+[WebSocket mode](https://developers.openai.com/api/docs/guides/websocket-mode.md) is built for long-running,
 tool-call-heavy workflows where you keep a persistent connection open and
 continue by sending only new input items plus `previous_response_id`. For
-rollouts with 20 or more tool calls, this approach is roughly 40% faster
-end-to-end.
+workflows with 20 or more tool calls, we have seen up to roughly 40% faster
+end-to-end execution.
 
 **How this works**: The first message will look like a normal Responses request:
 model, instructions, tools, and user input. The server streams events back. If
@@ -846,111 +1884,347 @@ the prior `previous_response_id` and the new item. That is where the latency win
 comes from. In plain HTTP, every follow-up is a fresh request. In WebSocket mode,
 the connection stays open and the most recent response state stays warm in
 memory on that connection. When the next turn continues from that response, the
-backend has to do less setup work.
+service has to do less setup work.
 
 If your workflow is one request, one answer, then **keep HTTP**. If your
 workflow behaves like a long-running agent, try WebSocket mode.
 
-A single WebSocket connection handles one in-flight response at a time, so
-parallel work needs multiple connections. Connections currently top out at 60
-minutes. Continuation uses the same `previous_response_id` semantics as HTTP
-mode, with a connection-local cache for the most recent response.
+Use different `stream_id` values for parallel conversations on one connection;
+route interleaved events by `stream_id`. A connection supports up to 16 active
+responses, while requests on the same stream run in order. Connections last up
+to 60 minutes. Continuation uses the same `previous_response_id` semantics as
+HTTP mode, with a connection-local cache for the latest response in each stream.
 
 Note: WebSocket mode works with ZDR because your data is not stored to disk,
 only stored in memory.
 
-The default Python sample uses `websocket-client` (`pip install
-websocket-client`). The JavaScript sample uses `ws` (`npm install ws`).
+The Python sample uses `pip install "openai[realtime]>=3.8.0"`.
+The TypeScript sample uses `npm install openai@^7.10.0 ws`.
+The Ruby sample uses `gem install openai async-websocket`.
+
+For Go, run `go get github.com/openai/openai-go/v3@v3.111.0`.
+For Java, add the Maven dependency `com.openai:openai-java:4.119.0`.
+These Go and Java SDK versions provide native Responses WebSocket support.
 
 Start a Responses API WebSocket session
 
-```javascript
+```typescript
 import OpenAI from "openai";
-import WebSocket from "ws";
+import { ResponsesWS } from "openai/resources/responses/ws";
+
+const testLogTool: OpenAI.Responses.FunctionTool = {
+  type: "function",
+  name: "search_test_logs",
+  description: "Search test logs for a query.",
+  parameters: {
+    type: "object",
+    properties: { query: { type: "string" } },
+    required: ["query"],
+    additionalProperties: false,
+  },
+  strict: true,
+};
+
+const codeSearchTool: OpenAI.Responses.FunctionTool = {
+  type: "function",
+  name: "search_code",
+  description: "Search the codebase for a query.",
+  parameters: {
+    type: "object",
+    properties: { query: { type: "string" } },
+    required: ["query"],
+    additionalProperties: false,
+  },
+  strict: true,
+};
 
 const openai = new OpenAI();
+const ws = new ResponsesWS(openai);
 
-const ws = new WebSocket("wss://api.openai.com/v1/responses", {
-  headers: {
-    Authorization: "Bearer " + openai.apiKey,
-  },
-});
-
-ws.on("open", () => {
-  ws.send(
-    JSON.stringify({
-      type: "response.create",
-      model: "gpt-5.6",
-      store: false,
-      input: [
-        {
-          type: "message",
-          role: "user",
-          content: [
-            {
-              type: "input_text",
-              text:
-                "Find the flaky test in this run, call the tools you need, " +
-                "and keep going until you can explain the root cause.",
-            },
-          ],
-        },
-      ],
-      tools: [testLogTool, codeSearchTool],
-    })
-  );
-});
-
-ws.on("message", (data) => {
-  const firstEvent = JSON.parse(data.toString());
-  console.log(firstEvent.type);
-});
+try {
+  ws.send({
+    type: "response.create",
+    model: "gpt-6.3-astra",
+    store: false,
+    input: [
+      {
+        type: "message",
+        role: "user",
+        content: [
+          {
+            type: "input_text",
+            text:
+              "Find the flaky test in this run, call the tools you need, " +
+              "and keep going until you can explain the root cause.",
+          },
+        ],
+      },
+    ],
+    tools: [testLogTool, codeSearchTool],
+  });
+  let completed = false;
+  for await (const event of ws) {
+    if (event.type === "error") throw event.error;
+    if (event.type !== "message") continue;
+    const message = event.message;
+    if (message.type === "response.completed") {
+      console.log(JSON.stringify(message.response.output));
+      completed = true;
+      break;
+    }
+    if (
+      message.type === "response.failed" ||
+      message.type === "response.incomplete"
+    ) {
+      throw new Error(JSON.stringify(message));
+    }
+  }
+  if (!completed) {
+    throw new Error("Connection closed before the response finished.");
+  }
+} finally {
+  ws.close();
+}
 ```
 
 ```python
 from openai import OpenAI
-from websocket import create_connection
-import json
+from openai.types.responses import FunctionToolParam
+
+test_log_tool: FunctionToolParam = {
+    "type": "function",
+    "name": "search_test_logs",
+    "description": "Search test logs.",
+    "parameters": {
+        "type": "object",
+        "properties": {"query": {"type": "string"}},
+        "required": ["query"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+code_search_tool: FunctionToolParam = {
+    "type": "function",
+    "name": "search_code",
+    "description": "Search source code.",
+    "parameters": {
+        "type": "object",
+        "properties": {"query": {"type": "string"}},
+        "required": ["query"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
 
 client = OpenAI()
 
-ws = create_connection(
-    "wss://api.openai.com/v1/responses",
-    header=[f"Authorization: Bearer {client.api_key}"],
-)
-
-# Same request body you would send to client.responses.create(...).
-ws.send(
-    json.dumps(
-        {
-            "type": "response.create",
-            "model": "gpt-5.6",
-            "store": False,
-            "input": [
-                {
-                    "type": "message",
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "input_text",
-                            "text": (
-                                "Find the flaky test in this run, call the tools "
-                                "you need, and keep going until you can explain "
-                                "the root cause."
-                            ),
-                        }
-                    ],
-                }
-            ],
-            "tools": [test_log_tool, code_search_tool],
-        }
+with client.responses.connect() as connection:
+    # Use the same typed parameters as client.responses.create(...).
+    connection.response.create(
+        model="gpt-6.3-astra",
+        store=False,
+        input=[
+            {
+                "type": "message",
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": (
+                            "Find the flaky test in this run, call the tools "
+                            "you need, and keep going until you can explain "
+                            "the root cause."
+                        ),
+                    }
+                ],
+            }
+        ],
+        tools=[test_log_tool, code_search_tool],
     )
-)
-
-first_event = json.loads(ws.recv())
-print(first_event["type"])
+    for event in connection:
+        if event.type == "response.completed":
+            print(event.response.output)
+            break
+        if event.type in {"response.failed", "response.incomplete", "error"}:
+            raise RuntimeError(event.to_json())
+    else:
+        raise RuntimeError("Connection closed before the response finished.")
 ```
 
+```go
+tools := []responses.ToolUnionParam{}
+for _, name := range []string{
+	"search_test_logs",
+	"search_code",
+} {
+	tools = append(tools, responses.ToolUnionParam{
+		OfFunction: &responses.FunctionToolParam{
+			Name:        name,
+			Description: openai.String("Search for a query."),
+			Parameters: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"query": map[string]any{
+						"type": "string",
+					},
+				},
+				"required": []string{
+					"query",
+				},
+				"additionalProperties": false,
+			},
+			Strict: openai.Bool(true),
+		},
+	})
+}
+ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+defer cancel()
+client := openai.NewClient()
+conn, err := client.Responses.Connect(ctx, responses.ResponseConnectionOptions{})
+if err != nil {
+	log.Fatal(err)
+}
+defer conn.Close()
+if err := conn.Create(ctx, responses.ResponsesClientEventResponseCreateParam{
+	Model: "gpt-6.3-astra",
+	Store: openai.Bool(false),
+	Input: responses.ResponsesClientEventResponseCreateInputUnionParam{
+		OfString: openai.String("Find the flaky test in this run, call the tools you need, and keep going until you can explain the root cause."),
+	},
+	Tools: tools,
+}); err != nil {
+	log.Fatal(err)
+}
+response, err := conn.FinalResponse(ctx)
+if err != nil {
+	log.Fatal(err)
+}
+if response.Status != responses.ResponseStatusCompleted {
+	log.Fatalf("Response ended with status %s", response.Status)
+}
+output := make([]json.RawMessage, 0, len(response.Output))
+for _, item := range response.Output {
+	output = append(output, json.RawMessage(item.RawJSON()))
+}
+if err := json.NewEncoder(os.Stdout).Encode(output); err != nil {
+	log.Fatal(err)
+}
+```
+
+```java
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.*;
+import java.util.*;
+
+var tools = new ArrayList<Tool>();
+for (var name : List.of("search_test_logs", "search_code"))
+  tools.add(
+      Tool.ofFunction(
+          FunctionTool.builder()
+              .name(name)
+              .description("Search for a query.")
+              .strict(true)
+              .parameters(
+                  FunctionTool.Parameters.builder()
+                      .putAdditionalProperty("type", JsonValue.from("object"))
+                      .putAdditionalProperty(
+                          "properties",
+                          JsonValue.from(Map.of("query", Map.of("type", "string"))))
+                      .putAdditionalProperty("required", JsonValue.from(List.of("query")))
+                      .putAdditionalProperty("additionalProperties", JsonValue.from(false))
+                      .build())
+              .build()));
+
+try (var conn = client.responses().connect()) {
+  conn.send(
+      ResponsesClientEvent.ofResponseCreate(
+          ResponsesClientEvent.ResponseCreate.builder()
+              .model("gpt-6.3-astra")
+              .store(false)
+              .input(
+                  "Find the flaky test in this run, call the tools you need, and keep going until you can explain the root cause.")
+              .tools(tools)
+              .build()));
+  var response = conn.finalResponse();
+  if (response.status().filter(ResponseStatus.COMPLETED::equals).isEmpty())
+    throw new IllegalStateException(
+        "Response ended with status " + response.status().orElse(null));
+  System.out.println(response.output());
+}
+```
+
+```ruby
+require "async"
+require "openai"
+require "json"
+
+def wait_for_response(connection)
+  while (event = connection.receive)
+    case event.type.to_s
+    when "response.completed" then return event.response
+    when "response.failed", "response.incomplete", "error"
+      raise "Response failed: #{event.to_json}"
+    end
+  end
+  raise "Connection closed before the response finished"
+end
+
+test_log_tool = {
+  type: "function",
+  name: "search_test_logs",
+  description: "Search test logs.",
+  parameters: {
+    type: "object",
+    properties: { query: { type: "string" } },
+    required: ["query"],
+    additionalProperties: false
+  },
+  strict: true
+}
+code_search_tool = {
+  type: "function",
+  name: "search_code",
+  description: "Search source code.",
+  parameters: {
+    type: "object",
+    properties: { query: { type: "string" } },
+    required: ["query"],
+    additionalProperties: false
+  },
+  strict: true
+}
+
+client = OpenAI::Client.new
+Sync do |task|
+  task.with_timeout(120) do
+    client.responses.connect(request_options: { timeout: 10 }) do |connection|
+      connection.response.create(
+        stream_id: "main", model: "gpt-6.3-astra", store: false,
+        input: [
+          {
+            role: "user",
+            content: "Find the flaky test in this run, call the tools you need, and keep going until you can explain the root cause."
+          }
+        ],
+        tools: [test_log_tool, code_search_tool]
+      )
+      puts(JSON.pretty_generate(wait_for_response(connection).output.map(&:to_h)))
+    end
+  end
+end
+```
+
+
+## Use mid-turn steering
+
+If users may add requirements while a GPT-6 model is working, use a WebSocket
+connection to the Responses API. Send `response.steer` with the active response
+ID in `previous_response_id` and the new user input. Keep reading events for
+the continuation; `response.steer.accepted` means the update is queued.
+Steering does not change output already sent to your application or undo tools
+that have started. See [mid-turn steering](https://developers.openai.com/api/docs/guides/steering.md) for the
+event flow and tool-result handling.
 
 ## Final takeaway
 

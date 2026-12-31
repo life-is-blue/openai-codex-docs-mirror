@@ -6,11 +6,16 @@ Skills and plugins help ChatGPT and Codex complete repeatable work with the
 right instructions, resources, and tools. They reduce the need to paste the
 same prompt, template, requirements, or process into every chat.
 
+
+
+[Watch: Plugins in ChatGPT](https://www.youtube.com/watch?v=pKwRNdDtai0)
+
 - A **skill** packages instructions and supporting resources for a specific
   task or workflow.
-- A **plugin** is an installable bundle that can include skills, connectors, or
-  both. Connectors are backed by Model Context Protocol (MCP) servers and can
-  optionally include custom ChatGPT UI.
+- A **plugin** is an installable bundle that can include skills and Model Context
+  Protocol (MCP) servers. MCP servers expose tools and can optionally include
+  custom ChatGPT UI. Plugins can also include [lifecycle hooks](https://learn.chatgpt.com/docs/hooks)
+  for the Codex runtime, including ChatGPT and Codex.
 
 ## Use skills for repeatable work
 
@@ -63,20 +68,17 @@ To build a useful skill:
 
 For more details on building skills, see our dedicated guide below.
 
-[Build skills
+[Build skills](https://learn.chatgpt.com/docs/build-skills)
+
+Create, test, and share reusable skills with ChatGPT and Codex.
 
 
-
-      <Tools />
-    
-
-    Create, test, and share reusable skills with ChatGPT and Codex.](https://learn.chatgpt.com/docs/build-skills)
 
 ## Use plugins for tools and shared workflows
 
 Plugins make reusable capabilities easier to install and share. A plugin can
-combine skills with connectors for services such as GitHub, Google Drive, or
-Slack, and can include MCP servers for additional tools and context.
+combine skills with MCP servers for tools and context from services such as
+GitHub, Google Drive, or Slack.
 
 ChatGPT and Codex share one universal plugin directory. Browse it when you want
 to add an existing workflow instead of building one yourself. After installing
@@ -91,6 +93,11 @@ Use a skill when you need reusable instructions for a focused task. Use a
 plugin when you want an installable package that can combine instructions with
 connected services or other tools.
 
+To build a plugin through a conversation in ChatGPT, see
+[Build plugins](https://learn.chatgpt.com/docs/build-plugins).
+
+Moving an existing custom GPT workflow? See [Migrate custom GPTs to plugins](https://learn.chatgpt.com/docs/migrate-custom-gpts) for workspace preparation, migration, testing, and sharing.
+
 You can also demonstrate a workflow with
 [Record & Replay](https://learn.chatgpt.com/docs/extend/record-and-replay), which turns the recording into a
 reusable skill. To package and distribute your own bundle, see
@@ -101,4 +108,4 @@ If your plugin needs to connect to a service or expose MCP tools, see
 see [Submit plugins](https://developers.openai.com/plugins/deploy/submission).
 
 For more examples of reusable workflows, see [Using skills in OpenAI
-Academy](https://openai.com/academy/skills/).
+Academy](https://openai.com/academy/skills/?utm_source=learn_website).

@@ -148,11 +148,60 @@ If your routing decision depends on a specific API or model, pair this health ch
 
 Use the regional Private Link host name as the OpenAI API base URL:
 
+```typescript
+const client = new OpenAI({
+  baseURL: "https://southcentralus.privatelink.api.openai.com/v1",
+});
+```
+
 ```python
 from openai import OpenAI
 
 client = OpenAI(
     base_url="https://southcentralus.privatelink.api.openai.com/v1",
+)
+```
+
+```go
+import (
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/option"
+)
+
+const baseURL = "https://southcentralus.privatelink.api.openai.com/v1"
+
+var client = openai.NewClient(
+	option.WithBaseURL(baseURL),
+)
+```
+
+```java
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+
+var client =
+    OpenAIOkHttpClient.builder()
+        .fromEnv()
+        .baseUrl("https://southcentralus.privatelink.api.openai.com/v1")
+        .build();
+client.withOptions(options -> System.out.println(options.build().baseUrl()));
+```
+
+```csharp
+using System.ClientModel;
+using OpenAI;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(new ApiKeyCredential(key), new ResponsesClientOptions
+{
+    Endpoint = new Uri("https://southcentralus.privatelink.api.openai.com/v1")
+});
+```
+
+```ruby
+client = OpenAI::Client.new(
+  base_url: "https://southcentralus.privatelink.api.openai.com/v1"
 )
 ```
 
@@ -166,7 +215,7 @@ curl https://southcentralus.privatelink.api.openai.com/v1/responses \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": "Say hello from Private Link."
   }'
 ```

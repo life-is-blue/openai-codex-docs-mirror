@@ -2,183 +2,253 @@
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-Codex Security scans your code for vulnerabilities and validates plausible
-findings. For each reportable issue, it gives you the evidence and remediation
-guidance you need to review the result. Scan only code you own or have
-permission to assess.
+Install the Codex Security plugin, run a standard scan of a local repository,
+and review its findings. The scan leaves your source unchanged and saves a
+report with evidence and remediation guidance.
 
-Follow this quickstart to install the plugin and run a read-only scan of a local
-repository in Codex.
-
-This page covers the plugin that runs in a local Codex chat. To scan a
-  connected GitHub repository in Codex cloud, see [Codex Security cloud
-  setup](https://learn.chatgpt.com/docs/security/setup).
+This page covers the Codex Security plugin in the desktop app or Codex CLI. To
+  scan a connected GitHub repository in Codex cloud, install the separate
+  **Daybreak Defense Factory (Preview)** plugin from the plugin marketplace. See
+  [Cloud setup](https://learn.chatgpt.com/docs/security/setup).
 
 ## Install the plugin
 
+<ContentModeSwitch group="codex-surface" id="app">
 
-
-1. Open the repository you want to assess in Codex in the [ChatGPT desktop
-   app](https://chatgpt.com/download/).
+1. Open [Codex in the ChatGPT desktop app](https://learn.chatgpt.com/docs/app).
 2. Open **Plugins**, search for **Codex Security**, or use the button below:
 
    
 
-     <ButtonLink
-       href="codex://plugins/install/codex-security?marketplace=openai-curated"
-       color="primary"
-       variant="solid"
-       size="lg"
-       pill
-     >
-       Install the Codex Security plugin
-     </ButtonLink>
+     [Install the Codex Security plugin](codex://plugins/install/codex-security?marketplace=openai-curated)
    
 
 
-3. Start a new Codex chat for that repository. Don't continue an existing chat.
+3. Confirm the plugin is enabled, then open **Security** in the sidebar.
+
+If plugin installation shows "Disabled by admin" in a managed workspace,
+ask your workspace owner to [check plugin access](https://learn.chatgpt.com/docs/enterprise/apps-and-connectors#troubleshoot-disabled-by-admin).
+For a personal account, see [plugin and app troubleshooting](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-apps-in-chatgpt).
+
+</ContentModeSwitch>
+
+<ContentModeSwitch group="codex-surface" id="cli">
+
+1. In your terminal, go to the repository you want to assess and start Codex:
+
+   ```bash
+   codex
+   ```
+
+
+2. Enter `/plugins`, search for **Codex Security**, and select **Install
+   plugin**.
+3. Enter `/new` to start a new chat for the repository.
+
+</ContentModeSwitch>
 
 
 
+If **Security** doesn't appear in the desktop-app sidebar, confirm that
+  **Codex** is selected and the plugin is enabled. Update the app and plugin if
+  needed, and check whether your workspace administrator allows the plugin.
+
+### Check versions and updates
+
+Check the [plugin changelog](https://learn.chatgpt.com/docs/security/plugin/changelog) before a long
+scan. Manage your installation in **Plugins** in the desktop app or `/plugins`
+in Codex CLI. See the [plugin guide](https://learn.chatgpt.com/docs/plugins) for details. After updating
+the plugin, start a new chat to load its skills and tools. In Codex CLI, enter
+`/new`.
+
+Codex and the Codex Security plugin have separate versions. In Codex CLI, check
+the host version and installed plugin versions with:
+
+```bash
+codex --version
+codex plugin list --json
+```
 
 
+Find Codex Security in the `installed` list. Record both versions when you
+start a scan so you can include them when reporting a failure.
 
+The standalone `@openai/codex-security` package has its own bundled plugin.
+Updating that package doesn't update the marketplace plugin used in Codex.
+For package installation and version checks, see the [CLI
+quickstart](https://learn.chatgpt.com/docs/security/cli).
 
-The hosted desktop-app catalog and public Codex CLI marketplace can offer
-  different plugin versions. Check the [plugin
-  changelog](https://learn.chatgpt.com/docs/security/plugin/changelog) before you rely on a feature or
-  start a long-running scan.
+For Amazon Bedrock, configure the Codex host using the [Codex Bedrock
+guide](https://learn.chatgpt.com/docs/amazon-bedrock). The standalone package uses the separate
+[Security CLI provider settings](https://learn.chatgpt.com/docs/security/cli/reference#use-amazon-bedrock).
 
 ## Run your first scan
 
 For the best scan quality, use `gpt-5.6-sol`
 with `xhigh` reasoning effort.
 
+<ContentModeSwitch group="codex-surface" id="app">
 
-
-<VideoPlayer
-  src="/videos/codex/security/scan-setup-to-findings.mp4"
-  poster="/videos/codex/security/scan-setup-to-findings-poster.webp"
-/>
+<figure className="not-prose my-8">
+  <CodexScreenshot
+    alt="Native Codex Security workbench showing the new scan setup before a repository scan starts"
+    lightSrc={scanOverview.src}
+    darkSrc={scanOverviewDark.src}
+    maxHeight="520px"
+  />
+  <figcaption className="mt-3 text-sm text-secondary">
+    Choose a repository and configure a new security scan before you start it.
+  </figcaption>
+</figure>
 
 <WorkflowSteps variant="headings">
 
-1. Ask for an ordinary scan
+1. Open the scan setup
 
-   Send this prompt in the new chat:
+   Select **Security** in the sidebar, open **Scans**, and select **+ Scan**.
 
-```text
-   Run a Codex Security scan on this repository.
-```
+2. Choose the codebase and scan area
 
-2. Confirm the setup
+   Select an existing repository or use another folder. Choose **Codebase**,
+   leave **Deep scan** off, and select the entire repository or one folder.
+   Confirm that the branch and revision identify the code you intended to scan.
 
-   Codex opens a setup workspace before it starts. For your first run, use these
-   settings:
-   - **Scan type:** `Codebase`
-   - **Deep scan:** Off
-   - **Scan area:** `Entire codebase`
-   - **Threat model scoping guidance:** Leave blank unless you already know a
-     specific attack vector or application area that deserves priority.
+3. Add security context
 
-   Confirm that **Codebase**, **Current branch**, and **Last commit** identify
-   the repository you intended to scan. Then select **Start scan**.
+   Choose the model and reasoning effort. Open **Additional context** only when
+   you need to describe an attack vector, security-sensitive area, or
+   repository detail that should guide the review.
 
    <figure className="not-prose my-6">
-     
-
-       <img
-         src={scanSetup.src}
-         alt="Codex Security setup workspace configured to scan an entire codebase"
-         className="block h-auto w-full"
-       />
-     
-
+     <CodexScreenshot
+       alt="Native Codex Security scan setup with additional context enabled and example attack vectors, focus areas, and security guidance"
+       lightSrc={scanSetup.src}
+       darkSrc={scanSetupDark.src}
+       maxHeight="460px"
+     />
      <figcaption className="mt-3 text-sm text-secondary">
-       Configure the scan target, scan area, branch, and optional threat model
-       guidance before starting the scan.
+       Turn on additional context to describe attack vectors, focus areas, and
+       relevant security guidance.
      </figcaption>
    </figure>
 
-3. Let the scan finish
+4. Start the scan
 
-   Keep the scan running until the workspace reports that it is complete. If
-   Codex identifies a configuration limitation, review the limitation and the
-   exact proposed change before you approve a configuration update.
+   Select **Start scan** and follow the scan phases in the Security workbench.
+   Select **View activity** to inspect the Codex task that performs the scan.
 
-4. Review the result
+5. Review the result
 
-   Use the UI to browse findings, or open `report.md` as the entry point to the
-   complete scan directory.
+   Open the completed scan to inspect findings, coverage, and available report
+   artifacts. Use **Findings** to review issues across scans or **Repositories**
+   to inspect a repository's scan history.
 
    <figure className="not-prose my-6">
-     
-
-       <img
-         src={findingsWorkspace.src}
-         alt="Completed Codex Security findings workspace for OWASP Juice Shop"
-         className="block h-auto w-full"
-       />
-     
-
+     <CodexScreenshot
+       alt="Completed Codex Security scan showing findings in the native workbench"
+       lightSrc={findingsWorkspace.src}
+       darkSrc={findingsWorkspaceDark.src}
+       maxHeight="520px"
+     />
      <figcaption className="mt-3 text-sm text-secondary">
-       Browse findings by severity, category, directory, patch status, and
-       review status.
+       Review scan results, findings, and coverage in the Security workbench.
      </figcaption>
    </figure>
 
 </WorkflowSteps>
 
+</ContentModeSwitch>
+
+<ContentModeSwitch group="codex-surface" id="cli">
+
+<WorkflowSteps variant="headings">
+
+1. Ask for a standard scan
+
+   Send this prompt in the new chat:
+
+   ```text
+   Run a Codex Security scan on this repository.
+   ```
+
+
+2. Let the scan finish
+
+   Codex runs the scan in the terminal without opening a setup workspace. Keep
+   the task running until Codex reports that it is complete. If Codex identifies
+   a configuration limitation, review the limitation and the exact proposed
+   change before you approve a configuration update.
+
+3. Review the result
+
+   Review the summary in the terminal, then open the generated `report.md` for
+   the complete result.
+
+</WorkflowSteps>
+
+</ContentModeSwitch>
 
 
 
+## Interpret the result
 
+Check the target and revision first. Then read which areas were reviewed and
+which were deferred. A completed scan can still have coverage gaps. A review
+that reports no findings hasn't necessarily ruled out every vulnerability.
 
+Open a finding and read its source evidence, attacker prerequisites, validation,
+and remaining uncertainty. Validation can use source analysis without running
+a reproducer. Use the recorded method and evidence to decide whether the issue
+applies to your system.
 
 ## What the scan creates
 
+In the desktop app, completed scans remain in **Scans**. In Codex CLI, use the
+scan directory reported in the conversation. Open `report.md` for the readable
+result. Detailed vulnerability reports under `findings/` and design proposals
+under `hardening/` are optional outputs you can request.
+
+The directory also contains `scan-manifest.json`, `findings.json`, and
+`coverage.json` for tools and automation. Keep it together when sharing or
+archiving results so the report's links continue to work.
+
+## Try a smaller container image
+
+If your Codex Security plugin includes **Optimize Container Image**, select
+it in a trusted application checkout. This experimental skill requires Node.js
+22 or later, a Codex Security CLI with the `optimize-container` command, and
+a disposable Linux Docker environment with resource limits. Confirm the Docker
+socket before approving any builds.
+
+```text
+Use $codex-security:optimize-container to shrink this Dockerfile.
+Keep tracing and monthly PDF exports working. Verify both after replacing
+the production and dev containers. Keep a shell in dev.
+```
 
 
-Every completed scan opens a findings workspace. Use it to review findings and
-coverage without inspecting raw artifacts. The scan also creates the files
-below.
+To try the workflow without application code, ask the skill to run the bundled
+orders demo. It uses synthetic data and includes a build that loses an order
+after replacement. The demo checks the dev shell. For a migration, verify
+the full workload on both images in the selected pair.
 
+For each required operation, check a successful result on the original and
+both targets. For example, check the text in an exported PDF. If you need
+to upgrade existing data, also test the new image on a disposable volume
+populated by the original. Verify an existing record, then write and read
+a new one. Replacing a container with the same image can't verify that upgrade.
 
-
-
-
-
-
-- `report.md`, the primary readable entry point to the scan results.
-- `findings/<slug>/`, with one detailed vulnerability report per reportable
-  finding and supporting proof-of-concept files when available.
-- `hardening/`, with a structural hardening portfolio and supporting proposals
-  or diagrams when the scan has reportable findings.
-- Structured scan data in `scan-manifest.json`, `findings.json`, and
-  `coverage.json` for automation and integrations. You normally don't need to
-  open these files yourself.
-
-Keep the full scan directory together when sharing or archiving results so the
-links from `report.md` continue to work.
+Review the Dockerfile diff, image sizes, runtime users, failed checks, and
+untested features. Keep dependencies for required features you couldn't test.
+The skill doesn't scan for vulnerabilities, publish images, or deploy to
+production.
 
 ## Choose your next workflow
 
-- [Run a standard or scoped scan](https://learn.chatgpt.com/docs/security/plugin/scans) to review a
-  repository or one folder with the default workflow.
-- [Run a deep scan](https://learn.chatgpt.com/docs/security/plugin/deep-scans) for a more thorough scan
-  when you can allow for a longer runtime.
-- [Review code changes](https://learn.chatgpt.com/docs/security/plugin/code-changes) to assess a pull
-  request, commit, branch range, or working-tree patch.
-- [Triage a backlog](https://learn.chatgpt.com/docs/security/plugin/triage-backlog) to review existing
-  security findings.
+- [Configure scope and security context](https://learn.chatgpt.com/docs/security/plugin/scans) for the
+  next scan, or [review a code change](https://learn.chatgpt.com/docs/security/plugin/code-changes).
 - [Fix and verify a finding](https://learn.chatgpt.com/docs/security/plugin/fix-findings) after you
-  accept one finding for remediation.
-- [Export or track findings](https://learn.chatgpt.com/docs/security/plugin/export-findings) to create
-  JSON, CSV, SARIF, an approval-gated Linear, GitHub, or Jira issue, or a private
-  draft GitHub Security Advisory.
-- [Write vulnerability reports](https://learn.chatgpt.com/docs/security/plugin/vulnerability-reports)
-  to turn supplied findings, disclosure notes, source, and PoCs into
-  self-contained reports.
-- [Propose security hardening](https://learn.chatgpt.com/docs/security/plugin/security-hardening) to
-  consider structural or architectural options based on scan results or other
-  security evidence.
+  accept its evidence, or [track it in an issue](https://learn.chatgpt.com/docs/security/plugin/export-findings).
+
+For other scan modes and workflows, return to the [Codex Security
+overview](https://learn.chatgpt.com/docs/security).

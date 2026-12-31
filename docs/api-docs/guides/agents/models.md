@@ -20,7 +20,7 @@ import { Agent, Runner } from "@openai/agents";
 const fastAgent = new Agent({
   name: "Fast support agent",
   instructions: "Handle routine support questions.",
-  model: "gpt-5.6-terra",
+  model: "gpt-6.1-terra",
 });
 
 const generalAgent = new Agent({
@@ -29,7 +29,7 @@ const generalAgent = new Agent({
 });
 
 const runner = new Runner({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
 });
 
 await runner.run(fastAgent, "Summarize ticket 123.");
@@ -49,7 +49,7 @@ from agents import Agent, RunConfig, Runner
 fast_agent = Agent(
     name="Fast support agent",
     instructions="Handle routine support questions.",
-    model="gpt-5.6-terra",
+    model="gpt-6.1-terra",
 )
 
 general_agent = Agent(
@@ -64,7 +64,7 @@ async def main() -> None:
     result = await Runner.run(
         general_agent,
         "Investigate the billing issue on account 456.",
-        run_config=RunConfig(model="gpt-5.6"),
+        run_config=RunConfig(model="gpt-6.3-astra"),
     )
     print(result.final_output)
 
@@ -74,7 +74,7 @@ if __name__ == "__main__":
 ```
 
 
-For most new SDK workflows, start with [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol) and move to a smaller variant only when latency or cost matters enough to justify it. Use the platform-wide [Model guidance](https://developers.openai.com/api/docs/guides/latest-model) page for current model-selection advice.
+For most new SDK workflows, start with [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra) and move to a smaller variant only when latency or cost matters enough to justify it. For migration and prompting advice, see [Using GPT-6.3](https://developers.openai.com/api/docs/guides/latest-model.md).
 
 ## Choose the simplest default strategy
 
@@ -98,7 +98,7 @@ If your team cares about the exact default, don't rely on the SDK fallback. Set 
 Two distinctions matter:
 
 - The Responses WebSocket transport still uses the normal text-and-tools agent loop. It's separate from the voice session path.
-- Live audio sessions over WebRTC or WebSocket are for low-latency voice or image interactions. Use [Voice agents](https://developers.openai.com/api/docs/guides/voice-agents) and the [live audio API guide](https://developers.openai.com/api/docs/guides/realtime) for that path.
+- Live audio sessions over WebRTC or WebSocket are for low-latency voice or image interactions. Use [Voice agents](https://developers.openai.com/api/docs/guides/voice-agents.md) and the [live audio API guide](https://developers.openai.com/api/docs/guides/realtime.md) for that path.
 
 Exact provider configuration, provider lifecycle management, and transport helper APIs remain language-specific material. Keep those details in the SDK docs instead of duplicating them here.
 
@@ -107,7 +107,6 @@ Exact provider configuration, provider lifecycle management, and transport helpe
 Model choice is only part of the runtime contract.
 
 - Use `modelSettings` in TypeScript or `model_settings` in Python for tuning such as reasoning effort, verbosity, and tool behavior.
-- Use `prompt` when you want a stored prompt configuration to control the run instead of embedding the full system prompt in code.
 - Some SDK features depend on the OpenAI Responses path rather than older compatibility surfaces, so check the SDK docs when you need advanced tool-loading or transport features.
 
 Keep the model contract close to the agent definition when it's intrinsic to that specialist. Move it to a workflow-level default only when a group of agents should share the same runtime choice.
@@ -118,18 +117,11 @@ Once the runtime contract is clear, continue with the guide that matches the res
 
 
 
-  [Agent definitions
+  [Agent definitions](https://developers.openai.com/api/docs/guides/agents/define-agents.md)
+
+Keep model choices aligned with the responsibilities of each specialist.
 
 
+  [Running agents](https://developers.openai.com/api/docs/guides/agents/running-agents.md)
 
-        Keep model choices aligned with the responsibilities of each specialist.](https://developers.openai.com/api/docs/guides/agents/define-agents)
-  [Running agents
-
-
-
-        See how transport and model choices affect the runtime loop.](https://developers.openai.com/api/docs/guides/agents/running-agents)
-  [External models
-
-
-
-        Compare broader provider options when a mixed-model stack matters.](https://developers.openai.com/api/docs/guides/external-models)
+See how transport and model choices affect the runtime loop.

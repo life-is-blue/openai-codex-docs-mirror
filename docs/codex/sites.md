@@ -2,352 +2,185 @@
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-Sites is in public beta. Availability can depend on your plan, region, and
-  workspace settings. Plan-specific usage limits apply across all Sites during
-  the beta. ChatGPT shows the current limits and notifies you as you approach
-  one. Reaching a limit can prevent you from creating a Site, adding storage, or
-  keeping a high-usage Site public, but you can still edit and manage existing
-  Sites.
+Describe a website, web app, or game in ChatGPT or Codex, then use Sites to publish it. You can start with an idea, remix a coworker's site, or bring a compatible project you've already built.
 
-Sites lets ChatGPT create, host, refine, and share websites, web apps, and games.
-Use Sites when you want to turn a prompt or compatible existing project into a
-hosted experience without setting up a separate deployment workflow.
+<figure class="not-prose my-6" id="sites-intro-video">
+  
 
+[Watch: Build and publish web apps directly in ChatGPT](https://www.youtube.com/watch?v=8zH_O74hZBw)
 
+</figure>
 
-Open **Sites** in the ChatGPT desktop app. You can start a site from a prompt or
-from a compatible local project, then return to the Sites view to manage it.
+<a id="next-up"></a>
 
+## Get started
 
+- [Create a site](https://learn.chatgpt.com/docs/sites/creating-a-site) from a prompt or [remix an existing site](https://learn.chatgpt.com/docs/sites/creating-a-site#start-from-an-existing-site-with-remix).
+- [Add data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections) to save records, connect apps, or let visitors sign in.
+- [Publish and share](https://learn.chatgpt.com/docs/sites/publishing-and-sharing) your site with your audience or invite someone to edit.
+- [Manage a site](https://learn.chatgpt.com/docs/sites/managing-a-site) to review analytics, change its domain, or inspect saved versions.
+- Check [Usage and cost](https://learn.chatgpt.com/docs/sites/usage-and-cost) for your hosting allowance, rates, and a monthly cost estimate.
 
+<a id="explore-site-types"></a>
 
+## Explore ways to use sites
 
 
 
+### Resource hub
 
+A resource hub could group documents and links by topic, with search and short descriptions to help people find what they need. Each result might open the original document or page.
 
-Every Sites deployment URL is a production deployment. If you want to review a
-  build before it becomes live, ask ChatGPT to save a version without deploying
-  it.
+#### Example use cases
 
-## Get started with Sites
+- New employee onboarding portal
+- Team policy and procedure library
+- Product launch resource center
+- Customer training and support hub
 
-In ChatGPT, include the word "website" in your prompt or mention `@Sites` to
-start the Sites workflow explicitly.
+![Illustrative employee resource hub with search, topic groups, document cards, and a welcome guide.](<https://developers.openai.com/images/codex/sites/hub.webp>)
 
-<WorkflowSteps variant="headings">
+#### How you might build it
 
-1. Describe the Site
+1. **What to share** Provide documents or links with titles, short descriptions, and categories. Say who will use the hub and which resources to feature.
 
-   Describe the audience, purpose, required behavior, and information the Site
-   should use.
+2. **What to ask for** Ask for resource cards, search across titles and descriptions, and category filters. Specify what each card shows, whether it opens a source link or a page in the hub, and how the list should be updated. Define what visitors see when a search has no matches.
 
-2. Review the Site
+3. **What to check** Search for a known item, combine a search with a filter, and try a search with no matches. Check that an intended visitor can open the linked resources and browse on a phone.
 
-   Review the generated content and behavior. Check that the Site uses the
-   intended information and handles data as expected.
+### Dashboard
 
-3. Refine the Site
+A dashboard could combine summary numbers, charts, and tables in one view. Filters might let people explore a date range, team, or category and compare the results.
 
-   Describe the changes you want. Add relevant files or visual context when
-   they will help ChatGPT make the change.
+#### Example use cases
 
-4. Manage and share the Site
+- Marketing campaign performance
+- Sales pipeline and forecast
+- Customer support volume and response times
+- Product adoption and engagement
 
-   Return to **Sites** to reopen or refine the Site. When it's ready, choose who
-   can visit it and share the resulting link.
+![Illustrative marketing dashboard with period filters, performance summaries, channel comparisons, and a campaign table.](<https://developers.openai.com/images/codex/sites/dashboard.webp>)
 
-</WorkflowSteps>
+#### How you might build it
 
+1. **What to share** Share a spreadsheet or sample of your data. Explain what each row and column means, and define the metrics and units.
 
+2. **What to ask for** Ask for summary numbers, charts, and a detail table with date or category filters. Specify which views should update together and how new data should be added or refreshed. Define what to show when a filter has no results. Keep missing values distinct from zero, and show a rate as unavailable if it would require dividing by zero.
 
-## Prompt Sites for common tasks
+3. **What to check** Compare totals and calculations with the source data before and after filtering. Try a filter with no results, a missing value, and a rate that would require dividing by zero. Confirm each follows the rules you specified.
 
-For a new website, dashboard, or internal tool, include the audience, core
-experience, and required information:
+### Tracker
 
-```text
-Build a project request dashboard for my operations team. Let team members
-submit requests, see who owns each one, update the status, and filter the list.
-Require people to sign in with their workspace account, and keep the request
-data saved between visits.
-```
+A tracker could keep tasks or items in a table, with owners, dates, and status labels. People might filter what they see and update the items they have permission to change.
 
+#### Example use cases
 
+- Product launch tasks
+- Project milestones and dependencies
+- Editorial calendar and content reviews
+- Customer onboarding progress
 
-For an existing project, ask Sites to prepare and publish the current app:
+![Illustrative launch tracker with a task table, owners, due dates, status, and blockers.](<https://developers.openai.com/images/codex/sites/tracker.webp>)
 
-```text
-Deploy this project with Sites. Check whether it is compatible, make any
-required changes, and give me the deployment URL.
-```
+#### How you might build it
 
+1. **What to share** Share sample items with fields such as name, owner, date, and status. Explain your status labels and any dependencies between items.
 
+2. **What to ask for** Ask for a table or board, filters by owner and status, and a way to add or edit items. Define when an item should be marked overdue or blocked. Say where updates should be saved and who should be able to view or change them.
 
-When a site needs durable application data or uploaded files, say so in the
-request:
+3. **What to check** Add or edit an item, then reload to confirm the change was saved. Try each status and an overdue date. If access differs by person, use separate accounts to check who can view and edit items.
 
-```text
-Add player scores and avatar uploads to this game. Keep the scores and uploaded
-avatars between visits.
-```
+### Request form
 
-Browse the [Sites showcase](https://developers.openai.com/showcase) for deployed internal apps and the full
-  prompts used to create them.
+A request form could collect details through fields, choices, and attachments. You might ask it to check required answers, save submissions for reviewers, and show a confirmation explaining what happens next.
 
-## Review Site analytics
+#### Example use cases
 
-Sites records traffic automatically, so you can see how people use a deployed
-Site without adding an analytics SDK. The analytics view shows total unique
-visitors and page views, plus both metrics over time. Change the date range or
-granularity to inspect a different period.
+- Creative briefs and design requests
+- Event and workshop support requests
+- IT and software access requests
+- Customer feedback submissions
 
+![Illustrative creative request form with project name, brief, deliverables, due date, attachments, and a submit action.](<https://developers.openai.com/images/codex/sites/intake.webp>)
 
+#### How you might build it
 
-Open **Sites**, find the Site, then select **More actions** > **Analytics**.
+1. **What to share** Share a form template or list the details to collect. Mark required fields and list allowed choices and attachments.
 
+2. **What to ask for** Ask for checks on required fields and accepted formats, with messages explaining what to fix. Specify which answers trigger follow-up questions. Say where submissions and attachments should be saved, who can review them, and what the confirmation should tell the person who submitted the form.
 
+3. **What to check** Submit a complete form and confirm the saved request is available to the intended reviewers. Leave a required field blank and try an invalid entry to check that the form explains what to fix. If you included uploads, confirm reviewers can open the saved attachment.
 
+### Calculator
 
+A calculator could turn editable inputs into an estimate using formulas you provide. People might change the numbers, compare scenarios, and see the units and assumptions beside each result.
 
+#### Example use cases
 
+- Event budget scenarios
+- Team staffing and workload estimates
+- Workshop duration and group sizes
+- Project timeline estimates
 
-<Illustration description="Interactive Sites analytics dashboard showing unique visitors and page views over seven days.">
-  <SitesAnalyticsIllustration />
-</Illustration>
+![Illustrative capacity planner with team size and workload inputs, capacity estimates, assumptions, and scenario comparisons.](<https://developers.openai.com/images/codex/sites/calculator.webp>)
 
-Analytics is currently available for Sites that aren't owned by an Enterprise
-  workspace.
+#### How you might build it
 
-## Add Sign in with ChatGPT
+1. **What to share** Share the formula, units, assumptions, and a worked example with its expected result. Explain which inputs people can change and which values should stay fixed.
 
-Public Sites can remain open to everyone while offering optional Sign in with
-ChatGPT for identity-aware features, such as saved progress, personalized views,
-or records that belong to a specific person. Workspace-restricted Sites already
-use ChatGPT identity to enforce their sharing settings.
+2. **What to ask for** Ask for labeled input fields or sliders, starting values, and allowed ranges. Show results with their units and assumptions. Define what happens for zero, blank, and out-of-range inputs, including when to show an error or an unavailable result. If people should compare scenarios, specify which results to show side by side.
 
-Ask Sites to add the sign-in experience:
+3. **What to check** Enter your worked example and compare the result. Change one input to check that the output updates correctly. Try zero, blank, and out-of-range values, and confirm each shows the response you specified.
 
-```text
-Add Sign in with ChatGPT to this public Site. Keep the Site available to signed-out visitors. Show a Sign in with ChatGPT action when someone is signed out. After they sign in, greet them with their full name when available, or their email address otherwise. Add a Sign out action, and keep authorization decisions in server-side code.
-```
+### Guided process
 
-<ToggleSection title="How it works">
+A guided process could break a task into steps, with questions that change based on earlier answers. People might go back, save progress if needed, and finish with a brief, checklist, or other output you define.
 
-Sites handles the sign-in and sign-out flows through platform-provided paths,
-then returns the visitor to your Site:
+#### Example use cases
 
-```html
-<a href="/signin-with-chatgpt">Sign in with ChatGPT</a>
-<a href="/signout-with-chatgpt">Sign out</a>
-```
+- Employee onboarding checklist
+- Project kickoff planning
+- Campaign brief development
+- Vendor review and approval steps
 
-After a visitor signs in, Sites forwards their identity to the server through
-these request headers:
+![Illustrative project kickoff guide with numbered steps, focused planning questions, a progress indicator, and a next-step action.](<https://developers.openai.com/images/codex/sites/process.webp>)
 
-- `oai-authenticated-user-email` contains the authenticated email address.
-- `oai-authenticated-user-full-name` may contain a non-empty profile name. Treat
-  it as optional and fall back to the email address.
+#### How you might build it
 
-Keep authorization decisions in server-side code, and don't depend on
-name-split headers.
+1. **What to share** Share a checklist or outline of the process. Put the steps in order, mark required answers, and explain where a choice should lead to different questions. Include an example of the finished output.
 
-</ToggleSection>
+2. **What to ask for** Ask for one step at a time, a progress indicator, and a way to go back without losing answers. Define the final output, what happens when a required answer is blank, and whether answers that no longer apply should be removed or flagged. If progress should be saved, say where and who can return to it.
 
-## Understand projects, versions, and deployments
+3. **What to check** Try the main path and each branch. Leave a required answer blank, then change an earlier choice. Check that questions and the output update, and answers that no longer apply are removed or flagged. If you requested saved progress, reload to confirm it resumes.
 
-A Site is a persistent hosted output that you can reopen, refine, configure,
-and share from **Sites** in ChatGPT.
+Illustrated examples with fictional content.
 
 
-
-A Sites project links a local source project to hosting managed through Sites.
-Sites stores that linkage and optional storage binding names in
-`.openai/hosting.json`. A newly created local starter can begin without a
-`project_id`; Sites adds one after it provisions the hosted project.
-
-For example, a provisioned site that uses a relational database binding and no
-file storage can contain:
-
-```json
-{
-  "project_id": "<project-id>",
-  "d1": "DB",
-  "r2": null
-}
-```
-
-
-
-
-
-
-
-Sites publishing has two separate stages:
-
-1. **Save a version.** ChatGPT builds a deployable version. For a local source
-   project, ChatGPT associates the version with the Git commit used for the
-   build. Use this stage when you want a reviewable deployment candidate.
-2. **Deploy a version.** ChatGPT publishes a saved version and reports the
-   production URL when deployment succeeds. Use this only when you intend for
-   the selected audience to access the site.
-
-Ask ChatGPT to list or inspect saved versions when you need to identify a
-previous deployment candidate.
-
-
-
-## Choose a supported site shape
-
-For new projects, the Sites workflow can start with its recommended Site
-starter. For an existing project, ask ChatGPT to confirm that the project can
-produce compatible deployment artifacts before you request a deployment.
-
-Tell ChatGPT about the product behavior you need so it can select the appropriate
-site shape:
-
-| Site need                                                      | What to ask Sites for                                                         |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Content-led website or landing page                            | A Site with no persistent application state unless the experience requires it |
-| Saved records, user progress, or game scores                   | D1, a relational database for durable structured data                         |
-| Images, documents, audio, video, or other uploads              | R2, object storage for files                                                  |
-| Uploaded files with searchable metadata                        | D1 for metadata and R2 for file contents                                      |
-| Internal site that needs the current workspace user's identity | Workspace-authenticated user identity                                         |
-| Public sign-in or an external identity provider                | An authentication-enabled Site                                                |
-
-Don't request durable storage for temporary presentation state, such as a
-theme choice or a dismissed banner. Do request it for product data that people
-expect the hosted site to remember.
-
-## Control access and secrets
-
-A new Site is limited to its owner and workspace admins until you change its
-access. Keep access limited while you review the content, data handling, and
-expected audience.
-
-Depending on your account and workspace settings, sharing options can include:
-
-- **Owner and workspace admins**
-- **Selected active users or groups**, where supported
-- **Anyone in the workspace**, where supported
-- **Anyone on the internet**, only when public publishing is enabled
-
-Sharing lets people visit the Site; it doesn't let them edit it. In Enterprise
-workspaces, public publishing is off by default and must be enabled by an admin.
-
-For limited sharing, invited visitors must sign in with the account that
-received access. A public Site is available without ChatGPT workspace access. A
-Site's audience setting and any sign-in feature built into the Site are separate
-controls.
-
-For example:
-
-```text
-Change this Site's access to everyone in my workspace after showing me the
-current Site and confirming its URL.
-```
-
-### Configure runtime environment values
-
-Open **Sites**, then open the Site's settings to add, update, or remove hosted
-environment variables and secrets. Keep secret values out of prompts, attached
-files, and Site content.
-
-
-
-
-
-Don't store these values in `.openai/hosting.json`. Keep local `.env` and
-`.env.example` files aligned with the keys needed for local development, and
-don't commit secret values.
-
-When you add, update, or remove hosted environment values, ask ChatGPT to
-redeploy the approved saved version so the next deployment uses the updated
-configuration.
-
-
-
-## Connect a custom domain
-
-Where custom domains are available, you can connect an apex domain or subdomain
-that you already own. Sites doesn't register domains for you, so you must be
-able to change the domain's DNS records. Custom domains aren't available in
-Enterprise workspaces at launch.
-
-To connect a domain:
-
-1. Open the Site's settings and select **Add domain**.
-2. Enter the apex domain or subdomain you want to use.
-3. Copy the DNS records and values Sites provides, then add them through your
-   domain provider.
-4. Wait a few minutes, then return to the Site's settings and refresh the domain
-   status.
-
-You can also ask ChatGPT to help point the domain at your Site. If browsing or
-computer use is enabled, ChatGPT can help you navigate your domain provider
-after you sign in.
-
-## Review before you share
-
-Before you share a Site:
-
-- Review its content, generated text and images, links, uploaded files, forms,
-  and interactive behavior.
-- Confirm that it doesn't expose confidential or sensitive information, secret
-  values, or third-party content you don't have the right to share.
-- Test the Site from the intended visitor experience, including its access and
-  sign-in behavior.
-- Review features that collect personal information or other visitor content.
-  Decide whether the Site should collect, share, or publish that information.
-- If the Site uses Sign in with ChatGPT, explain what visitor information it
-  receives and how it uses that information.
-- If the Site collects or processes personal data, comply with
-  [applicable privacy and data-protection laws](https://help.openai.com/en/articles/20001340).
-- Choose the narrowest sharing option that fits the intended audience.
-- Open the shared Site and confirm that the intended audience can visit it.
-
-
-
-For a Site built from a local project, also review the source changes and any
-database migrations in the Codex [review pane](https://learn.chatgpt.com/docs/code-review?surface=app).
-
-
-
-## Take down or delete a Site
-
-To remove access without deleting a Site, open its sharing settings and restrict
-access to yourself or selected people. Confirm that the previous audience can no
-longer open it.
-
-To permanently delete a Site:
-
-1. Open **Sites** and locate the Site.
-2. Select **Delete site** and follow the instructions in the prompt.
-3. Enter the Site slug, then select **Permanently delete**.
-
-Deleting a Site permanently removes it. You can't restore a deleted Site.
 
 ## Understand limits and unsupported uses
 
-Sites hosts web experiences that run in the supported Sites runtime. Some
-frameworks, private networks, databases, background services, and hosting
-patterns aren't supported.
+Sites hosts web experiences in its supported runtime. Some frameworks, private networks, databases, background services, and hosting patterns aren't supported.
 
-Sites doesn't support data residency or inference residency at launch. This
-includes deployed Sites, Site code, D1 and R2 data and file storage, generated
-artifacts, and logs.
+HTTP, HTTPS, and WebSockets are supported. Raw inbound and outbound TCP connections aren't supported.
 
-Don't use Sites to process Protected Health Information or payment-card data;
-target children under 13 or the applicable age of digital consent; enable
-financial transactions; distribute malware; enable phishing; impersonate people
-or organizations; or otherwise violate OpenAI policies. See
-[Creating and managing ChatGPT Sites](https://help.openai.com/en/articles/20001339)
-for the current limits and policy links.
+| Resource          | Storage limit per site |
+| ----------------- | ---------------------- |
+| D1 database       | 10 GB                  |
+| R2 object storage | No fixed storage limit |
 
-## Related documentation
+For current residency coverage and workspace requirements, see [Managing ChatGPT Sites for your workspace](https://help.openai.com/en/articles/20001338-managing-chatgpt-sites-for-your-workspace) in the Help Center.
+
+You can sell goods or services and collect payments through a third-party payment processor. Payment-card data must be collected and processed solely by that provider, not by your site or OpenAI. Other financial transactions remain prohibited. You're responsible for the integration, fulfillment, refunds, customer support, and applicable taxes. See the [Sites Terms](https://openai.com/policies/chatgpt-sites-terms/) for requirements.
+
+Don't use sites to process Protected Health Information, distribute malware, enable phishing, impersonate people or organizations, or otherwise violate OpenAI policies.
+
+If your site or its content targets or is primarily designed for children under 13 or the applicable age of digital consent, you must keep the site private and use it only for personal, noncommercial purposes.
 
 
 
-- [ChatGPT desktop app](https://learn.chatgpt.com/docs/app) introduces app navigation, projects, and chats.
-- [Review and ship changes](https://learn.chatgpt.com/docs/code-review?surface=app) explains how to inspect source
-  changes before publishing them.
+
+For availability and usage limits, see [Creating and managing ChatGPT sites](https://help.openai.com/en/articles/20001339) in the Help Center.
+
+
+
+<SitesReferenceNavigation />

@@ -2,9 +2,26 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
+`gpt-3.5-turbo-instruct`, `babbage-002`, and `davinci-002` were shut down on
+  [September 28,
+  2026](https://developers.openai.com/api/docs/deprecations.md#2025-09-26-legacy-gpt-model-snapshots).
+  Fine-tuned versions of `babbage-002` and `davinci-002` were shut down on
+  [October 23,
+  2026](https://developers.openai.com/api/docs/deprecations.md#2026-04-22-legacy-gpt-model-snapshots). The
+  examples below show the legacy `/v1/completions` request format for reference.
+  To use current models, migrate your requests to the [Responses
+  API](https://developers.openai.com/api/docs/guides/migrate-to-responses.md) or Chat Completions.
+
 The completions API endpoint received its final update in July 2023 and has a different interface than the new Chat Completions endpoint. Instead of the input being a list of messages, the input is a freeform text string called a `prompt`.
 
 An example legacy Completions API call looks like the following:
+
+```typescript
+const completion = await openai.completions.create({
+  model: "gpt-3.5-turbo-instruct",
+  prompt: "Write a tagline for an ice cream shop.",
+});
+```
 
 ```python
 from openai import OpenAI
@@ -16,19 +33,58 @@ response = client.completions.create(
 )
 ```
 
-```javascript
-const completion = await openai.completions.create({
-model: 'gpt-3.5-turbo-instruct',
-prompt: 'Write a tagline for an ice cream shop.'
-});
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Completions.New(context.Background(), openai.CompletionNewParams{
+		Model:  "gpt-3.5-turbo-instruct",
+		Prompt: openai.CompletionNewParamsPromptUnion{OfString: openai.String("Write a tagline for an ice cream shop.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.Choices[0].Text)
+}
+```
+
+```java
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.completions.CompletionCreateParams;
+
+var completion =
+    client
+        .completions()
+        .create(
+            CompletionCreateParams.builder()
+                .model("gpt-3.5-turbo-instruct")
+                .prompt("Write a tagline for an ice cream shop.")
+                .build());
+completion.choicesOrThrow().forEach(choice -> System.out.println(choice.textOrThrow()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+completion = client.completions.create(model: "gpt-3.5-turbo-instruct", prompt: "Write a tagline for a bakery.", max_tokens: 24)
+puts(completion.choices.fetch(0).text)
 ```
 
 
-See the full [API reference documentation](https://platform.openai.com/docs/api-reference/completions) to learn more.
+See the full [API reference documentation](https://developers.openai.com/api/reference/resources/completions/methods/create) to learn more.
 
 #### Inserting text
 
-The completions endpoint also supports inserting text by providing a [suffix](https://developers.openai.com/api/reference/resources/completions/methods/create#completions-create-suffix) in addition to the standard prompt which is treated as a prefix. This need naturally arises when writing long-form text, transitioning between paragraphs, following an outline, or guiding the model towards an ending. This also works on code, and can be used to insert in the middle of a function or file.
+The completions endpoint also supports inserting text by providing a [suffix](https://developers.openai.com/api/reference/resources/completions/methods/create#%28resource%29%20completions%20%3E%20%28method%29%20create%20%3E%20%28params%29%200.non_streaming%20%3E%20%28param%29%20suffix%20%3E%20%28schema%29) in addition to the standard prompt which is treated as a prefix. This need naturally arises when writing long-form text, transitioning between paragraphs, following an outline, or guiding the model towards an ending. This also works on code, and can be used to insert in the middle of a function or file.
 
 
 
@@ -69,7 +125,7 @@ Note: if all the returned samples have `finish_reason` == "length", it's likely 
 
 An example completions API response looks as follows:
 
-```
+```text
 {
   "choices": [
     {
@@ -97,7 +153,7 @@ The response format is similar to the response format of the Chat Completions AP
 
 ### Inserting text
 
-The completions endpoint also supports inserting text by providing a [suffix](https://developers.openai.com/api/reference/resources/completions/methods/create#completions-create-suffix) in addition to the standard prompt which is treated as a prefix. This need naturally arises when writing long-form text, transitioning between paragraphs, following an outline, or guiding the model towards an ending. This also works on code, and can be used to insert in the middle of a function or file.
+The completions endpoint also supports inserting text by providing a [suffix](https://developers.openai.com/api/reference/resources/completions/methods/create#%28resource%29%20completions%20%3E%20%28method%29%20create%20%3E%20%28params%29%200.non_streaming%20%3E%20%28param%29%20suffix%20%3E%20%28schema%29) in addition to the standard prompt which is treated as a prefix. This need naturally arises when writing long-form text, transitioning between paragraphs, following an outline, or guiding the model towards an ending. This also works on code, and can be used to insert in the middle of a function or file.
 
 
 
@@ -138,16 +194,16 @@ Note: if all the returned samples have `finish_reason` == "length", it's likely 
 
 The Chat Completions format can be made similar to the completions format by constructing a request using a single user message. For example, one can translate from English to French with the following completions prompt:
 
-```
+```text
 Translate the following English text to French: "{text}"
 ```
 
 And an equivalent chat prompt would be:
 
-```
+```text
 [{"role": "user", "content": 'Translate the following English text to French: "{text}"'}]
 ```
 
 Likewise, the completions API can be used to simulate a chat between a user and an assistant by formatting the input [accordingly](https://platform.openai.com/playground/p/default-chat?model=gpt-3.5-turbo-instruct).
 
-The difference between these APIs is the underlying models that are available in each. The Chat Completions API supports current GPT models like [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol) and lower-cost options like [`gpt-5.6-terra`](https://developers.openai.com/api/docs/models/gpt-5.6-terra).
+The difference between these APIs is the underlying models that are available in each. The Chat Completions API supports current GPT models like [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra) and lower-cost options like [`gpt-6.1-terra`](https://developers.openai.com/api/docs/models/gpt-6.1-terra).

@@ -2,10 +2,14 @@
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-In the ChatGPT desktop app, worktrees let Codex run multiple independent chats in the same project without interfering with each other. For Git repositories, [scheduled tasks](https://learn.chatgpt.com/docs/automations) can run on dedicated background worktrees so they don't conflict with your ongoing work. In non-version-controlled projects, scheduled tasks run directly in the project directory. You can also start chats in a worktree manually and use Handoff to move a chat between Local and Worktree.
+Worktrees let Codex run multiple independent chats in the same project without interfering with each other. The repository, worktree, and commands remain on the computer or remote development environment that contains the project. You can work directly in the ChatGPT desktop app, or use [Codex](https://learn.chatgpt.com/docs/mobile) in the ChatGPT mobile app to start, guide, approve, and review worktree chats on a connected computer.
 
-Worktrees are available only in Codex in the ChatGPT desktop app. Select
-  **Codex** before you start a chat in a worktree.
+For Git repositories, [scheduled tasks](https://learn.chatgpt.com/docs/automations) can run on dedicated background worktrees so they don't conflict with your ongoing work. In non-version-controlled projects, scheduled tasks run directly in the project directory. You can also start chats in a worktree manually and use Handoff to move a chat between Local and Worktree.
+
+Worktrees don't run locally on your phone. The ChatGPT mobile app controls
+  Codex on your connected computer, where the repository and worktree remain, or
+  in the remote development environment that computer uses. The desktop-specific
+  instructions below apply on the connected computer.
 
 ## What's a worktree
 
@@ -40,7 +44,7 @@ Worktrees require a Git repository. Make sure the project you selected lives in 
 
 3.  Submit your prompt
 
-    Submit your prompt, and Codex creates a Git worktree based on the branch you selected. By default, Codex works in a ["detached HEAD"](https://git-scm.com/docs/git-checkout#_detached_head).
+    Submit your prompt, and Codex creates a Git worktree based on the branch you selected. By default, Codex works in a [detached HEAD](https://git-scm.com/docs/git-checkout#_detached_head) state.
 
 4.  Choose where to keep working
 
@@ -76,13 +80,13 @@ You can open your IDE to the worktree using the "Open" button in the header, use
 
 
 
-<CodexScreenshot
-  alt="Worktree chat view with branch controls and worktree details"
-  lightSrc="/images/codex/app/worktree-light.webp"
-  darkSrc="/images/codex/app/worktree-dark.webp"
-  maxHeight="400px"
-  class="mb-4 lg:mb-0"
-/>
+
+  
+
+> Illustration: Worktree chat view with branch controls and worktree details
+
+
+
 
 
 
@@ -112,13 +116,13 @@ Each chat keeps the same associated worktree over time. If you hand the chat bac
 
 
 
-<CodexScreenshot
-  alt="Handoff dialog moving a chat from a worktree to Local"
-  lightSrc="/images/codex/app/handoff-light.webp"
-  darkSrc="/images/codex/app/handoff-dark.webp"
-  maxHeight="400px"
-  class="mb-4 lg:mb-0"
-/>
+
+  
+
+> Illustration: Handoff dialog moving a chat from a worktree to Local
+
+
+
 
 
 
@@ -129,11 +133,11 @@ Since Handoff uses Git operations, any files that are part of your `.gitignore` 
 
 ## Advanced details
 
-### Codex-managed and permanent worktrees
+<a id="codex-managed-and-permanent-worktrees"></a>
+
+### Codex-managed worktrees
 
 By default, chats use a Codex-managed worktree. These are meant to feel lightweight and disposable. A Codex-managed worktree is typically dedicated to one chat, and Codex returns that chat to the same worktree if you hand it back there later.
-
-If you want a long-lived environment, create a permanent worktree from the three-dot menu on a project in the sidebar. This creates a new permanent worktree as its own project. Permanent worktrees aren't automatically deleted, and you can start multiple chats from the same worktree.
 
 ### How Codex manages worktrees for you
 
@@ -160,7 +164,7 @@ Codex skips source symlinks and won't overwrite files that already exist in the 
 
 Suppose Codex finishes some work on a worktree and you choose to create a `feature/a` branch on it using **Create branch here**. Now, you want to try it on your local checkout. If you tried to check out the branch, you would get the following error:
 
-```
+```text
 fatal: 'feature/a' is already used by worktree at '<WORKTREE_PATH>'
 ```
 
@@ -171,9 +175,9 @@ If you plan on checking out the branch locally, use Handoff to move the chat int
 <ToggleSection title="Why this limitation exists">
 Git prevents the same branch from being checked out in more than one worktree at a time because a branch represents a single mutable reference (`refs/heads/<name>`) whose meaning is “the current checked-out state” of a working tree.
 
-When a branch is checked out, Git treats its HEAD as owned by that worktree and expects operations like commits, resets, rebases, and merges to advance that reference in a well-defined, serialized way. Allowing multiple worktrees to simultaneously check out the same branch would create ambiguity and race conditions around which worktree’s operations update the branch reference, potentially leading to lost commits, inconsistent indexes, or unclear conflict resolution.
+When a branch is checked out, Git treats its HEAD as owned by that worktree and expects operations like `git commit`, `git reset`, `git rebase`, and `git merge` to advance that reference in a well-defined, serialized way. Allowing multiple worktrees to simultaneously check out the same branch would create ambiguity and race conditions around which worktree’s operations update the branch reference, potentially leading to lost commits, inconsistent indexes, or unclear conflict resolution.
 
-By enforcing a one-branch-per-worktree rule, Git guarantees that each branch has a single authoritative working copy, while still allowing other worktrees to safely reference the same commits via detached HEADs or separate branches.
+By enforcing a one-branch-per-worktree rule, Git guarantees that each branch has a single authoritative working copy, while still allowing other worktrees to safely reference the same commits in a detached HEAD state or on separate branches.
 
 </ToggleSection>
 
@@ -187,7 +191,8 @@ Codex tries to avoid deleting worktrees that are still important. Codex-managed 
 
 - A pinned chat is tied to it
 - The chat is still in progress
-- The worktree is a permanent worktree
+
+Permanent worktrees created in earlier versions remain available and protected from automatic cleanup. You can no longer create permanent worktrees from the project menu.
 
 Codex-managed worktrees are deleted automatically when:
 
@@ -219,6 +224,4 @@ Before deleting a Codex-managed worktree, Codex saves a snapshot of the work on 
   Chats can remain in your history even if the underlying worktree directory is
   deleted. For Codex-managed worktrees, Codex saves a snapshot before deleting
   the worktree and offers to restore it if you reopen the associated chat.
-  Permanent worktrees are not automatically deleted when you archive their
-  chats.
 </ToggleSection>

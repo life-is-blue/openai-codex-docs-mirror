@@ -1,19 +1,18 @@
-# Advanced integrations with ChatKit
+# Run ChatKit on your own server
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-When you need full control—custom authentication, data residency, on‑prem deployment, or bespoke agent orchestration—you can run ChatKit on your own infrastructure. Use OpenAI's advanced self‑hosted option to use your own server and customized ChatKit.
+Run a ChatKit server to authenticate users, store conversations, and connect the ChatKit UI to the agent that handles each message.
 
-Agent Builder-hosted ChatKit workflows are in a transition window. For new
-  ChatKit apps, build on your own server-side agent implementation with the
-  ChatKit SDKs and the Agents SDK. See [ChatKit transition guidance
-  →](https://developers.openai.com/api/docs/guides/chatkit)
+If your ChatKit app used an Agent Builder workflow, [migrate the
+  workflow](https://developers.openai.com/api/docs/guides/agent-builder/migrate-from-agent-builder.md) before
+  connecting your frontend to the new server.
 
 ## Run ChatKit on your own infrastructure
 
-At a high level, an advanced ChatKit integration is a process of building your own ChatKit server and adding widgets to build out your chat surface. You'll use OpenAI APIs and your ChatKit server to build a custom chat powered by OpenAI models.
+The frontend sends messages to your ChatKit endpoint. Your server checks the user's access, runs the agent, and streams its response back to the chat.
 
-![OpenAI-hosted ChatKit](https://cdn.openai.com/API/docs/images/self-hosted.png)
+![Self-hosted ChatKit](https://cdn.openai.com/API/docs/images/self-hosted.png)
 
 ## Set up your ChatKit server
 
@@ -22,15 +21,20 @@ stream results back to the client. The snippets below highlight the main compone
 
 ### 1. Install the server package
 
+Server: install the Python ChatKit SDK
+
 ```bash
 pip install openai-chatkit
 ```
+
 
 ### 2. Implement a server class
 
 `ChatKitServer` drives the conversation. Override `respond` to stream events whenever a
 user message or client tool output arrives. Helpers like `stream_agent_response` connect
 the server to the Agents SDK.
+
+Python server SDK: implement a ChatKit server
 
 ```python
 class MyChatKitServer(ChatKitServer[RequestContext]):
@@ -67,6 +71,8 @@ class MyChatKitServer(ChatKitServer[RequestContext]):
 
 Use your framework of choice to forward HTTP requests to the server instance. For
 example, with FastAPI:
+
+Python server SDK: expose the endpoint with FastAPI
 
 ```python
 from fastapi import FastAPI, Request, Response
@@ -105,6 +111,8 @@ thumbnails and handle deletions when threads are removed.
 Client tools must be registered both in the client options and on your agent. Use
 `ctx.context.client_tool_call` to enqueue a call from an Agents SDK tool.
 
+Python server SDK: trigger a client tool
+
 ```python
 @function_tool(description_override="Add an item to the user's todo list.")
 async def add_to_todo_list(ctx: RunContextWrapper[AgentContext], item: str) -> None:
@@ -115,7 +123,7 @@ async def add_to_todo_list(ctx: RunContextWrapper[AgentContext], item: str) -> N
 
 
 assistant_agent = Agent[AgentContext](
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     name="Assistant",
     instructions="You are a helpful assistant",
     tools=[add_to_todo_list],
@@ -145,6 +153,8 @@ propagate user identity through your store and file store implementations.
 Widgets let agents surface rich UI inside the chat surface. Use them for cards, forms,
 text blocks, lists, and other layouts. The helper `stream_widget` can render a widget
 immediately or stream updates as they arrive.
+
+Python server SDK: stream an interactive widget
 
 ```python
 async def respond(
@@ -204,35 +214,33 @@ Use the following resources and reference to complete your integration.
 
 ### Events reference
 
-ChatKit emits `CustomEvent` instances from the Web Component. The payload shapes are:
+ChatKit emits `CustomEvent` instances from the Web Component. Listen for lifecycle events and read payload data from `event.detail`:
 
-```ts
-type Events = {
-  "chatkit.error": CustomEvent<{ error: Error }>;
-  "chatkit.response.start": CustomEvent<void>;
-  "chatkit.response.end": CustomEvent<void>;
-  "chatkit.thread.change": CustomEvent<{ threadId: string | null }>;
-  "chatkit.log": CustomEvent<{ name: string; data?: Record<string, unknown> }>;
-};
+Client: listen for ChatKit events
+
+```typescript
+chatkit.addEventListener("chatkit.error", (event) => {
+  console.error(event.detail.error);
+});
+
+chatkit.addEventListener("chatkit.response.start", () => {
+  console.log("Response started");
+});
+
+chatkit.addEventListener("chatkit.response.end", () => {
+  console.log("Response ended");
+});
+
+chatkit.addEventListener("chatkit.thread.change", (event) => {
+  console.log("Active thread:", event.detail.threadId);
+});
+
+chatkit.addEventListener("chatkit.log", (event) => {
+  console.log(event.detail.name, event.detail.data);
+});
 ```
+
 
 ### Options reference
 
-| Option          | Type                       | Description                                                | Default        |
-| --------------- | -------------------------- | ---------------------------------------------------------- | -------------- |
-| `apiURL`        | `string`                   | Endpoint that implements the ChatKit server protocol.      | _required_     |
-| `fetch`         | `typeof fetch`             | Override fetch calls (for custom headers or auth).         | `window.fetch` |
-| `theme`         | `"light" \| "dark"`        | UI theme.                                                  | `"light"`      |
-| `initialThread` | `string \| null`           | Thread to open on mount; `null` shows the new thread view. | `null`         |
-| `clientTools`   | `Record<string, Function>` | Client-executed tools exposed to the model.                |                |
-| `header`        | `object \| boolean`        | Header configuration or `false` to hide the header.        | `true`         |
-| `newThreadView` | `object`                   | Customize greeting text and starter prompts.               |                |
-| `messages`      | `object`                   | Configure message features (feedback, annotations, etc.).  |                |
-| `composer`      | `object`                   | Control attachments, entity tags, and placeholder text.    |                |
-| `entities`      | `object`                   | Callbacks for entity lookup, click handling, and previews. |                |
-
-### Plain-text aliases
-
-- "light" | "dark"
-- string | null
-- object | boolean
+Set `api.url` and `api.domainKey` in the options you pass to `useChatKit`. If your server requires a custom authentication header, supply `api.fetch`. See [CustomApiConfig](https://openai.github.io/chatkit-js/api/openai/chatkit/type-aliases/customapiconfig/) for the connection settings and [ChatKitOptions](https://openai.github.io/chatkit-js/api/openai/chatkit/type-aliases/chatkitoptions/) for theming, tools, and UI options.

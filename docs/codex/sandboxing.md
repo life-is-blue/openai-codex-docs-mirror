@@ -2,6 +2,8 @@
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
+<ContentModeSwitch group="codex-surface" ids="app,cli,ide">
+
 The sandbox is the boundary that lets the agent act autonomously without giving it
 unrestricted access to your machine. When a local chat runs commands in the
 **ChatGPT desktop app**, **Codex CLI**, or **IDE extension**, those commands run inside a
@@ -12,9 +14,9 @@ can modify and whether commands can use the network. When a task stays inside
 those boundaries, the agent can keep moving without stopping for confirmation. When
 it needs to go beyond them, the approval flow takes over.
 
-Sandboxing and approvals are different controls that work together. The
-  sandbox defines technical boundaries. The approval policy decides when the
-  agent must stop and ask before crossing them.
+The sandbox limits what Codex can do on its own. The approval policy
+  determines when Codex needs permission. You or a separate AI reviewer can
+  review eligible requests.
 
 ## What the sandbox does
 
@@ -33,10 +35,8 @@ The sandbox reduces approval fatigue. Instead of asking you to confirm every
 low-risk command, the agent can read files, make edits, and run routine project
 commands within the boundary you already approved.
 
-It also gives you a clearer trust model for agentic work. You aren't just
-trusting the agent's intentions; you are trusting that the agent is operating
-inside enforced limits. That makes it easier to let the agent work independently
-while still knowing when it will stop and ask for help.
+With the standard workspace settings, manual review and
+[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review) use the same sandbox.
 
 ## Getting started
 
@@ -123,44 +123,107 @@ the AppArmor unprivileged user namespace restriction with:
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 ```
 
+</ContentModeSwitch>
 
+<ContentModeSwitch group="codex-surface" ids="app,web">
+
+<a id="synced-chatgpt-work"></a>
+
+#### Local computer access with Work Cloud
+
+For tasks using Local computer access with Work Cloud, OpenAI's cloud coordinates the conversation. Sandbox restrictions depend on where each step runs:
+
+- **Cloud execution:** Work cloud containers use existing Work Cloud policies. Desktop browser site rules do not automatically apply to cloud browsers.
+- **Local execution:** Supported local execution requirements govern steps on a connected computer.
+
+For Work with local access and dots, supported Global policy applies to the shared cloud orchestrator when managed policy is enabled. Work cloud containers and dots cloud computers use their own execution configuration and requirements. Test local and cloud execution separately to confirm which controls apply in each environment. A policy for one environment doesn't grant access to another.
+
+Within a policy, the order from highest to lowest is OS-specific environment override → all-OS environment override → Global. A higher-priority policy wins even when a lower-priority policy is more specific. For local execution, MDM and legacy managed-device requirements take precedence over Agent Security, which takes precedence over the device's system requirements file.
+
+Review [Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration) for field-specific merge rules and runtime limits, and check the effective file and network restrictions in [Work local security](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-local-security) and [Work cloud security](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-cloud-security).
+
+</ContentModeSwitch>
 
 ## How permissions work
 
-
+<ContentModeSwitch group="codex-surface" ids="app,cli,ide">
 
 Use the permissions control for your surface to change how Codex handles local
 actions.
 
-Approvals determine when Codex pauses before an action, while the sandbox
-determines which files and network resources commands can access. When an
+The sandbox determines which files and network resources commands can access.
+Your approval settings determine when an action needs review and who reviews it. When an
 approval offers different scopes, such as approving once or for the session,
 choose the narrowest scope that lets the task continue. Keep the project
 boundary as the default; use separate projects or worktrees instead of
 broadening access across unrelated repositories.
 
+</ContentModeSwitch>
 
+<ContentModeSwitch group="codex-surface" id="web">
 
+For cloud tasks, ChatGPT runs code and shell commands in a managed, isolated environment.
+Workspace policy and tool-specific controls determine which capabilities are
+available. When the setting is available, use **Settings > Data controls > Work
+network access** to manage network access for code and shell commands. Turn on
+**Allow public internet access** to let those commands reach the public
+internet. When it's off, commands can reach only required hostnames from a
+managed allowlist.
 
+Web search, plugins, and the remote browser have separate controls.
+Changes take effect after the current code or shell run finishes and Work
+refreshes its execution environment. ChatGPT web doesn't expose the local
+Codex sandbox or approval-mode selector.
 
+</ContentModeSwitch>
 
+<ContentModeSwitch group="codex-surface" id="app">
 
-In the ChatGPT desktop app, use the permissions control beneath the composer.
+In the ChatGPT desktop app, Codex defaults to **Approve for me** if you haven't
+chosen an approval setting and no workspace approval policy applies to you.
+To review requests yourself, select **Ask for approval** beneath the composer.
+Depending on your configuration, the menu can also include **Full access**
+and named or custom permission profiles.
+
+<PermissionModeSelectorDemo
+  client:load
+  instructions="Select a mode to explore this documentation example. This doesn't change your ChatGPT or Codex permissions."
+/>
+
+</ContentModeSwitch>
+
+<ContentModeSwitch group="codex-surface" id="cli">
+
+In the CLI, enter
+[`/permissions`](https://learn.chatgpt.com/docs/developer-commands?surface=cli#cli-update-permissions-with-permissions)
+to open the permissions picker and change the active permissions profile.
+
+</ContentModeSwitch>
+
+<ContentModeSwitch group="codex-surface" id="ide">
+
+In the IDE extension, use the permissions control beneath the composer.
 Depending on your configuration, the menu can include **Ask for approval**,
 **Approve for me** for eligible approval requests, **Full access**, and named or
 custom permissions profiles.
 
-<PermissionModeSelectorDemo client:load />
+
+
+  
+    
+
+> Illustration: Codex approval mode selector in the IDE extension
+
+
+  
 
 
 
-
-
-
+</ContentModeSwitch>
 
 <a id="configure-defaults"></a>
 
-
+<ContentModeSwitch group="codex-surface" ids="app,cli,ide">
 
 ## Configure defaults
 
@@ -185,16 +248,19 @@ At a high level, the common sandbox modes are:
 
 The common approval policies are:
 
-- `untrusted`: The agent asks before running commands that aren't in its trusted
-  set.
 - `on-request`: The agent works inside the sandbox by default and asks when it
   needs to go beyond that boundary.
 - `never`: The agent doesn't stop for approval prompts.
 
+Codex and ChatGPT no longer support `untrusted` as a selectable approval
+policy. If an existing configuration uses that value, see [Migrate from the
+retired `untrusted` approval
+policy](https://learn.chatgpt.com/docs/agent-approvals-security#migrate-from-the-retired-untrusted-approval-policy).
+
 When approvals are interactive, you can also choose who reviews them with
 `approvals_reviewer`:
 
-- `user`: approval prompts surface to the user. This is the default.
+- `user`: Codex asks you to review approval requests.
 - `auto_review`: eligible approval prompts go to a reviewer agent (see
   [automatic review](https://learn.chatgpt.com/docs/sandboxing/auto-review)).
 
@@ -228,3 +294,5 @@ Platform details live in the platform-specific docs. For native Windows setup,
 behavior, and troubleshooting, see [Windows](https://learn.chatgpt.com/docs/windows/windows-sandbox). For admin
 requirements and organization-level constraints on sandboxing and approvals, see
 [Agent approvals & security](https://learn.chatgpt.com/docs/agent-approvals-security).
+
+</ContentModeSwitch>

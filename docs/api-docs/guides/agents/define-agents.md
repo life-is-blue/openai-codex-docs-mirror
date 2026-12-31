@@ -12,14 +12,13 @@ Use agent configuration for decisions that are intrinsic to that specialist:
 | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `name`                                                                                                            | Human-readable identity in traces and tool/handoff surfaces | This page                                                                                |
 | `instructions`                                                                                                    | The job, constraints, and style for that agent              | This page                                                                                |
-| `prompt`                                                                                                          | Stored prompt configuration for Responses-based runs        | [Models and providers](https://developers.openai.com/api/docs/guides/agents/models)                                   |
-| `model` and model settings                                                                                        | Choosing the model and tuning behavior                      | [Models and providers](https://developers.openai.com/api/docs/guides/agents/models)                                   |
-| `tools`                                                                                                           | Capabilities the agent can call directly                    | [Using tools](https://developers.openai.com/api/docs/guides/tools#usage-in-the-agents-sdk)                            |
-| `handoffDescription` in TypeScript or `handoff_description` in Python | Hinting when another agent should delegate here             | [Orchestration and handoffs](https://developers.openai.com/api/docs/guides/agents/orchestration)                      |
-| `handoffs`                                                                                                        | Delegating to another agent                                 | [Orchestration and handoffs](https://developers.openai.com/api/docs/guides/agents/orchestration)                      |
+| `model` and model settings                                                                                        | Choosing the model and tuning behavior                      | [Models and providers](https://developers.openai.com/api/docs/guides/agents/models.md)                                   |
+| `tools`                                                                                                           | Capabilities the agent can call directly                    | [Using tools](https://developers.openai.com/api/docs/guides/tools.md#usage-in-the-agents-sdk)                            |
+| `handoffDescription` in TypeScript or `handoff_description` in Python | Hinting when another agent should delegate here             | [Orchestration and handoffs](https://developers.openai.com/api/docs/guides/agents/orchestration.md)                      |
+| `handoffs`                                                                                                        | Delegating to another agent                                 | [Orchestration and handoffs](https://developers.openai.com/api/docs/guides/agents/orchestration.md)                      |
 | `outputType` in TypeScript or `output_type` in Python                 | Returning structured output instead of plain text           | This page                                                                                |
-| Guardrails and approvals                                                                                          | Validation, blocking, and review flows                      | [Guardrails and human review](https://developers.openai.com/api/docs/guides/agents/guardrails-approvals)              |
-| MCP servers and hosted MCP tools                                                                                  | Attaching MCP-backed capabilities                           | [Integrations and observability](https://developers.openai.com/api/docs/guides/agents/integrations-observability#mcp) |
+| Guardrails and approvals                                                                                          | Validation, blocking, and review flows                      | [Guardrails and human review](https://developers.openai.com/api/docs/guides/agents/guardrails-approvals.md)              |
+| MCP servers and hosted MCP tools                                                                                  | Attaching MCP-backed capabilities                           | [Integrations and observability](https://developers.openai.com/api/docs/guides/agents/integrations-observability.md#mcp) |
 
 ## Start with one focused agent
 
@@ -43,7 +42,7 @@ const getWeather = tool({
 const agent = new Agent({
   name: "Weather bot",
   instructions: "You are a helpful weather bot.",
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   tools: [getWeather],
 });
 ```
@@ -61,7 +60,7 @@ def get_weather(city: str) -> str:
 agent = Agent(
     name="Weather bot",
     instructions="You are a helpful weather bot.",
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     tools=[get_weather],
 )
 ```
@@ -132,8 +131,6 @@ if __name__ == "__main__":
 ```
 
 
-Use `prompt` when you want to reference a stored prompt configuration from the Responses API instead of embedding the entire system prompt in code.
-
 ## Keep local context separate from model context
 
 The SDK lets you pass application state and dependencies into a run without sending them to the model. Use this for data like authenticated user info, database clients, loggers, and helper functions.
@@ -141,24 +138,22 @@ The SDK lets you pass application state and dependencies into a run without send
 Pass local context to tools
 
 ```typescript
-import { Agent, RunContext, run, tool } from "@openai/agents";
+import { Agent, run, tool, type RunContext } from "@openai/agents";
 import { z } from "zod";
-
-interface UserInfo {
-  name: string;
-  uid: number;
-}
 
 const fetchUserAge = tool({
   name: "fetch_user_age",
   description: "Return the age of the current user.",
   parameters: z.object({}),
-  async execute(_args, runContext?: RunContext<UserInfo>) {
+  async execute(
+    _args: unknown,
+    runContext: RunContext<{ name: string; uid: number }> | undefined
+  ) {
     return `User ${runContext?.context.name} is 47 years old`;
   },
 });
 
-const agent = new Agent<UserInfo>({
+const agent = new Agent({
   name: "Assistant",
   tools: [fetchUserAge],
 });
@@ -231,23 +226,21 @@ Once one specialist is defined cleanly, move to the guide that matches the next 
 
 
 
-  [Models and providers
+  [Models and providers](https://developers.openai.com/api/docs/guides/agents/models.md)
+
+Choose models, defaults, and transport strategy for this agent.
 
 
+  [Using tools](https://developers.openai.com/api/docs/guides/tools.md#usage-in-the-agents-sdk)
 
-        Choose models, defaults, and transport strategy for this agent.](https://developers.openai.com/api/docs/guides/agents/models)
-  [Using tools
-
-
-
-        Add capabilities the agent can call directly.](https://developers.openai.com/api/docs/guides/tools#usage-in-the-agents-sdk)
-  [Orchestration and handoffs
+Add capabilities the agent can call directly.
 
 
+  [Orchestration and handoffs](https://developers.openai.com/api/docs/guides/agents/orchestration.md)
 
-        Choose how specialists collaborate once one agent is no longer enough.](https://developers.openai.com/api/docs/guides/agents/orchestration)
-  [Running agents
+Choose how specialists collaborate once one agent is no longer enough.
 
 
+  [Running agents](https://developers.openai.com/api/docs/guides/agents/running-agents.md)
 
-        Understand the runtime loop, state, and streaming behavior.](https://developers.openai.com/api/docs/guides/agents/running-agents)
+Understand the runtime loop, state, and streaming behavior.

@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-07-28T01:45:38Z",
+  "generated_at": "2026-12-31T11:44:20Z",
   "tool": "scripts/fetch_openai_docs.py",
   "strict_fetch": false,
   "sources": [
     {
       "id": "codex",
       "llms_txt": "https://developers.openai.com/codex/llms.txt",
-      "allowed_prefix": "https://developers.openai.com/codex/",
+      "allowed_prefix": "https://learn.chatgpt.com/docs/",
       "output_subdir": "codex"
     },
     {
@@ -17,82 +17,61 @@
     }
   ],
   "stats": {
-    "total_urls": 302,
-    "successful_urls": 297,
-    "failed_urls": 5,
-    "removed_files": 1
+    "total_urls": 473,
+    "successful_urls": 473,
+    "failed_urls": 0,
+    "removed_files": 0
   },
-  "failed": [
-    {
-      "url": "https://developers.openai.com/codex/guides/build-ai-native-engineering-team.md",
-      "error": "Failed to fetch https://developers.openai.com/codex/guides/build-ai-native-engineering-team.md: HTTP Error 404: Not Found"
-    },
-    {
-      "url": "https://developers.openai.com/codex/learn/best-practices.md",
-      "error": "Failed to fetch https://developers.openai.com/codex/learn/best-practices.md: HTTP Error 404: Not Found"
-    },
-    {
-      "url": "https://developers.openai.com/codex/overview.md",
-      "error": "Failed to fetch https://developers.openai.com/codex/overview.md: HTTP Error 404: Not Found"
-    },
-    {
-      "url": "https://developers.openai.com/codex/resources.md",
-      "error": "Failed to fetch https://developers.openai.com/codex/resources.md: HTTP Error 404: Not Found"
-    },
-    {
-      "url": "https://developers.openai.com/codex/videos.md",
-      "error": "Failed to fetch https://developers.openai.com/codex/videos.md: HTTP Error 404: Not Found"
-    }
-  ],
+  "failed": [],
   "files": {
     "api-docs/actions/actions-library.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/actions/actions-library.md",
-      "sha256": "50d08031f037850bc7a99558fa83c24dd8720ad75cc809522684292b1bbd3c3c",
-      "bytes": 3859,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "41a238553840da406c8a94cac5b214bcbe63a4ef90cfce44377b98ad558f9aba",
+      "bytes": 3862,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/actions/authentication.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/actions/authentication.md",
-      "sha256": "074f74f31fedb66f7c54452aeee76d59c713743d2c6afa445bd89e9ba646f20a",
-      "bytes": 4345,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "ee83e6ff366af7444558e91426afb876ccef23580624ad11a984d6afaad11771",
+      "bytes": 4038,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/actions/data-retrieval.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/actions/data-retrieval.md",
-      "sha256": "25720aec748658522b478d94035f8314d972afb69be76847076a5ebb151b9188",
-      "bytes": 7309,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "ccdcdb78da8638ce7211e5c942bb824600f56c3c4c3a4cbd4a2329e8dd394e43",
+      "bytes": 6468,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/actions/getting-started.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/actions/getting-started.md",
-      "sha256": "3b7ee6a8c5b1e20c1e1d4c76d606d64a3640f80ca5d9e3ac63cb8bccdd6f0343",
-      "bytes": 13968,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "4ca4e94e36cc1006228299befadc9073375087f8ab2c088738c8cf51878f1bc8",
+      "bytes": 12412,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/actions/introduction.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/actions/introduction.md",
-      "sha256": "a15cda71e4566b273df87d2ae688b52076c45f3a674e39c2f34060b78143706e",
-      "bytes": 4068,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "61fb0c5065dc91ee714f0a79b03f839cdb3272ca1eeb7af8aaced6594ee4c572",
+      "bytes": 2649,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/actions/production.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/actions/production.md",
-      "sha256": "a165ffe2f29f9571b48661ec6ffdfcbab16990ee6406217e6a1a5530d5433f23",
-      "bytes": 4755,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "f6999ce2d39746c25db577c722d14dfc9c5969a9b337bc2c92d36dd849af499f",
+      "bytes": 4761,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/actions/sending-files.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/actions/sending-files.md",
-      "sha256": "1e3b78b894359cc5a67c7aad186cd6e3be9b148c2ffdf285cdc29c5327f369c6",
-      "bytes": 7049,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "1d1789180544ad78c3082de730dd7a8d82bf812ff27143f3032a07d415bed24f",
+      "bytes": 7033,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/assistants/deep-dive.md": {
       "source": "api-docs",
@@ -104,9 +83,9 @@
     "api-docs/assistants/migration.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/assistants/migration.md",
-      "sha256": "6ebbcfe61fdea24db94cb854970d74c53172930f9529ccad72018717fce6e5ec",
-      "bytes": 11800,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "50867b894ef1d3968587b289a59fa50545287076b1ff13f2894844d01dc9d77b",
+      "bytes": 35480,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/assistants/tools.md": {
       "source": "api-docs",
@@ -139,254 +118,660 @@
     "api-docs/bots.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/bots.md",
-      "sha256": "cc0548db71d52dab749aed3fd33944aa0a8bc48f6c1285c9f91f014b7b0f6953",
-      "bytes": 4872,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "27a8b0193804072c1e54508e78a7cd9db6dd6f3824b94af8a46fa00daa99e9cb",
+      "bytes": 4945,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/changelog.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/changelog.md",
-      "sha256": "8195133fb00cdfbc5e8b4c013ebb22b9384309760af1d6b7e36fecdb77444865",
-      "bytes": 54359,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "5762a5c37a4f7bded701db606318d7e7c09b123712aeb728a3c5a265e3747af3",
+      "bytes": 112720,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/concepts.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/concepts.md",
-      "sha256": "af3efd7a586964f64b9e67f7066c69415554c2a9a893c88f84eb2e303a4d80de",
-      "bytes": 3085,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "e8ec9c9809b8783ea67267b0a78809c4a3941bac210490556c0847b20d50d6fb",
+      "bytes": 3124,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/deprecations.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/deprecations.md",
-      "sha256": "cd2d867e201d3c4969ad42dcbad02464b96d2a091fb9c6c9b110bbce78fd6108",
-      "bytes": 36257,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "d9477b42ab042273cd0858d244334b8bbff9ad12f014c39b851a16bd45346573",
+      "bytes": 72825,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/gpts/release-notes.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/gpts/release-notes.md",
-      "sha256": "1d3814877bd73c9bc8b660f2b6b0e725458a9cd781f916d9224f6c58ccdffea2",
-      "bytes": 1870,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "857ad90fd56ec458ab50eba6505020be509f74eacee1cfc7415e3d18afeaddb3",
+      "bytes": 1879,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/admin-apis.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/admin-apis.md",
-      "sha256": "ed43be5257fc97a27bffbeeffd13627214ece6bd85366ea7e125c307613af203",
-      "bytes": 12520,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "74e243a43c1dda8776aa30cab1afa7d5d4de18deed5921c6a084d4e327b64868",
+      "bytes": 14078,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/advanced-usage.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/advanced-usage.md",
-      "sha256": "6062128ab945bf884dc0aad2d8bff99348ccd269cdee247b714f504ce3509129",
-      "bytes": 10181,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "068855bcfc6fc94c54d7575e20009216b7edf9d82e68fd6997cb7e94c5023abd",
+      "bytes": 26037,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agent-builder-safety.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agent-builder-safety.md",
-      "sha256": "e3902b08bb7fc6f922698bcc889c101caa3537e8bb641d0b9262347a564bb646",
-      "bytes": 5808,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "ae1b15dc91755f257302bda2eb545fadc3f424d834f771de0809a9c34a45a507",
+      "bytes": 891,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agent-builder.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agent-builder.md",
-      "sha256": "319ca9389bfcfe4136bdcf6cefe5e1b467e7b398466f2018c337136e6f8c6eac",
-      "bytes": 4707,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "3aa6e9649c9a9bc607babce82246899048a179c69ff5782f71c9a01eb09ab397",
+      "bytes": 664,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agent-builder/migrate-from-agent-builder.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agent-builder/migrate-from-agent-builder.md",
-      "sha256": "6a6b33dfc7d9d44db2abee48aa453762cd810c456258129aafd6bcea1fec9536",
-      "bytes": 3991,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "443d0b7932ecd41c949a369dd26dcb10a6d325a70ea5c6f82ba2db2006d85239",
+      "bytes": 4655,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agent-evals.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agent-evals.md",
-      "sha256": "55804edbdfb1df0df3eca148783b7c832f2e4ff00e0718ca385b10489792e887",
-      "bytes": 2874,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "3264e8c36820ef67c1929aaed1fab69a66f00ddca00b6c24f83f349e3c76d4f5",
+      "bytes": 1468,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/architecture.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/architecture.md",
+      "sha256": "7944e7d53be0769f630a294496646289bbd2a3e7a5a6b6fb7adf76e3c1912223",
+      "bytes": 5863,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/bedrock-managed-agents.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/bedrock-managed-agents.md",
+      "sha256": "aedb7fc428e06643ff2d045195f36b54aba6e17bb0117fde5f952272a416db4d",
+      "bytes": 2630,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/configuration.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/configuration.md",
+      "sha256": "9aebd2052eefcbc0cd00ac2840efdc8e9074aa6958678f19930e2de5cb7caef2",
+      "bytes": 25533,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/files.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/files.md",
+      "sha256": "da9a3ae0afb629ea6094d4bdd66496f911cbca444a621c747445cd65b2926956",
+      "bytes": 11239,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/lifecycle.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/lifecycle.md",
+      "sha256": "fd7d93bd70d056f99ef2935b7d64351fe0dae3d40b32a8ef605638fee2f9eb51",
+      "bytes": 6747,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/openai-hosted.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/openai-hosted.md",
+      "sha256": "bc52e41aec76551498e46d0ca7a7a68d5ba4f665339b5ca338ab4c95e5f7ade3",
+      "bytes": 16180,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/prewarmed.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/prewarmed.md",
+      "sha256": "d4cfd017bac1037244de1298bb1cd3322cbc9c0a50a6201654e04e8891cbe772",
+      "bytes": 22966,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/aws.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/aws.md",
+      "sha256": "e981edbe1bea2ee086c1d48ed632511cecabadc071ce471ce3a6ee0f46ef0522",
+      "bytes": 16373,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/blaxel.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/blaxel.md",
+      "sha256": "ba23c1e21476be4452e915278626906a78bb67a84b0ebb81dfcd16b3ce8909b0",
+      "bytes": 4095,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/cloudflare.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/cloudflare.md",
+      "sha256": "aad367f7dda150186474907570c058de04dfd0624c50f5e54a069660a2ea2a2c",
+      "bytes": 13688,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/databricks.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/databricks.md",
+      "sha256": "83fd2a202a520f631f52870b1f273c4cbc8ea278ec692b61fe9ebc6ad1bb0116",
+      "bytes": 2323,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/daytona.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/daytona.md",
+      "sha256": "e9e57e2e3891303ca419741d55471aa1d68172f1100a43d41a9ed337b83413b4",
+      "bytes": 4357,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/digitalocean.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/digitalocean.md",
+      "sha256": "e3aadeeff71d23280e6d8eb9a412d36637fe08d4cb790c82f509e56ba9bb93e8",
+      "bytes": 10928,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/e2b.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/e2b.md",
+      "sha256": "6bd3ceec028066c009732a86801109525e3d4566314e186babb0a7fd9f644a84",
+      "bytes": 3136,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/modal.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/modal.md",
+      "sha256": "4d18629fdbbb61015693b7648414b14ed6c4944dc0e775fad5554b27188f6382",
+      "bytes": 2762,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/oci.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/oci.md",
+      "sha256": "435243c2456c1f414f0a491afc85ced761425ab8da11f3615d1017ba47ad59a6",
+      "bytes": 5692,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/providers/vercel.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/vercel.md",
+      "sha256": "9ef2ada2371ce7ac94321dadd54ff164407f9ef42275e26cd029847d3885a779",
+      "bytes": 3060,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/security.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/security.md",
+      "sha256": "cb8ce4dc32113e2f9c5a894c016e5847906c0990cde3d21c18a86faee9051b2f",
+      "bytes": 4336,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/environments/self-hosted.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/environments/self-hosted.md",
+      "sha256": "51277b47602fdad80d557194c07b98f70bdf692e21719a7637778d14d1615459",
+      "bytes": 11249,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/errors.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/errors.md",
+      "sha256": "a6e4ee416bb5d5a68db1dd28073a8bce8a2188a13c2cc1ad605dbe3d923b4fff",
+      "bytes": 21526,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/multi-agent.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/multi-agent.md",
+      "sha256": "626dd76c7d2ea57cb97b306fa4d2db4c01af33df7df06b6e9ebe6ef747a29ce8",
+      "bytes": 17510,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/observability.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/observability.md",
+      "sha256": "85db25bc6ae4406bc5806f948d0da217d2849b2f0b9aa38766558258ed23612d",
+      "bytes": 23309,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/overview.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/overview.md",
+      "sha256": "5241c48c7b862c6e0272e54f4053051fdc60678ec9e1168cca816237cc05e681",
+      "bytes": 15689,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/prebuilt-agents/ci-diagnosis.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/ci-diagnosis.md",
+      "sha256": "157a0dc7bf8c5cba4218dd86af7f77b712206dfa4b3555b9c73559128b07f90d",
+      "bytes": 12135,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/prebuilt-agents/code-review.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/code-review.md",
+      "sha256": "e86c2760acf2320d9368fc67f5e285b8c57d4974dae3150fc1ea80e6fbe8fe1e",
+      "bytes": 12533,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/prebuilt-agents/security-review.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/security-review.md",
+      "sha256": "c7b8dec76dad38cf2451ced0f289f98d9cde6d6f67f2b6af4cacf5b206d118b9",
+      "bytes": 11995,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/quickstart.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/quickstart.md",
+      "sha256": "c192439cbc5f15d5089626205d171b0eb7777378c07d7974c04a38de09a5777d",
+      "bytes": 23012,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/sessions.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/sessions.md",
+      "sha256": "de4bbd2d84a9fe6a0bab6eca89ab2d50c6f8b9b18ce9b59e2b714fa86f196b5d",
+      "bytes": 24801,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/sessions/approvals.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/sessions/approvals.md",
+      "sha256": "bc884e3780d344412c6e72d3f4d63e7bc5bdb4947bb1a3c5e2329ff2f8d52cbf",
+      "bytes": 11685,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/sessions/automations.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/sessions/automations.md",
+      "sha256": "63ea0179359281b06a97c87cfa106bf6190e996dc9b17943b26c38eb4f35dcfe",
+      "bytes": 78781,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/sessions/events.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/sessions/events.md",
+      "sha256": "034b22e72eb6ae5d705bed2513c7d97ab87a13469ef52d98dd9808cf86b07ce7",
+      "bytes": 21699,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/sessions/manage.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/sessions/manage.md",
+      "sha256": "e4451ded9041e69fcac771b23bafe61ad50bad4b3c9c17b288fafecb2826e069",
+      "bytes": 13382,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/sessions/memory-and-history.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/sessions/memory-and-history.md",
+      "sha256": "1b0ed3a64d6a8a22d3f070903f41bc23dbbd23ea628823748598251877cc69d6",
+      "bytes": 43689,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/sessions/outcomes.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/sessions/outcomes.md",
+      "sha256": "3f8c99ffe0474a400c24140a6965893163f4e61b803b7d8deba8c51e6026040d",
+      "bytes": 24623,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/sessions/webhooks.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/sessions/webhooks.md",
+      "sha256": "4f02aeb0d9aca9a056981a792257f5da6a7366c96b4d43cbd63201610d6aa204",
+      "bytes": 12341,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/tools/computer-use.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/tools/computer-use.md",
+      "sha256": "ec330221660358e74a9221e493561df452c7d21e9c07cb57638151c6ad6593b0",
+      "bytes": 109988,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/tools/functions.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/tools/functions.md",
+      "sha256": "db5fb4caffd944ac9fe68716de6412ab0e83cd41dab7b510a33acf18651dee52",
+      "bytes": 8073,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/tools/mcp.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/tools/mcp.md",
+      "sha256": "e554543204e36713c7e26c26174017c5acbc2f2cf31d11f18dd7d9746b530b8f",
+      "bytes": 16798,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/tools/plugins.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/tools/plugins.md",
+      "sha256": "ddd529e35bc8909ade3b5590453a27b008baa6bcd5e1a72b1e8fef10f815b278",
+      "bytes": 19058,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/tools/vaults.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/tools/vaults.md",
+      "sha256": "76be145ed029c966534c97c8b0b6d409a32200cdeeb3b44a60a63a1eef294600",
+      "bytes": 25528,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/tools/web-search.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/tools/web-search.md",
+      "sha256": "08385194937dbee6d880159c2e572b06c80005fd38a142875661d1d3b2e30bca",
+      "bytes": 3300,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents-api/tracing.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents-api/tracing.md",
+      "sha256": "f5d2f6b7aba50ca2a2b2a92634e70d3092279bb9cdcc1481714297d86be2a4d5",
+      "bytes": 11949,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents.md",
-      "sha256": "2df6f9d26074aa56033abf009f675b97fcb77ed1275074f406eb992c01e5f080",
-      "bytes": 11868,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "bdde797eaf214a4b53cf81edcd1467e15bcaf59d95dcf412af21b866da15eaac",
+      "bytes": 5474,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/define-agents.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/define-agents.md",
-      "sha256": "493c03e6197b83448574bee0b02c3f894144e555cbea9aad55c73e43d157508c",
-      "bytes": 9772,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "c2d92f8c537e60e94011915b6722b284217a4d3f5ea29fc9f482d09d5c6e3394",
+      "bytes": 9324,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/guardrails-approvals.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/guardrails-approvals.md",
-      "sha256": "fcdd603591c4862994c6280258a09503a3d3d3d84485ddd6ad62eac15b3b1795",
-      "bytes": 7933,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "1b8330fbdba17a36e38a3c92afc371cf5bb751c4b8636314b0ad8c933cde3fc0",
+      "bytes": 10877,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/integrations-observability.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/integrations-observability.md",
-      "sha256": "07b4f8283591908be5e7179f3cdfa405808c9791585fd61adb78fbea7e51d7bb",
-      "bytes": 6795,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "aab00af67268170f7eaa65edc525374e05a9e8a6ecebce7cd990959ef0b0240b",
+      "bytes": 6780,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/models.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/models.md",
-      "sha256": "1e549dc56e7ff9286b319f963270741869f95eb0212ed175eebc8750125fa218",
-      "bytes": 6307,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "86058a22ab227bcd81b587fcd9caee6fc30ef3ecd68b3d7533203879c5eab046",
+      "bytes": 6009,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/orchestration.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/orchestration.md",
-      "sha256": "92f03608817f8b548751b413bad2396214d4568dbe20f14bb1e14193b3556dff",
-      "bytes": 4461,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "f6fc3ea718496667946488821a2624c871112665b290c933f3701b034597b8ce",
+      "bytes": 4430,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/quickstart.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/quickstart.md",
-      "sha256": "7348bd843137241cd75bd7f3d3c43d53e6f7f4ca4600ff1c67c76a4b0eb69ea8",
-      "bytes": 7375,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "b6b41e97f9f9fec915aa9d3170e082ecf199321cb2a487514d6ab905e1edb06b",
+      "bytes": 7405,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/results.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/results.md",
-      "sha256": "ae4f772b8f8736ee49e2d2c5c649d6250ca6740986605dbc760f69620ac4f748",
-      "bytes": 3879,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "800eaab5e02d429d122e1a6495f38bce3cf30a33b4288f172bf1ecded8d97ef7",
+      "bytes": 3856,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/running-agents.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/running-agents.md",
-      "sha256": "5f651d67f00c9860996c6ee7e32384707793a12a10161c3680fd276b5aa9b860",
-      "bytes": 8232,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "d514402ba2b383f48ed220a87619ad735e100c4dc65d67b9bed2588485c66745",
+      "bytes": 8209,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/agents/sandboxes.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/agents/sandboxes.md",
-      "sha256": "0b9781ea7deb53b5e98ddcd391b601cfd29315169d7fead53d9021b119d0bdc7",
-      "bytes": 38478,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "032f3976fa291eee521d0a508699ae651e451532871633f201207c77391d468e",
+      "bytes": 41473,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/agents/sdk.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/agents/sdk.md",
+      "sha256": "84b4d445f4421dfb7fbac30bde17893a15adce402712390224734c2c009e4544",
+      "bytes": 7038,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/amazon-bedrock.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/amazon-bedrock.md",
-      "sha256": "3ccdef5120fa39b7081dac0543e1187c6dd084c38cee98c6815df981d8fecd0c",
-      "bytes": 12880,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "ab1e1cfc545e9ea017caf9cbadb59cd682ab7251aec7128e1c2cd3d509284054",
+      "bytes": 24083,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/api-keys.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/api-keys.md",
+      "sha256": "346c3cbb1a742e930865c46369bd86386d178a80524952a112a77d83372c9cc2",
+      "bytes": 10726,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/asymmetric-keys.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/asymmetric-keys.md",
+      "sha256": "11cee06e901213ae2247b2cc1e4195b1c2cea32a0dc5cd92c3f69b4861dcb350",
+      "bytes": 19394,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/async-tool-calling.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/async-tool-calling.md",
+      "sha256": "6132775f9dbeb5c93abe4c1d2b9a0a7e7665550b88e1729a77d1e8a363f3f9dd",
+      "bytes": 24330,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/audio-chat-completions.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/audio-chat-completions.md",
+      "sha256": "4635165e1b32b536941ff84a52ba2c2592e1d5e53fa5379b81695e20b9a307a3",
+      "bytes": 13861,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/audio-understanding.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/audio-understanding.md",
+      "sha256": "5dbdf3fd89b8655e605cf77a2e31b723efef531513eabb8d6680d14b54b5fdab",
+      "bytes": 16430,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/audio.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/audio.md",
-      "sha256": "1648b1d393e118f4e09b3f8c9dfcdbeccdc8b4d94b1619151064e1586bb2a3e0",
-      "bytes": 10148,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "a68b0806cfc1a975f23177f47dffef2e3dd25a2a2a044dd058452facb9ce23ce",
+      "bytes": 5246,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/background.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/background.md",
-      "sha256": "ff8a012f9ff6527b1d0241e4cc580f8e4c920ac8381e1177cad85702d9ace010",
-      "bytes": 6568,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "9cfc62e5a08540bb37d05262e84572f2ab2920d9f51c8d351eafe8e929e41ca4",
+      "bytes": 29401,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/batch.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/batch.md",
-      "sha256": "dbad8681f43efb30cc2ba1fdf1ce1c41efd9a69e1b9ef8006707fac9005d52cc",
-      "bytes": 16634,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "564dd36fba6e3bfbd8325e1b8b3edf9b6000a744124488846e99a805b4ed54c3",
+      "bytes": 23430,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/chatgpt-api-credits.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/chatgpt-api-credits.md",
+      "sha256": "e6dd5d78fa85e6ffba4520caf59a36ef5801efa42fa7f1cc2c2c818bfc4e3e27",
+      "bytes": 9501,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/chatkit-actions.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/chatkit-actions.md",
-      "sha256": "485b278520b83fec1c6b68d73ceaae6d6adb5a45f3421ae14dad19d09975a3f3",
-      "bytes": 9819,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "78377b333a8c5b24f5cc1c7534c18009df9eefa61d87ea7b027a2da698cb5d51",
+      "bytes": 10275,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/chatkit-themes.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/chatkit-themes.md",
-      "sha256": "adfa309d9289440434ad2efc2e4eafd5fd4db12e567da2e567d13e943d3ec1f0",
-      "bytes": 6958,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "6afa7076ca1c10e35c6c8de7a2238aaaf73cc9757368c7ac143d9e81bda78afa",
+      "bytes": 7150,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/chatkit-widgets.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/chatkit-widgets.md",
-      "sha256": "8f375637b35432a90286b7699027f841b32d8ab168320c06153f8373e88a056b",
-      "bytes": 15573,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "6ca2c0942f00e260b9b6cf778276af8db42b72b489a2373647e47eb4589a8cc1",
+      "bytes": 15632,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/chatkit.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/chatkit.md",
-      "sha256": "ebc9ab2cb6b90b96365e8ac6e06d51ca6bedd9353849f8868baea8370e9c3940",
-      "bytes": 11368,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "845ee3894061fc581f00af39b2bf0537f1c84909fd21a582c5de4398928935fc",
+      "bytes": 13589,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/citation-formatting.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/citation-formatting.md",
-      "sha256": "2f317095af4808f4cd62e3a0cd2f37cff1a6dc7c775428acb448351531c46b1c",
-      "bytes": 23891,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "f156ea4d887af77d1f2428e899deda13fd1c76153f8098195da23e164d9de363",
+      "bytes": 30107,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/code-generation.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/code-generation.md",
-      "sha256": "ef8b92c9c01f7c17190ccf0325390f47deb423ac00583d48f9f5b4485a252559",
-      "bytes": 4209,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "b0b47c5e4a41b3161169b02d7c096c8146c9ee5386a7a46c5502d35fdf03ebe2",
+      "bytes": 6677,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/compaction.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/compaction.md",
-      "sha256": "a7018c25ca92eee183df4375ddff03fe0baf16bfd9999f07f6a574131f2d3248",
-      "bytes": 5156,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "8e0f4422d6b872e531011aa14b15b85ac3cb1f87ebdc265a136d46bc80d041a1",
+      "bytes": 40033,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/completions.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/completions.md",
-      "sha256": "1f1a1b65f0d494e83e2c1868d74505846048ac76b1d823c03453c2ac6ebad397",
-      "bytes": 8903,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "b968bf94cd90160a04dcde19d68dac6d53c6632be1ebd4ae07f5aef40705a419",
+      "bytes": 10987,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/content-provenance.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/content-provenance.md",
+      "sha256": "862bf0e7a3139c9ac9927205a1d02b5ed1fc5862de5dcaee4aeec6de40dad74e",
+      "bytes": 12051,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/conversation-state.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/conversation-state.md",
-      "sha256": "47e3fd4a77b3df0a902dd2b5a23d7653379bf54cccee3e1b72e4431c1e6d4b79",
-      "bytes": 13163,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "5a0a0f40e9d6c0aff338487effd4833228f1576693a11a357f553a2a61c3d0c8",
+      "bytes": 26479,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/cost-optimization.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/cost-optimization.md",
-      "sha256": "c5d4e8f28445b622ac479a1aecfc8714debb4e0646dc2df75fad3bded6573024",
-      "bytes": 1807,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "881bd5b1858731d55c36e8161a162a84bb4cbee6c9824dc94a79d4e1ccd13a2c",
+      "bytes": 2163,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/csam-classifier.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/csam-classifier.md",
+      "sha256": "3ba2fae90ded3e55ac656a7bc4b536fdbf39f4b580be2b1c33e65f6f7a3d5ae7",
+      "bytes": 8897,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/csam-guidance.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/csam-guidance.md",
+      "sha256": "9286ec656665a0e68c3f900e05b80dc80a3e03a99692e1d1e50487b66be2f275",
+      "bytes": 12809,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/custom-chatkit.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/custom-chatkit.md",
-      "sha256": "d7abbe3fde8656ccf1814608e8d4fb78bad11fa1441f6470b9a4b1cfe807254f",
-      "bytes": 9714,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "ab4dbaa0e996ff19ffbb467c2eed5cff12baa32e8ebb386921da76423881388f",
+      "bytes": 8795,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/custom-mcp-server.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/custom-mcp-server.md",
+      "sha256": "fc8799b4b74ae30644df531a0b84409ee6b3190ee472238b46cb64f01af41f7c",
+      "bytes": 7253,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/custom-voices.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/custom-voices.md",
+      "sha256": "9d5bca4045e981e32b1e2973914b0170b38dd0c68f3de488510daf375acc97c3",
+      "bytes": 22234,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/data-residency.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/data-residency.md",
+      "sha256": "17f1ceb89b1701c45c48f5d2ed89be8a33929fe11905160135a0615a39146aab",
+      "bytes": 78250,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/daybreak.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/daybreak.md",
+      "sha256": "f86b03e78ac0e79f3460cd3462344bf3a944e70ca80da54e459d91265af99337",
+      "bytes": 10237,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/decisions-voice.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/decisions-voice.md",
+      "sha256": "876877a0241308be755b50e53f6d73dd9b3e3514b167594450ac91c3314b6c8d",
+      "bytes": 13770,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/decisions.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/decisions.md",
+      "sha256": "d680c4f028327c9c94d431278d58b04800883cdd6f1cfd38db3a6f5914c123ab",
+      "bytes": 42260,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/deep-research.md": {
       "source": "api-docs",
@@ -398,9 +783,9 @@
     "api-docs/guides/deployment-checklist.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/deployment-checklist.md",
-      "sha256": "9b358026a49e6299409eebbb566326387bd6bea4171a13182a0a37cd1a49bb07",
-      "bytes": 34211,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "308abe27453cfec8730ae2a2a5dfa8ac011a41c3faf7b3f1322e06bf77c6f063",
+      "bytes": 78217,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/developer-mode.md": {
       "source": "api-docs",
@@ -419,219 +804,359 @@
     "api-docs/guides/embeddings.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/embeddings.md",
-      "sha256": "5e0d42bea5fe3d8277d3de8a559d39baf714f1830ed4c3d4342be645f9adb879",
-      "bytes": 21940,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "14738a1ea8e5f23bffe392f9a3662c3d6aebde1d1d9644b7e93e0015d654a379",
+      "bytes": 158764,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/error-codes.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/error-codes.md",
-      "sha256": "cbd40b5a6b1177d1f5975142d46ce23d0013a918c8681a5754c4c4340b10227a",
-      "bytes": 25682,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "520b2d8b7ce7826c703b32036ba910025fcc4da9d089f4c02bd4648c7b0d1a6d",
+      "bytes": 41439,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/evals.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/evals.md",
-      "sha256": "7de45d69a23536e9330f172de0b80f7bc3276face37b6b0ee6891e4168df58c8",
-      "bytes": 22248,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2cd1d436406d2c014510fed2dcc78b9b73d1d8f6eaec724330b408ccb2857371",
+      "bytes": 1863,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/evaluation-best-practices.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices.md",
-      "sha256": "4fe3ed0445b93f5adfff687449027fbc3913ea1df535039075a638221aaec228",
-      "bytes": 23592,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "83cebf017201a446a5a6a84a61bb880a508fdadd57c08392c2f753ede93a03ba",
+      "bytes": 23045,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/evaluation-getting-started.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/evaluation-getting-started.md",
-      "sha256": "b40bf8cdea9930d28ec092cbebc28dd145409e315d6c0db05f735ab5dd8a3c10",
-      "bytes": 12172,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "e484a8966b870924aa7193b11775e3e677cb26db911595d53b9c4d04932e786a",
+      "bytes": 732,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/external-models.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/external-models.md",
-      "sha256": "edb057c8179248a3da054c6dc51bc83abfb9e6a04947e55d4e4716493cc6c6f3",
-      "bytes": 5083,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "239c8700a9880c7e22e4ef866ce31aafce098824673a0f3da89ccc88d2c696b7",
+      "bytes": 663,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/fast-mode.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/fast-mode.md",
+      "sha256": "dbabcf87a2c4dc7abebb9f5f818afb198829581c294c79fdaafad5cefe926228",
+      "bytes": 9846,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/file-inputs.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/file-inputs.md",
-      "sha256": "ca05768969fd59091cdaccdcf4f3bce7e2c88331be798e289216f7f0710a0fe6",
-      "bytes": 32402,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "fed308f4bdd8f00dd2e56d8bbaeb1a1c959d85222566830b75b4ba68063f142e",
+      "bytes": 42726,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/fine-tuning-best-practices.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/fine-tuning-best-practices.md",
-      "sha256": "77bfa3bbc01ae8b579b24fc85327d2c0b938e8436b8d367216bf82f76f9eedff",
-      "bytes": 9933,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "495df4fd8dfba749ad2b5ee31cf77af90e6003f55b7980ad53c52a47c358a469",
+      "bytes": 12670,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/flex-processing.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/flex-processing.md",
-      "sha256": "7f69740815865aff122450b392e7f93291b0d10300698f266e3135b3d99edb59",
-      "bytes": 4173,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2222a8eada698b181c1706a9b8b97ad296ac69814212c8a1437c5778b6b1769e",
+      "bytes": 7406,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/frontend-prompt.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/frontend-prompt.md",
       "sha256": "ac54f84fef7d6a5b7c23895e27cd8341b43ad5d090b66ed488dbe11ce8e54de6",
       "bytes": 7410,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/function-calling.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/function-calling.md",
-      "sha256": "a596628fe25801287ed76901703d5fe68d181f27a1abd56579525e7fdda33607",
-      "bytes": 45556,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "0a565055a3af4eeed52a78112c2c6c96341cc97f3f1a77c654169eeaf27cacbb",
+      "bytes": 86357,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/google-cloud.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/google-cloud.md",
+      "sha256": "5d86580324c4d1d26f19479aa847268284cec596f588ddbd38d4311648546251",
+      "bytes": 14369,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/graders.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/graders.md",
-      "sha256": "e4f29683612f2be66010bae83b901eb11852d43b0cff198bec2c59cdcc30ed4a",
-      "bytes": 20415,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "1ba6fd3fe1343944274a230baa9700b518072464169bf377555369279b292cb5",
+      "bytes": 20621,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/health-alerts.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/health-alerts.md",
+      "sha256": "ee07b0f554bf6b83a51fb895ef74decd6294f86d9b550c45a3c6d91257a732a4",
+      "bytes": 27237,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/image-cost-calculator.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/image-cost-calculator.md",
+      "sha256": "2e4e0df46b5b2d6e8e0fd8e13d2b8e0952b37382008c315596e1d78ee258821f",
+      "bytes": 2012,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/image-generation.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/image-generation.md",
-      "sha256": "5c95c2f85b1c0960d827b63a6b229dca7cf73d8cd5d76527ca6709259ad58c71",
-      "bytes": 52716,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "e273d6e544070c55080ead4d95f02de120eec446da395680040311506cc80af5",
+      "bytes": 149304,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/image-prompting.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/image-prompting.md",
+      "sha256": "6f78e535e19f35825ad487e7179a4f2f970cd9b086f364fb100b79e0dfca6016",
+      "bytes": 143896,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/images-vision.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/images-vision.md",
-      "sha256": "11222c2d0605d09a05b446ae28617df59dd9ef5c513d7b74a066e6e7eb345f3b",
-      "bytes": 27247,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "f4c36cb80ca574ad0c54307e1d3719e09ace250a8ddee03a225dd3439f2fa71c",
+      "bytes": 43119,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/ip-addresses.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/ip-addresses.md",
-      "sha256": "30e7209e8e6950e4f6743d2e7498ce8d8ff7cb92b444ddf0bddbcdb61994eb75",
-      "bytes": 1615,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "d4d9c01735e39c2258408e886569b18962d3323880d615cb11528755a005e26f",
+      "bytes": 1848,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/ip-allowlist.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/ip-allowlist.md",
+      "sha256": "29edb6f556540b95ad183f4e9a25959828f5b7ee06b65d27cbd4be62eac23c40",
+      "bytes": 4269,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/java-sdk-migration.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/java-sdk-migration.md",
+      "sha256": "18d110375be7797e2a35e811c196d18335ec644dbf86c2e29db711b6a6778721",
+      "bytes": 2291,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/keep-prefix-unchanged.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/keep-prefix-unchanged.md",
+      "sha256": "bceb9c374aaf07b0aa1b255f00ff840fdde7da6df232e70ef840e2f7d8716db9",
+      "bytes": 11654,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latency-optimization.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latency-optimization.md",
-      "sha256": "28770f503a75161a817be63dff0f7c2f8041b8fee25dfece415af0aebf51c6cc",
-      "bytes": 22379,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "3f9fe9372fa67a2a43d30698f0d7317e7f7262f05fc903fd408c0965db6553ef",
+      "bytes": 9665,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latest-model/gpt-4.1.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-4.1.md",
-      "sha256": "38a410aed541ce2c48ac19318e4c5b18d49b21b286629793b415dd3c3e08827a",
-      "bytes": 59232,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "d71aee1c3ac06591b654ef09a5ad8dc5e75bf433a7752ebc96adabe8e0d8eb81",
+      "bytes": 142747,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latest-model/gpt-5.1.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.1.md",
-      "sha256": "7abf296edfb0f0b515f0d388007262838df8664506986fe6ffe567b3c8bc67ea",
-      "bytes": 39209,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "0649da8a36e833b3cae1f2a071f19df6886275810eea4f645c7b605270c7af84",
+      "bytes": 44069,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latest-model/gpt-5.2.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.2.md",
-      "sha256": "8db8be5e1a808e0667d473f807369c6dbabc7a61e8139dbe90f25c56ce2e9361",
-      "bytes": 44118,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "36f8072d5abf935b79adeb4fa2a4ce6ab6eaa838dc1b2f291d8a0f0183a36eda",
+      "bytes": 51280,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latest-model/gpt-5.3-codex.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.3-codex.md",
-      "sha256": "a0ae3591aea061a94957730f6ba89dec25156dc13eccea886ccd9227a6be9b98",
-      "bytes": 41846,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "1e7b3deb3de85580c19b7c92c33f3c3dfde6f6c1e94f7f2d69ae82a9a2fc3b1c",
+      "bytes": 57632,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latest-model/gpt-5.4.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.4.md",
-      "sha256": "fcc1812753002bc5b2b93b038965b06706d5539004bfc62be612cade92d43ef5",
-      "bytes": 58285,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "daf3a9371ce0abf7a9ef070da122b82ade28488a33ef075a6dc580baea0c5323",
+      "bytes": 64343,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latest-model/gpt-5.5.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.5.md",
-      "sha256": "ce7e5efd2f9f6adf0f8510273b282a8dc603ec29e0cbe90237f19400ea8736b0",
-      "bytes": 27032,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "27d9b2422bdb8aa168d3ee3f13dfa28ddff2263f8f163324a5af949dea9c52cf",
+      "bytes": 27400,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latest-model/gpt-5.6.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.6.md",
-      "sha256": "a02a7fa706f58b1d13b8a209f7d055828e8b3a62ff04e257a069a3a14989efd2",
-      "bytes": 18574,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "bcbc002991e3ff6491ba5c4d38d8f5c497fa785c0b11ea27d92c9d34676ab460",
+      "bytes": 18952,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/latest-model/gpt-5.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.md",
-      "sha256": "7fce5cae5bd6dba62f50c6dc7054edce83c132678c78020ba6a4dfb11790330c",
-      "bytes": 49323,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "9094da99a4f6c4a483d879171a389af01ec247928024bf4db17874dd14e7152c",
+      "bytes": 49147,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/latest-model/gpt-6-astra.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md",
+      "sha256": "b12f5dde985df0ac1e03ea5eaa40dfcdb0e4620a1bf1ae4d78cdd81f8c7f4c3a",
+      "bytes": 17542,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/latest-model/gpt-6.2-astra.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra.md",
+      "sha256": "d51a271ccee79b94428bc1d1a1591f9f98c424f2d9d084a37ccc4358dada40c0",
+      "bytes": 15048,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/latest-model/gpt-6.3-astra.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md",
+      "sha256": "a48c75fc37493033c36fad902bbbaf249e618638607bf10e95785b25bd9df709",
+      "bytes": 7296,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/live-conversations.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/live-conversations.md",
+      "sha256": "e6185a0de9c71b5d9c4adb89a5bbe2484fd658c6760320e6d1edfb439e8b4dc9",
+      "bytes": 61330,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/live-delegation.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/live-delegation.md",
+      "sha256": "8d40a868e48e8312edafe94fc8e7c82921e9b853f73a4833a280f33d8fd81fe6",
+      "bytes": 61270,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/live-migration.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/live-migration.md",
+      "sha256": "f534f2b19d5baee45338083b47e7f1f7bde201d086e6fb3f1695e8ac30be44e6",
+      "bytes": 48077,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/live-partner-integrations.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/live-partner-integrations.md",
+      "sha256": "7047de74bc1a5a110483d3914632517aa8536f6b5fe1bfa60539621d15cb4e9b",
+      "bytes": 2411,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/live-prompting.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/live-prompting.md",
+      "sha256": "d921f8b4a0c552c18cc5980682bdd12aa1c0b64aa99c432c97052a93c44e7d58",
+      "bytes": 52704,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/live.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/live.md",
+      "sha256": "9c42acfe623385f4871edf7020c76306f2f82f2ee0e0ebcc77fc2ce297dbe0ef",
+      "bytes": 7521,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/migrate-to-responses.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/migrate-to-responses.md",
-      "sha256": "dc6ae81103bdc76c7719b4cdbc2389b2e855447f668b052f750aca26d5e35af1",
-      "bytes": 30314,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2aeb44bac9b311cd1e28da00e232d99b5dcf88e4ddb6a08a98521c1be83754cb",
+      "bytes": 71043,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/model-optimization.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/model-optimization.md",
-      "sha256": "c610f3db42bd20b4cf114977692b05ac410927ac38f1bfdadb143ab357e7209a",
-      "bytes": 10604,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "f1469f33f31379a85351cf2c5626f19119e4eb01c7259c6cd332ee52d0f319ea",
+      "bytes": 4884,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/model-selection.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/model-selection.md",
-      "sha256": "7c5fbf70b28fd8e4bf297153ca56d54d46d5a86e4d1ab947c443b04718efe3ab",
-      "bytes": 6807,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "43a205fd3188206559efa7460d85adece4c527b1fb94ee5dd4d425a4ab6b49db",
+      "bytes": 8370,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/moderation.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/moderation.md",
-      "sha256": "ad4007977e188dfba88ba0939352e9303a82418d6d63ed09ca8163421ba134de",
-      "bytes": 14757,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "182dbf4c21459bd782e13d5e724340515ed9d3307300bbc8c09b8025dc14a235",
+      "bytes": 24132,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/mutual-tls.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/mutual-tls.md",
+      "sha256": "7c31a41f8b149070a8f5c30ddbc3eece8963c88b0b266c40b25be66435f31519",
+      "bytes": 16287,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/node-reference.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/node-reference.md",
-      "sha256": "1f3fb0db01ed628979aacb7448e4d15d82bb39eae099b3f78bb6566d2b553d3e",
-      "bytes": 5781,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2d4d9bfa21c302d43bf9727c966623c7ab2e8e7a744fbe35a7aa8b114a23477a",
+      "bytes": 3330,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/optimizing-llm-accuracy.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy.md",
-      "sha256": "ba22467e19e97d6aaaa50e83c57cb21bc7d011bc3324fd15b0633a30bfb2f3c1",
-      "bytes": 31099,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "65596c033ff652cb517fbc7d507a8543c85f8fc8f0328a808b046bed4c9ea685",
+      "bytes": 31227,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/organization-blocking.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/organization-blocking.md",
+      "sha256": "8733a8a1467d9decdafff58145489b91ea2d116af3a2afb0e7e43af31c09cbeb",
+      "bytes": 3348,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/persistent-reasoning.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/persistent-reasoning.md",
+      "sha256": "b13ee9c2215b58c4b3bc04c6ba18745abfe511b805285753fca43a365389be45",
+      "bytes": 23635,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/predicted-outputs.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/predicted-outputs.md",
-      "sha256": "dff645a1318f871ee5d60a451c33595c73957a08d4ab9b7cbec2588485827178",
-      "bytes": 10117,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "1580593c49f6ae0e94480448275ac34ece37618fa635fdb726aac96fb6a327c1",
+      "bytes": 18817,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/priority-processing.md": {
       "source": "api-docs",
@@ -643,86 +1168,149 @@
     "api-docs/guides/private-link.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/private-link.md",
-      "sha256": "1d72ced868f0e5cad4297b4beacc3d084acce1d8bd8c5e41e8b08e67e9bbd270",
-      "bytes": 14194,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "e2026e79b7c83876e3356ba28ee02172888e33f93b5bcf9a63c5c95df87b6505",
+      "bytes": 15312,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/private-safety-processing.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/private-safety-processing.md",
+      "sha256": "7ad045cb7b6e2a8739a8bb65369a300977059ba3e42f003f067956227d3761cd",
+      "bytes": 66209,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/production-best-practices.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/production-best-practices.md",
-      "sha256": "c895ef69135f86eb4ba1d10533338827776cf743c6f07499d6c96917c40a48d6",
-      "bytes": 16389,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "01bd88a7a9918f8a6ac2d71c8e6366ed592791e4aee509074f82388c5a79e9a4",
+      "bytes": 19813,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/prompt-caching.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching.md",
-      "sha256": "577c9137f97b6ef972d23f664f342e6f5558ffe699cb00d31ee50447c1443757",
-      "bytes": 15408,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14",
+      "bytes": 61531,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/prompt-caching/diagnostics.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics.md",
+      "sha256": "e786578808dc172dd66ab634030b32537740164a943a25ffa887e7892e7b98dd",
+      "bytes": 21741,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/prompt-engineering.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/prompt-engineering.md",
-      "sha256": "14af0470fdfc60d76d3820260c1ed88c2327b6340330daa125797911b56521bc",
-      "bytes": 29434,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "c6346dee048d95b8a2c1e71cb114d7198b8b64f8d20338dac3b03fc06ba18f0d",
+      "bytes": 36839,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/prompt-generation.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/prompt-generation.md",
-      "sha256": "1f9d908dce705505fa4b85693781dd8eaa0b830be03d0975ead03150ce960997",
-      "bytes": 39924,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "52c8cd511db5bd9cfded76932d1be6139dccbf2a240e5813550d11f0c54e007e",
+      "bytes": 220512,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/prompt-guidance-gpt-5p6.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/prompt-guidance-gpt-5p6.md",
-      "sha256": "46181efec9fd1160ef537b0379282a14c1ba32380f2f8149a805128253c1115a",
-      "bytes": 17273,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "a70b454d61224494fdbc73ad860902afbfc55a852cc1498f78d417046f8a5fd1",
+      "bytes": 17185,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/prompt-optimizer.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/prompt-optimizer.md",
-      "sha256": "033d7db96260035ba97ffab0b082706b167b82e29b4014bdf940a14932686407",
-      "bytes": 3733,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "e80919b04ae1178e0990ca48e5a88047771a87e105041433f5a878691aafa2f7",
+      "bytes": 767,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/promptfoo-codex.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/promptfoo-codex.md",
+      "sha256": "8b4b413a1e7e95aa67cc1d5a5b17dcc242d01702752ce376e5c11cffd3579739",
+      "bytes": 5295,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/promptfoo-enterprise.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/promptfoo-enterprise.md",
+      "sha256": "79bbb95a584455c31537c1cfb8cca82b83a47a5366ec7f62468f2bc9e3f66320",
+      "bytes": 13423,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/promptfoo-evals.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/promptfoo-evals.md",
+      "sha256": "d17169f78ae28c078118ed9bf9ae3c35cd6272fef4c2e3a895a41411d7b53969",
+      "bytes": 11129,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/promptfoo-red-teaming.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/promptfoo-red-teaming.md",
+      "sha256": "10313438a9914325849bcfe613613954a92f36d9fe901ff734b4eea6c2f4e569",
+      "bytes": 11507,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/promptfoo-reports.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/promptfoo-reports.md",
+      "sha256": "988e45318ffa8bfe8b5bc37cf4ccdef1ffd0068bbd66f9c9494ccc4cb48cf7bb",
+      "bytes": 8974,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/promptfoo-targets.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/promptfoo-targets.md",
+      "sha256": "f022d84bc1125cf6e26c863e00820f9d533fe712ebcc738db3cf37d878632767",
+      "bytes": 14129,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/prompting.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/prompting.md",
-      "sha256": "87257ecc56e3e15ce7199533ac55debcfb2b96c06ca3f7ea67a8508425917916",
-      "bytes": 3241,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "bf5cabdeaf4eb95125d8a3f2044d18c88b7d399e1185ddc5cbbd72926c84c19f",
+      "bytes": 2854,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/prompting/migrate-from-prompt-object.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object.md",
-      "sha256": "8e9f68e2af3e2693a38822da9c0123e2286a47a818d4e36c76eddbca6e757f47",
-      "bytes": 6209,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "6736cd6610d93f3504e52c24be6b907b01ae764bcbc196441d0ff5fd6e2dd190",
+      "bytes": 16248,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/psp-decryption.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/psp-decryption.md",
+      "sha256": "284e37e9feb576d92602a8c7a7630c513a6a9087576bc87627a0a00959b6baa9",
+      "bytes": 49333,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/rate-limits.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/rate-limits.md",
-      "sha256": "7a2807a04844f920ba2a8ccec290e0ac6af799fd87fd1c03bea35b3a17b00fa3",
-      "bytes": 14479,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "19f83dfc9e5e937b01bf2b917377f1f12e3a99cd9e17f3ee5eed1a2909c332ae",
+      "bytes": 34861,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/rbac.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/rbac.md",
-      "sha256": "d9a831ed83a21be26d77bc615ef5085657db18aff9df47bc12b80dbbf55d8390",
-      "bytes": 13176,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "ab2bf5461b2d91ecb9e1691bc30b1f18e40fe8c607343b52e812909555495c85",
+      "bytes": 14317,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/realtime-conversations.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/realtime-conversations.md",
-      "sha256": "ff9fadd09522a2602761e47fd951183750b4240c72d97bdddf7c9efeaa22085b",
-      "bytes": 50009,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2cabf925d9721bad0c3babc927bd2e95e61d07bc32fc774cc83b7b158e648783",
+      "bytes": 103636,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/realtime-costs.md": {
       "source": "api-docs",
@@ -734,9 +1322,9 @@
     "api-docs/guides/realtime-mcp.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/realtime-mcp.md",
-      "sha256": "ac8860845ea70b2d55c6ad847c9c3ac7ae1c0f171a3f8c406fdf00a2ec34ec72",
-      "bytes": 21128,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "31e4b33652444e8b43f894e0abb44a06529a24c237adb827baabfe5a4348e9cb",
+      "bytes": 62943,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/realtime-models-prompting.md": {
       "source": "api-docs",
@@ -762,23 +1350,30 @@
     "api-docs/guides/realtime-transcription.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/realtime-transcription.md",
-      "sha256": "05a2a39612991716936c6ad61a685846add0ad246ee77231660d423cad189f40",
-      "bytes": 8929,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "dcb62d64795cc88c7b8db2c6b7f1591eed9c0d640d2a0c725faadb524140dfb7",
+      "bytes": 71566,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/realtime-translation.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/realtime-translation.md",
-      "sha256": "5bb2bccd2aab45cb783f33f4dd9d25712a49e3bfaad3056113251e07acc2db2b",
-      "bytes": 13269,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "f5773074883828f5ff30087deeb06e562252070204d8da864b12647f5942ea5e",
+      "bytes": 27378,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/realtime-vad.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/realtime-vad.md",
-      "sha256": "5a91d2d808561d1fde450bb88ffaa1fb498415f95c8e9fbc0e607675134273dd",
-      "bytes": 5436,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "f03e064133a15fafc94ead105f241a39b723c1b80058f23c87e36cf241ec865b",
+      "bytes": 5582,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/realtime-webrtc-warp.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/realtime-webrtc-warp.md",
+      "sha256": "3baa03061a301a9beff1250c28a02c65d3dace7019913c66811525adb51f8c83",
+      "bytes": 27936,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/realtime-webrtc.md": {
       "source": "api-docs",
@@ -797,9 +1392,9 @@
     "api-docs/guides/realtime.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/realtime.md",
-      "sha256": "98888956f4dfc2076b9cfa04a0747b05ca1330fe50861092e03d43e44961c108",
-      "bytes": 11333,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "10393af9a70c7f023c89e2e1ade37083cbff0526fa86569c3f1c1388e1ec91d1",
+      "bytes": 10702,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/reasoning-best-practices.md": {
       "source": "api-docs",
@@ -811,16 +1406,16 @@
     "api-docs/guides/reasoning.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/reasoning.md",
-      "sha256": "1e826b3681b68b295e9aa87c530cb747fd133ea1c00a0a945624e99d8ee07bc4",
-      "bytes": 32658,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "0fa3914cc5de068265c5f4ec6ebd1d5084adda88247aae34dc2a501df25987ab",
+      "bytes": 83439,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/red-teaming.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/red-teaming.md",
-      "sha256": "50db74f66b9071ae82779d26f46a38e97aa2b684821409a9783e23ccf85bf3d9",
-      "bytes": 1718,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "23f6b55a13fb81fc306f6f764eb8a94f3ba778c16ce04aa64cd68e6686e2d2b1",
+      "bytes": 2099,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/reinforcement-fine-tuning.md": {
       "source": "api-docs",
@@ -829,19 +1424,26 @@
       "bytes": 59004,
       "fetched_at": "2026-07-28T01:44:02Z"
     },
+    "api-docs/guides/reserved-tier.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/reserved-tier.md",
+      "sha256": "cb5b0e4bdd6e64d9346f776547c60443fc263b75667258d2ef80748ba52518e6",
+      "bytes": 1307,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
     "api-docs/guides/responses-multi-agent.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/responses-multi-agent.md",
-      "sha256": "832d16a5d065849c3c1349fedc01337114e324ce2e4fbcb85eb0cb830c747e31",
-      "bytes": 34453,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "eb9c66f5c81634a01822e29aedb5a3cb95ece3437e178420626730e6f4b61492",
+      "bytes": 73094,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/retrieval.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/retrieval.md",
-      "sha256": "383cc576deef688ed966fedf19ec0ccaf215d95b7f7ad7af813819e01d094c35",
-      "bytes": 25829,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "7f14839623af1095c837174e56f8796f3caac96237ac6dd4532f73b704fc2965",
+      "bytes": 62726,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/rft-use-cases.md": {
       "source": "api-docs",
@@ -850,138 +1452,222 @@
       "bytes": 35422,
       "fetched_at": "2026-07-28T01:44:02Z"
     },
+    "api-docs/guides/ruby-sdk-migration.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/ruby-sdk-migration.md",
+      "sha256": "adeb86ce3cf18140b294f2fe802668095d837c3ec56714e6b3adea52ef2c0f92",
+      "bytes": 4691,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
     "api-docs/guides/safety-best-practices.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/safety-best-practices.md",
-      "sha256": "63ce4a57a4bc57921f02c113e6ebafbaa8a1f27f997ce9c7f2a7d9df6ae9aa26",
-      "bytes": 6793,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2b084bb01ea9d0fce9acfbe350a4aaa48b46d18769c215c294241684b12f9689",
+      "bytes": 10740,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/safety-checks.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/safety-checks.md",
-      "sha256": "72ba8549b186d4979b64f7a85935932d79f17f252dea87943975201b8ecb9257",
-      "bytes": 6478,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "9c79c0cea8ddac4e4828264c5420af072f3e03bc445c4b4f7bea909f8db4848a",
+      "bytes": 11372,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/safety-checks/cybersecurity.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/safety-checks/cybersecurity.md",
-      "sha256": "07110871a257c4540bfab18479647732ca5440790ad5710e1a99c0a638d95c7e",
-      "bytes": 3041,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "9f7e3b1c89e06b65e084f778cf16f12723e2675c3aec8bd5e25fd99e318d00b5",
+      "bytes": 5236,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/safety-checks/misalignment-monitoring.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/safety-checks/misalignment-monitoring.md",
+      "sha256": "6bef5ff8f45d5bb132a1ab35add258e9ebdffd60c040052e898f21e9f082810e",
+      "bytes": 7868,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/safety-checks/under-18-api-guidance.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance.md",
-      "sha256": "075867f837945d15c9239a237c5ca7e4aa89e918a3fb6201a7ed25e9fcf88cd4",
-      "bytes": 2612,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "3f0eafa967d787b0e301995d9dc5290988d26839d6e8a24c99162ef196fb9d93",
+      "bytes": 2605,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/safety-enforcement.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/safety-enforcement.md",
+      "sha256": "1b7d79bea2441f5febbc00600105664141eb19c1a756e1871eb506022869fc95",
+      "bytes": 5209,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/secure-mcp-tunnels.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels.md",
-      "sha256": "cc2436e417580c656ae322368a739050fe8bd160c9213b44d1489623581c68bc",
-      "bytes": 15457,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "c1b89d3c48553413d1e70774d14ca6cc78ad3b7ee1af1cea4cb4ac5dd0f361f0",
+      "bytes": 22122,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/speech-to-text.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/speech-to-text.md",
-      "sha256": "78661596b226435409bee72386a8430b1d4383c6d6d8ef9ae6c5b50df4c7610d",
-      "bytes": 24292,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "ea88a2371522a05780854723a202a3f2495c6f26c077bc3f2240bd1cb37cd602",
+      "bytes": 51425,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/spend-limits.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/spend-limits.md",
-      "sha256": "5ebf91fb60f7a37a4ad173222a03844b3062be2e9cf687bfcc3dcf4f39fbcd51",
-      "bytes": 4046,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "6880ac4e6bc9b38e30d242a2f478cc1d905707f79204e7c8fef75445f2a4629e",
+      "bytes": 6235,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/steering.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/steering.md",
+      "sha256": "a5180b61f6443fadea4c5cf48c1ba1406ae8c41609502b21f5bc67837b03a672",
+      "bytes": 17793,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/streaming-responses.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/streaming-responses.md",
-      "sha256": "ef312ae33ccfc7e517f44a179377833b6820957a2c5476f82c65661f44c10374",
-      "bytes": 4904,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "e601e6fc61206c2bab8dc7bd6b9d8d4cd9f641a670a057b5c51e0038dbdc2b33",
+      "bytes": 8680,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/structured-outputs.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/structured-outputs.md",
-      "sha256": "e54c32b6a28429d0498d3fa2c954095fb84b80d7b143e27a999d6fd62d63829a",
-      "bytes": 59735,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "78cdbebb16ca613a125773389a5255b90e965d2721632f9f9753f6a17269d2e4",
+      "bytes": 156646,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/supervised-fine-tuning.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/supervised-fine-tuning.md",
-      "sha256": "d0db70565c466b475f0a169ec2614b980db19da4a5acb31da25c723339dcd4c4",
-      "bytes": 29441,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "8ed44069053fbd2e0cff1af6e9e63bab3646726bfd964e77e21fecac3274a042",
+      "bytes": 17685,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/terraform.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/terraform.md",
+      "sha256": "e02da9acb4b6cff82649e38c4d1633585966b57052e6b4d254b3c1e217a86129",
+      "bytes": 4768,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/terraform/import-and-reconcile.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/terraform/import-and-reconcile.md",
+      "sha256": "4bfbeb071a1d1e8937b9029b9a8f7f124e791afa27ba99c90f30e44f353d92d7",
+      "bytes": 5489,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/terraform/project-controls.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/terraform/project-controls.md",
+      "sha256": "a5e620b984532dd40024595eea53824b5dd37521b21abe240edef4c196620e5a",
+      "bytes": 9448,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/terraform/projects-and-access.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/terraform/projects-and-access.md",
+      "sha256": "8a60d612146aa2678d84f85d149f3446526dde635679b295ba13498ef207457e",
+      "bytes": 10520,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/terraform/rate-limits-and-spend.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/terraform/rate-limits-and-spend.md",
+      "sha256": "834baf8c6acf09903b05a6925e3a65e2c8d7ac49b401e4f0b416e7397e58bd39",
+      "bytes": 9618,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/terraform/service-accounts.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/terraform/service-accounts.md",
+      "sha256": "58aa42302fe5e56f297c5387e53137473f659cdadaa17b7b056f2e4c053fa2d0",
+      "bytes": 12257,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/text-to-speech.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/text-to-speech.md",
-      "sha256": "9dc185f40b99cb3d490e53514ff71e522a1a80da8edd22b84665cd3d7bda863e",
-      "bytes": 16525,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "15f7b3ac8e14fe735fa5091e47968ae377c08919e822eb2d0ec3ad20c9d56cf9",
+      "bytes": 29644,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/text.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/text.md",
-      "sha256": "6b110e3989a3032c77091899c3af05f3d2806258e30d056fe8519db93132f6c0",
-      "bytes": 13425,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "6dae433bbc3be3e7e0c0d3d3d015daeb60bef24bd2f899de2c4de3229887b926",
+      "bytes": 19375,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/token-counting.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/token-counting.md",
-      "sha256": "02eb982f3fcfc14fd6236b06d8b164fd37fb0f78c4dd67e01499f09edc7dff02",
-      "bytes": 11416,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "5c8ab39a1bff2bed7d9498da1213ec37c5f88e538ec23acf7a224c130bd3728e",
+      "bytes": 23102,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-apply-patch.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-apply-patch.md",
-      "sha256": "4d1363650b935afa488e247d30edbc98b2b75b23eaba7643e0481f4bbcf00e4a",
-      "bytes": 14391,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "4b13c9f5fc43c041f3e452d9dbcdfc003886d5f3ea10617b9d048135e69c6fd9",
+      "bytes": 30738,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-code-interpreter.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-code-interpreter.md",
-      "sha256": "42ede22871f55e95ffebc1ffb4aff76a93502af068afc5c4d13f3e81c7a0a610",
-      "bytes": 14250,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "4bca5753251c4257b099c2b0f6b6f66a1bfe65a1bf8670165a16970d6eb14bd4",
+      "bytes": 20077,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/tools-computer-use-integration.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/tools-computer-use-integration.md",
+      "sha256": "1aad4794fa2e6defede407c45e29ee4070f87c71dc7535c7c4950b673dbc5ede",
+      "bytes": 192030,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/tools-computer-use-sdk-drivers.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/tools-computer-use-sdk-drivers.md",
+      "sha256": "7d3372786a03e32c2b1ecd036c154c30a2d536c6fe9431d63642817ade7f9ef2",
+      "bytes": 44469,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-computer-use.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-computer-use.md",
-      "sha256": "96d817624c6ef1038c517c3073f58269590efdafa630c85b08260be513317379",
-      "bytes": 84327,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "27b208382973fcd39a768d6463349254084a8b2d6e53b792745322454b4cb790",
+      "bytes": 76880,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-connectors-mcp.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-connectors-mcp.md",
-      "sha256": "f925756461ab2ee141d252b7e4597551ce1e49f6c47b55ca59de1823c7b38531",
-      "bytes": 43890,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "8b60e26dea000db61e8ea7e3afceea2f19c0b354d8e0b9b8ad3e569626ddac6f",
+      "bytes": 65428,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-file-search.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-file-search.md",
-      "sha256": "f1cd65ec0689e73f87e177a45cf4fb96b52b689b848ff4d3fada25ab7b29cb64",
-      "bytes": 14375,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2450ec512bb0abfa115aa3d8ff405714829f02a6cb1d59cd87ae47c4e0649bd6",
+      "bytes": 30542,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-image-generation.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-image-generation.md",
-      "sha256": "2576722877d98a506deef96f666e5fbde21c91a6dfde697acc02b6e774b6ee1d",
-      "bytes": 12746,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "55492cac99e71c68d165de2a111b4ab296d87ef723d4fa3fcc2bed6fa8adbc3a",
+      "bytes": 40444,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-local-shell.md": {
       "source": "api-docs",
@@ -993,72 +1679,93 @@
     "api-docs/guides/tools-programmatic-tool-calling.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling.md",
-      "sha256": "b158c41b29e1e9043e6842ad985c02abf5ce3eef2984ff771996809da4b2c8b9",
-      "bytes": 22161,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2aea6ce8952e4190bd91469ff153f5373ff3bcafb5d71805b31b2afeee295f00",
+      "bytes": 36532,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-shell.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-shell.md",
-      "sha256": "7b2919983222f1d87a1078fc22b44f1b525ad08bdc92a6874cd25959b0ad3adf",
-      "bytes": 31083,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "fb5a80ab98794eb12675a4316ac959782be9d946f2dffba32d41a3e0f34bfc69",
+      "bytes": 73130,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-skills.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-skills.md",
-      "sha256": "ab98728c94faaa7b6fb52089493816fdf99dfb5855e183209c2e1db1c5631880",
-      "bytes": 11728,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "7b044be718d4819511a34437f636662de9a3d81172351257c2023d01c85a0da8",
+      "bytes": 27448,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-tool-search.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-tool-search.md",
-      "sha256": "a57a480fd743a883ce7e51c45be219c60baad02953c585709ff2c7214e81c865",
-      "bytes": 17968,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "b69efc76bbf3b000999aceb1b58e03d7aee2e8327c0919f54fa6ff2540fc45d6",
+      "bytes": 39922,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/tools-video-understanding.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/tools-video-understanding.md",
+      "sha256": "31a6f51a3f998f870928435c64e3d0160afa5addc19d2631246f4bb16379d483",
+      "bytes": 13166,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools-web-search.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools-web-search.md",
-      "sha256": "e122d7a97098a7b705d069507edeacc5d85f7af2c8baf49bbbb7c0bcf8c84cdf",
-      "bytes": 29720,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "1ef3d55c6872a7f46e2a5721af7a3388aa90516af2c1e816768adf9c115501c0",
+      "bytes": 48508,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/tools.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/tools.md",
-      "sha256": "1bbfebb849bb11e650dc66c241473ab9a5c51e4dd032025d61a7aa49d5b770ca",
-      "bytes": 19303,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "27e702c42ec7d9473d7fd56881a4fb37b9d04a3b3b13b66ef71f7ce0e98d9337",
+      "bytes": 34081,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/trace-grading.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/trace-grading.md",
-      "sha256": "850a2a811abcd18646ba5bef524315899aac648f0d600ff80feab47cffa34513",
-      "bytes": 2085,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "b4e1765cf7acd2b1eaab3bc331d9f5e6b313169249675da3bc64aae8092eb22a",
+      "bytes": 663,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/transcription.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/transcription.md",
+      "sha256": "f8c99010db17125332c80e6fd306ad874f0d47b006cdb335d052fa41c3ddd710",
+      "bytes": 6447,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/ultrafast-mode.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/ultrafast-mode.md",
+      "sha256": "513d2619a944982f3be675081d2b73faade307ed463b52d9af0284f99ef99981",
+      "bytes": 13945,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/upgrading-to-gpt-5p4.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p4.md",
-      "sha256": "fc33ae7525d6d209dc29f98227d3ac63f0bbb9d68c0fc1fe36b6cb06ec350f11",
-      "bytes": 8891,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "86282c3000cd2bede8270fd6907172d459b72ab535ce196198763461f424fac1",
+      "bytes": 8888,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/upgrading-to-gpt-5p5.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p5.md",
-      "sha256": "8c1b211b2ef893df694bed27e864a34900057c256e30a30df70bd1f37375bb19",
-      "bytes": 10702,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "81fefae870b82fc81355261797e63d98b0c614b1742fba17e95a71c5a00f4cd0",
+      "bytes": 10800,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/upgrading-to-gpt-5p6-sol.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p6-sol.md",
-      "sha256": "d4d2494240bc124bde81d96a9a389f3ed7122deabc4b508c18d26a3ebd20c74f",
-      "bytes": 24243,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "59484b7370078d3482d972dfeb7f79fe862e410571881f9983e1bca7dea89ebe",
+      "bytes": 24257,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/video-generation.md": {
       "source": "api-docs",
@@ -1070,233 +1777,310 @@
     "api-docs/guides/vision-fine-tuning.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/vision-fine-tuning.md",
-      "sha256": "55fe126e3da605d4595be5d72cce7d24d63754abb64df5120a6ed476bfdbb56a",
-      "bytes": 11211,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "a78db7797fbd610f13e5bb761cddc1ec426424829e609d839afb4e5fd7cd88cf",
+      "bytes": 5030,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/voice-agents.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/voice-agents.md",
-      "sha256": "bd6c440dd910750939aae0ca04156857f0e1d9ef8824f92d709d738c911311fa",
-      "bytes": 6960,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "819d873f5ea83ac97efcbd52521b006d7297ee15ff15210420149912f13aa2c0",
+      "bytes": 10301,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/voice-latency-cost.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/voice-latency-cost.md",
+      "sha256": "d5370ee203c6873aec7c064ed2a8f7420bdfd133577f0d3259ef8fafd26ee066",
+      "bytes": 19733,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/voice-prompting.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/voice-prompting.md",
+      "sha256": "2453c338444aa69d5094378318fe580e3d78c784ffe5ee4a4e9cccd6b8a4b76a",
+      "bytes": 114934,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/voice-server-controls.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/voice-server-controls.md",
+      "sha256": "79bac1aeeb63a230bccc7bbc7899773a690f206e4a0842e16ca253ac00597419",
+      "bytes": 35143,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/voice-sip.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/voice-sip.md",
+      "sha256": "546986375a07be36d10c3ed9b48e7a97039dd422d08cf220a3f9b04bd1692738",
+      "bytes": 44617,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/voice-webrtc.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/voice-webrtc.md",
+      "sha256": "d421b4e7dbb4e61f3025bd36b93a8753ac7be52483369f74db10b71feed0c7b4",
+      "bytes": 79873,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/voice-websockets.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/voice-websockets.md",
+      "sha256": "079698da7f7335cf7b99c07bee23516a0aeed5c71777418bc9a0ef362a7edd57",
+      "bytes": 38596,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/webhooks.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/webhooks.md",
-      "sha256": "228048a9e47d833a6caf364e475ddee1617b44d4306a51b78a827489cef7360d",
-      "bytes": 10143,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "f4879cc4e7d2f8a39f936a7164f000fe099c97a2627408b220128d0a9c64c660",
+      "bytes": 25421,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/websocket-mode.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/websocket-mode.md",
-      "sha256": "d11bf0c447bae2745977af7c6393c6525ae82a4abbc65b25e81dd5de8c01755f",
-      "bytes": 8396,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "47ad79245a9661392a06c2bc116709e8d470b15aa58d85e93dd7e796f82304dd",
+      "bytes": 52651,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/workload-identity-federation.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation.md",
-      "sha256": "45719957a4008b78ecb76f5dc3647599467e24b70c48053fb6cb72104026d9fa",
-      "bytes": 14885,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "5aadcfacde9e11e15c7449fab43928ae9baf11305271d28d6465917085e3201d",
+      "bytes": 24318,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/workload-identity-federation/aws.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/aws.md",
-      "sha256": "1ed639a62c58703ba3b98cfbc30766ede33f2bbc7837845e764f2effb1ba1179",
-      "bytes": 35310,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "74252080777bc33fbddb813e8a2608fae4e5994cda74f8bf8ac46a3c36d97464",
+      "bytes": 51993,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/workload-identity-federation/federation-rules.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/federation-rules.md",
+      "sha256": "591222fe1eba33e4e8c328f42dadc383e427f5d287ae5a02c2cb25527c14d30c",
+      "bytes": 9562,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/workload-identity-federation/github-actions.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/github-actions.md",
-      "sha256": "8ffa23aaea11261d9fa33fac9382a794cae98fb31bc7e69def08c20fc5597206",
-      "bytes": 24133,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "32ecae6f383f8f50da33280c76fa5395a08ddca919178d20c0bb04d65a2ac7dc",
+      "bytes": 32575,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/workload-identity-federation/google-cloud.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/google-cloud.md",
-      "sha256": "e6236a53464f3222b2f8b149d4368ee3c550a3af12bb2b3387f76146013874f4",
-      "bytes": 35678,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "43b4410f898b3f427642eb3d569bdd4d1cb73d8cb51c940103d3557c919ef9d6",
+      "bytes": 52386,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/workload-identity-federation/idira.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/idira.md",
+      "sha256": "d8edf90a2f3c6b8028411bb6bc421f4d2be96b0f5944be9869b6ef415355f662",
+      "bytes": 27823,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/workload-identity-federation/kubernetes.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/kubernetes.md",
-      "sha256": "eb68b934c775f8bbb1ccc08c78dec2fc3bcffe5c6fe8eb09aed70df6e41104cd",
-      "bytes": 17285,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "8f6ded0fc07ade3d704b68a597ec3821d13d69937868cda3200a38374c22cce1",
+      "bytes": 25635,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/workload-identity-federation/microsoft-azure.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/microsoft-azure.md",
-      "sha256": "353f11a92edae8d5b8e0a59a9a2ddc7de6c0a61c473c7fd6065f1d2530071194",
-      "bytes": 38815,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "8b6361814ba0d87c640d9a8b329cfe20ad00c7c68906c5c599e848b2f22a677d",
+      "bytes": 56092,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/workload-identity-federation/oracle-cloud.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/oracle-cloud.md",
-      "sha256": "b8c9c23e8c16f3829f167e5a0fe020076a01b7bae9ba501c6046a37d33c74128",
-      "bytes": 11244,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "345b50c626881301350d5694277e88242725413aa3a0fa408b9613b6982a9ce8",
+      "bytes": 40136,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/workload-identity-federation/spiffe.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/spiffe.md",
-      "sha256": "1fb21a86424a2b5d57d101edfb798738ab8b7893de8dcccad73c02a407362206",
-      "bytes": 19684,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "5b1d8faabbbeec95e2c47855a6e1ff5f411a0851f44c233abe02ea2d7046527c",
+      "bytes": 28944,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/guides/workload-identity-federation/x509.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/guides/workload-identity-federation/x509.md",
+      "sha256": "8e1d8a0898476a8dc37d008dcfe28c79ba91f6f791ac006e4c41011dea7e08ce",
+      "bytes": 20680,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/guides/your-data.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/guides/your-data.md",
-      "sha256": "34cfe2710e0d1e0e5ac0e35ece124f4627588cc3edebe122ad178863a5638cd2",
-      "bytes": 72487,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "808c20206b0446c20d0a4833906caf6e5f4ff5891de158c65dc0dfe4c520e767",
+      "bytes": 26939,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/libraries.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/libraries.md",
-      "sha256": "f231e917fcab1e50e9c073dfcbea5cda16c4c8a06bf7e21fe06ac0f2a689fd6c",
-      "bytes": 12325,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "c7c81fb2f53159d06a33b8439813c3af62a87b8a70774123516be82acc86790d",
+      "bytes": 12597,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/libraries/openai-cli.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/libraries/openai-cli.md",
-      "sha256": "4dec442b9173a772cd9a1850c1e9f952bff3915a1c3bb4971234653de5b52694",
-      "bytes": 16777,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "cbca0104b93cd00f946844c54cc49f066905ebca7090e5b9118e6ae92acb4d56",
+      "bytes": 18843,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/mcp.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/mcp.md",
-      "sha256": "9e06c16df68bd1412ecd860cc4a33fc3f747eaee07906507b63676d939b118e1",
-      "bytes": 30708,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "fe044bc7c93ba78e7dba0e7700684d9e56915c4fdc79b0840cbcbe97affd7047",
+      "bytes": 51931,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/models.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/models.md",
-      "sha256": "0db7a76406d472d3c1a636813300a1f2574bc3b50626333a06b276cb20809c97",
-      "bytes": 11092,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "4e9e8bba22b758fd2dcea5983ecebf7592f79319e822d722c96904619fd175e1",
+      "bytes": 6499,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/models/all.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/models/all.md",
-      "sha256": "0db7a76406d472d3c1a636813300a1f2574bc3b50626333a06b276cb20809c97",
-      "bytes": 11092,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "84041435fd9afc5c08d42eeea0ac28619310d3e9d9b50160a2cdd59bb61be382",
+      "bytes": 13861,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/models/compare.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/models/compare.md",
-      "sha256": "c7d680bf7d00db9433efd39a25fc18296f33a25700da5c292a2adb386d025d99",
-      "bytes": 780,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "2d80a6d735c71b438d363c18aec9ca3c9fb9daf938fcc5d8f147927395d1b638",
+      "bytes": 797,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/pricing.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/pricing.md",
-      "sha256": "4821d9647c6398c702b1fd965ab1fb796ad91e08e403abc1cf7a2ec890482b8c",
-      "bytes": 22054,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "6afeb283f6b6c552a91a5157be8b1c81dc9090d0f189e1f7ad8988fbf4917030",
+      "bytes": 28807,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/quickstart.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/quickstart.md",
-      "sha256": "de6006d4f9738773cf578852df799224a72d136e1cd7c575d6bacb7d00b51dfc",
-      "bytes": 35789,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "37f5981d81949bcc0c3caf4f2f3e1502a3b3df43f77ed4e1b9b6f3b27bb1c254",
+      "bytes": 56309,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/supported-countries.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/supported-countries.md",
-      "sha256": "ee4f5cc7907c68ecd4d0044aafd5805282f2817843d587a38a7b60fb72ee3b0b",
-      "bytes": 2611,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "5f774b4c4cbe8e7ee36db570e2c9be19c0d44a35df73716810ec7c6a7c074fa2",
+      "bytes": 2954,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "api-docs/tokenizer.md": {
+      "source": "api-docs",
+      "url": "https://developers.openai.com/api/docs/tokenizer.md",
+      "sha256": "0ab56db343a0bc3ad17d3cb36598a5ecf7e50207001f2da0f87f9d0674b933ec",
+      "bytes": 885,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/tutorials/meeting-minutes.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/tutorials/meeting-minutes.md",
-      "sha256": "543e59828d0293fb1972eaf42a06b46c7564f9441b712f1675ff748e6d41d82e",
-      "bytes": 12720,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "be46981400a791a0427edfe41373d72154f6531b415a13f87ffbc19633251d13",
+      "bytes": 26689,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "api-docs/tutorials/web-qa-embeddings.md": {
       "source": "api-docs",
       "url": "https://developers.openai.com/api/docs/tutorials/web-qa-embeddings.md",
-      "sha256": "7c07ff8d6e13fbf61cc0a14daeabb6212b18949af2823891cfa3534c56d4b54b",
-      "bytes": 21649,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "sha256": "4b88a0cd2e069e3e6fe524f53d25f41c11744e32c9b6fbc76a6e6d5e39826e42",
+      "bytes": 126526,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/administration.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/administration.md",
-      "sha256": "0422e7d398fde2bad87ebc8c7519c45445ee4d5036d96b96d242eafff7a49850",
-      "bytes": 7006,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/administration.md",
+      "sha256": "ef9f0c6c031ef8110dd4cd2d96cdd63c664cc86f9ea37bc9ff553b78c606db97",
+      "bytes": 16717,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/agent-approvals-security.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/agent-approvals-security.md",
-      "sha256": "23fada5ed8b7d1d40e809b3cb7d4363a61386d8ffa1eb31414bfc2d7521426cd",
-      "bytes": 30515,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/agent-approvals-security.md",
+      "sha256": "4888e6e6fc59235bc834ec7cf83849b8705c62bddb354cbc59f6321bc0be01a9",
+      "bytes": 35174,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/agent-configuration/agents-md.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/agent-configuration/agents-md.md",
+      "url": "https://learn.chatgpt.com/docs/agent-configuration/agents-md.md",
       "sha256": "9d1f87a2d1cb55b4782b95abe710692b35b9659789c2db31a22c7074a3383e8e",
       "bytes": 9149,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/agent-configuration/rules.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/agent-configuration/rules.md",
-      "sha256": "04c837d168686d94e4fce70cac20e40fa6e5a7bc07047938dc699edcd546d5d3",
-      "bytes": 6260,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/agent-configuration/rules.md",
+      "sha256": "b2c34d7dc85cff73b3706518370f373620713d4acf51c543aa01df958171e350",
+      "bytes": 6865,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/agent-configuration/speed.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/agent-configuration/speed.md",
-      "sha256": "e9de54571572cbc386e7326579e8c93c3e5a25f856359fb33112c59805fc6bbc",
-      "bytes": 1829,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/agent-configuration/speed.md",
+      "sha256": "acc7cf7fd3e883944c0425450685817a3bc73f808107dacc842cc98cf4c97682",
+      "bytes": 4948,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/agent-configuration/subagents.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/agent-configuration/subagents.md",
-      "sha256": "73d12bd9487d1beb1d1af47937c43d1128da7dacf2b0e17133d845a12e51af24",
-      "bytes": 16592,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/agent-configuration/subagents.md",
+      "sha256": "baccaf46d742b71e6c5fce89f3eb0d3d9769f4542dd84c5687fa470454561bb2",
+      "bytes": 22839,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/amazon-bedrock.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/amazon-bedrock.md",
-      "sha256": "e2e18932a75d05a97b2c469a2093f1a037e9c04a878910cc662851255a242e0f",
-      "bytes": 19599,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/amazon-bedrock.md",
+      "sha256": "4ecf1c02c89ac469b62f0e99a7ca906685051eaa0a670404819dc471e331c581",
+      "bytes": 29992,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/annotations-extensibility.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/annotations-extensibility.md",
+      "sha256": "ab95cdc4f6fd82066de83ab0ddac1f1dd0786d07a1c119819489979912cd01d6",
+      "bytes": 41469,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/app-server.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/app-server.md",
-      "sha256": "3397504324be59c244381906165af8e9287617c36f0f8103a729a6fdb2a2bec5",
-      "bytes": 94037,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/app-server.md",
+      "sha256": "2dba6ed6b5673dbcb5a5ca928fcc9b1efbafc27d021bcd51b6bfdc5d5930a7c9",
+      "bytes": 131841,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/app.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/app.md",
-      "sha256": "74e564fd6ff63769e37109a858330222b48773d74d2b1a9250c9547943337f40",
-      "bytes": 244,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/app.md",
+      "sha256": "080c67cae9213222d68ef3e4d1d9c7ccd229709e4a893f55318bdd79f55523e1",
+      "bytes": 3621,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/app/commands.md": {
       "source": "codex",
@@ -1321,66 +2105,66 @@
     },
     "codex/appshots.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/appshots.md",
-      "sha256": "de46c7a63ef3c9a4edfc01720edf8e49b498731cb3ad395f81c8d20efb3e9ba4",
-      "bytes": 3494,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/appshots.md",
+      "sha256": "42256306cf511fa0e527453828f5ce18b3ee4c2936ec2d088a711d548bef37db",
+      "bytes": 4234,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/artifacts-viewer.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/artifacts-viewer.md",
-      "sha256": "ed1bfe2878cd7e42b1442344845a98b0a1479466c6467f08ade254daccdc5ccb",
-      "bytes": 2465,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/artifacts-viewer.md",
+      "sha256": "423ad70d3fbd3e3f1820d84cb9ff6a47897748c18ba339ec7b2a82282df31786",
+      "bytes": 4553,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/auth.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/auth.md",
-      "sha256": "81a0462a66cb7ca11e66d1f9b64949b590ba29f62cadd0e18086196cf2030c53",
-      "bytes": 8279,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/auth.md",
+      "sha256": "8db00f9799441cae41118a95c43bf874684e3156451687922df9b669293ad203",
+      "bytes": 17369,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/automations.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/automations.md",
-      "sha256": "e38ef48ba410686c698877c3561d63b7b70f7ad8c8b4c889cc4e9b839b3cdf73",
-      "bytes": 14295,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/automations.md",
+      "sha256": "e555c4055952166cb7be890d5e0a0147c118c8dcb95a7acb120f4e3e3b7b20c7",
+      "bytes": 18605,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/browser.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/browser.md",
-      "sha256": "93631130fb93dc647cf242587a77ffbe697c094c6ea3bcdaae7bc5e462bf9ffe",
-      "bytes": 7426,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/browser.md",
+      "sha256": "e2002b43a54d5aadcec3fbde6e22c93efb5fa820f1f0c441fb2bba9f92840926",
+      "bytes": 19242,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/build-plugins.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/build-plugins.md",
-      "sha256": "a3bd1622577430359709ef0d056137b44a359c09955b9444d16df63d6863521d",
-      "bytes": 4512,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/build-plugins.md",
+      "sha256": "a337e61ca006dfa45e5906d77052042e6696bd9c50fa67ba22f0f1fecbbe2391",
+      "bytes": 15245,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/build-skills.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/build-skills.md",
-      "sha256": "190e29385af1d57d22fad85fe41a1676f6fe60c562b5234efc37d929c2d79009",
-      "bytes": 11074,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/build-skills.md",
+      "sha256": "b36d017d3951cd90e694ca4ad9a35b043d235f1eb3d38416abf5a63a6f756c92",
+      "bytes": 12121,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/chrome-extension.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/chrome-extension.md",
-      "sha256": "5085580ca799f7363a760fab2d385a1d87f64eb4cd64ab22b202f148d0a37975",
-      "bytes": 8798,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/chrome-extension.md",
+      "sha256": "c87a5e9cffeb507944f80cd92bd00b4722ef51dcdd12cb5b1764b56e006bd727",
+      "bytes": 10142,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/cli-customization.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/cli-customization.md",
-      "sha256": "7f59bf08264c63061b59a6a0050376c4633d22c9e96915ec1d565e85a032b382",
-      "bytes": 1638,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/cli-customization.md",
+      "sha256": "71469310e851eaf1d9d2dad01ff426712f925b06ef4d5ef833da3dbc5e532b49",
+      "bytes": 2069,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/cli.md": {
       "source": "codex",
@@ -1405,38 +2189,52 @@
     },
     "codex/cloud.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/cloud.md",
-      "sha256": "f76285fd582a4498bb32c242845d5f8c3ce3cadd02334289b726a1e46a46ecc0",
-      "bytes": 504,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/cloud.md",
+      "sha256": "cd7d3ddd71d4dabb93adfb4460313cdc1a9a6c040b71f0a632ab7fa5672e6797",
+      "bytes": 4120,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/cloud/internet-access.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/cloud/internet-access.md",
-      "sha256": "fec1bef4a42617b45157648bced1acffff0636b199c054d75ae9a180c52db79a",
-      "bytes": 3957,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/cloud/internet-access.md",
+      "sha256": "be205a80fe340ce8cf2a547fa815a1e127e647c620d147f735322ec296772e30",
+      "bytes": 4555,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/code-review.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/code-review.md",
-      "sha256": "1a414e4b94ac80b8972196b2402d64180ace725ce784a151767e0bed9f758924",
-      "bytes": 5189,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/code-review.md",
+      "sha256": "88d19cfa0b34d9fa4cfd3f78ff76c9d46ab81fdc4b214ed5d6181a9cdb0797e6",
+      "bytes": 16393,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/codex-manual.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/codex-manual.md",
-      "sha256": "b8ca33042c3c7473b68d2b84c42b3968df93759b3947c98daf48318581f310ce",
-      "bytes": 1721133,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/codex-manual.md",
+      "sha256": "5880e36d68adbf4a5af687d6e2444e721dc87b69c62e2bf738e57151da8c0933",
+      "bytes": 3637332,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/codex-sdk.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/codex-sdk.md",
-      "sha256": "bc94c6b15a5402e5123209e66e5c23f474d115705092b49534ce5dffaca11255",
-      "bytes": 4274,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/codex-sdk.md",
+      "sha256": "b38fafecf8768df8958daca7ec20bfd168616686e0e1048f19ef5fadbd738389",
+      "bytes": 14958,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/codex/cli.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/codex/cli.md",
+      "sha256": "4ec6980b43a15dcdc1a4a9afde3175c180892932300028782f02e68b0f9d1ba4",
+      "bytes": 6289,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/codex/ide.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/codex/ide.md",
+      "sha256": "bbecaad17ae60f9e3ca79ef1e1323da89b71d9f46150aeba25fb0fb84ca5fa63",
+      "bytes": 4406,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/community/codex-for-oss.md": {
       "source": "codex",
@@ -1447,59 +2245,59 @@
     },
     "codex/computer-use.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/computer-use.md",
-      "sha256": "6756a678aa3d162a0a5e7e1a31c589bcbf65e790e0f5ce33935dd2b30bf712ec",
-      "bytes": 10601,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/computer-use.md",
+      "sha256": "61f874145a9b4d4047e3f90a6477bf70783d1b98abb03bb437bfd21223a8aff7",
+      "bytes": 10958,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/config-file/config-advanced.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/config-file/config-advanced.md",
-      "sha256": "214f784c40555020d9a4974dc5002017054c34101a991dc560d9c54245f1e327",
-      "bytes": 50339,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/config-file/config-advanced.md",
+      "sha256": "7f4abf67bc5b773edf243df9e9db57788e29b81db54834e51e341989b0fb9c09",
+      "bytes": 65232,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/config-file/config-basic.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/config-file/config-basic.md",
-      "sha256": "c1ec75c9f46be59d4157905802abf8c6ffb6cdb65e0190634a57e9c60c26da0b",
-      "bytes": 10527,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/config-file/config-basic.md",
+      "sha256": "e412546f255008ef41f38d18c88f7fa670e1a97774db17f0422cefd43dda28e7",
+      "bytes": 12643,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/config-file/config-reference.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/config-file/config-reference.md",
-      "sha256": "dd6bd47cd1c9d8c4f11521abaa7e34227c4b274b1908d093a42b789a41ecaf37",
-      "bytes": 86671,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/config-file/config-reference.md",
+      "sha256": "6e8b5d16eb14126367ddc6d05fafe2f0fb847db126cdadc01a98919b19791856",
+      "bytes": 157292,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/config-file/config-sample.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/config-file/config-sample.md",
-      "sha256": "75532921f3afee451081471e52ca8ea406f0a81952ef1dba6e895677551e4880",
-      "bytes": 28871,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/config-file/config-sample.md",
+      "sha256": "c2aab678f88b6cf7c5f490e2d5288cc6c876dd21cef53527c2c2f564bae31ee5",
+      "bytes": 37644,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/config-file/environment-variables.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/config-file/environment-variables.md",
-      "sha256": "cdeaeb1acea9787e326ba520587fc1a8a58d8564c89b8f38b24bbae2912c61ae",
-      "bytes": 6460,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/config-file/environment-variables.md",
+      "sha256": "091de0e9ff7f1c504549c2b7d8fe42cf8d1bd782f5a759d58bdead958f579ff8",
+      "bytes": 7321,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/configuration.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/configuration.md",
-      "sha256": "0cd349c07ba21f00e55e03d0bcecce4e4cab19af5da7dc507d57ec8b63dc2d8c",
-      "bytes": 5472,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/configuration.md",
+      "sha256": "c034411d817d6cc5bc12c75526a0e9c15bcfcae9d6429a630363fa710db00f6a",
+      "bytes": 5887,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/custom-prompts.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/custom-prompts.md",
+      "url": "https://learn.chatgpt.com/docs/custom-prompts.md",
       "sha256": "d6f7cf8dd9f31d2faf5604ef3a6f8322132a7b66fa50823109cb681e372a0fa9",
       "bytes": 3357,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/customization/chronicle.md": {
       "source": "codex",
@@ -1508,208 +2306,544 @@
       "bytes": 7730,
       "fetched_at": "2026-07-28T01:44:02Z"
     },
+    "codex/customization/computer-history.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/customization/computer-history.md",
+      "sha256": "46e7b7a51804f93c059872efa9d2dadbe657e5f7188f3c501ac13c9338ce1b03",
+      "bytes": 11865,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
     "codex/customization/memories.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/customization/memories.md",
-      "sha256": "c54ef470b4086eb30fbaebd4d09153221f61cfba203341b30f875b5b937173a8",
-      "bytes": 4525,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/customization/memories.md",
+      "sha256": "73820ba98ba892c1ea1085a9436f842eed36637594ed14921c73dcf5e3adce8e",
+      "bytes": 6557,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/customization/overview.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/customization/overview.md",
-      "sha256": "e4f466bb13521bc8d4e193962192c45319d5abc0cb58875d4a7eed2a9f9a20d6",
-      "bytes": 9482,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/customization/overview.md",
+      "sha256": "17622d9d57d3a58c64d77917561012a49319e4ebf60fee093761e4ad45f6b8eb",
+      "bytes": 9324,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/cyber-safety.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/cyber-safety.md",
-      "sha256": "c16b6c29f677e9f85ba7ef64ea9b78ab7934336e573ee25227510b6b5e6813c9",
-      "bytes": 4444,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/cyber-safety.md",
+      "sha256": "bb0024ac81bd00f9a2b17b6142a2f4c68d42b626827df1522e8466a8b98b03b9",
+      "bytes": 5125,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/cyber-safety/recommended-configuration.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/cyber-safety/recommended-configuration.md",
+      "sha256": "23c191226fa7ce5a0f5dd0667890a756be83752eee2e4586fde4e386eb0b257d",
+      "bytes": 12847,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/developer-settings.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/developer-settings.md",
+      "sha256": "0b5e052ed36676874c48fc8ea7dcce451fc8695ddc8b0d1a11bffc90ec79f538",
+      "bytes": 13307,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/developers.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/developers.md",
-      "sha256": "12a2445f047db641b5fde0f9cef51d65d28812ddd363b8ae191efcd1005b76d8",
-      "bytes": 6247,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/developers.md",
+      "sha256": "836ab834885b29ec7249aff6d5781eede9cf457e5da6b6e34fe9b395dc86aa68",
+      "bytes": 7252,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/dots.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/dots.md",
+      "sha256": "69eb1889ca18dc3d9d146ad83b0f2bd843084060fadf84b7fb8a324adccfe4b4",
+      "bytes": 19487,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/dots/channels.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/dots/channels.md",
+      "sha256": "29aec2b10946a9bd2c3a8cae447ef08ae03be853600fe412ba617b6ca6675bfe",
+      "bytes": 12232,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/dots/computers-and-apps.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/dots/computers-and-apps.md",
+      "sha256": "9c236a454bd5c5b07195d16a3be3bd94d5b3831e1f55801e165998c68d256700",
+      "bytes": 7848,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/dots/controls.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/dots/controls.md",
+      "sha256": "1448d568d6a6601c6c73ff61a4335d8c7b044411f1c97716af5cab1adca826f5",
+      "bytes": 8279,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/dots/getting-started.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/dots/getting-started.md",
+      "sha256": "d94424a9a023ee48a398ff859b99f2ba2a27aa3d3cbb70c843454ffbc4b388a2",
+      "bytes": 5494,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/dots/meetings.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/dots/meetings.md",
+      "sha256": "645879c06f480678a4fbacae28dba0efbe9b0caa0820a139d1a3c323ef1f70c3",
+      "bytes": 4114,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/dots/tasks-and-memory.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/dots/tasks-and-memory.md",
+      "sha256": "58aa2bab5d80c545a80c0ff8c6f1e846adc019acb635acb5db1e2dfa8c7a2617",
+      "bytes": 8312,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/access-tokens.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/access-tokens.md",
-      "sha256": "79e66187e81b2077db55e34cc1506d5b38c04acfb5a85a74b58021a482166cf9",
-      "bytes": 11914,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/access-tokens.md",
+      "sha256": "bd5b1821bc59ec534504caa8ed5960cd649425527f67680ba39a9aa389cec95a",
+      "bytes": 13085,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/admin-plugin.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/admin-plugin.md",
+      "sha256": "8d7a267c7006323a68b7904c668a9b3abcb2e154b2540820843fb19fe4ffa95e",
+      "bytes": 13102,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/admin-setup.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/admin-setup.md",
-      "sha256": "f2384fd11c383ba201f6ca8d9283e2cfe23d2f584e05873c1d8044876d26dd4a",
-      "bytes": 11048,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/admin-setup.md",
+      "sha256": "17189c41d29a2917d73cd34967f6033f3771df7d256435c525dfde9909e86ff1",
+      "bytes": 20958,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/agent-security.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/agent-security.md",
+      "sha256": "f30b59d2c0c8b8c0ec33c3e679dfa29e237952fb20dd3ba9ade7e5d25332f35e",
+      "bytes": 15368,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/analytics-api.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/analytics-api.md",
-      "sha256": "5439c9b30725b8a3ea27961d2e783354840994c54093b0e56ae8dfbd51013719",
-      "bytes": 1797,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/analytics-api.md",
+      "sha256": "5776492239cdcf5918e7c3bd0dd132b6452ee79b40817bd76e4bda933c5d71d2",
+      "bytes": 1970,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/apps-and-connectors.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/apps-and-connectors.md",
-      "sha256": "9de0d21928e8fcf33b1c3b9d59917f13e3e3b8c0dcccf51e01dd0809d1c78c8c",
-      "bytes": 7492,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/apps-and-connectors.md",
+      "sha256": "cb42c65559ca21bf2a24ceb3519b295ab606530fde92775d2547f65bcc72d8a6",
+      "bytes": 26371,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/chatgpt-slack-and-teams.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/chatgpt-slack-and-teams.md",
+      "sha256": "d850393d3eea89fa31ad5f654bdf86dd674dca001995bbe3ea799a3ea4af0be0",
+      "bytes": 9217,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/chatgpt-space.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/chatgpt-space.md",
+      "sha256": "b219eaadb4c9734c7b84ef77891acb5a03acbc3916e6beb54556b5854aa9d67e",
+      "bytes": 6053,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/chatgpt-work-cloud-security.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/chatgpt-work-cloud-security.md",
+      "sha256": "664ad118c6ddbd783cf6524fd6d605a77388b5d7196c1e4ff97b7bbedd56a5f9",
+      "bytes": 22911,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/chatgpt-work-local-security.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/chatgpt-work-local-security.md",
+      "sha256": "928bcc11734a7351cd41981d990b8d828eb0ef2bd473359a48fbda9f9bbd5986",
+      "bytes": 24452,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/chatgpt-work-overview.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/chatgpt-work-overview.md",
+      "sha256": "f820ba55a22b05b8a487e6ee58056d329f0bef9639a1526c36da05d60261dc30",
+      "bytes": 15045,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/chatgpt-work-usage-and-cost.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/chatgpt-work-usage-and-cost.md",
+      "sha256": "bcd8b7aaba74ab70ff9f355ed00c27e24696f91be29f8da8b04433df0eb8023e",
+      "bytes": 12637,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/cloud-local-access.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/cloud-local-access.md",
+      "sha256": "770be93acbf30c31323b7a57f0972474a414213ce2da367446984b065840d2b0",
+      "bytes": 20850,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/compliance-api.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/compliance-api.md",
-      "sha256": "d4db4be75e8e7ebdc029e628475e88216d49eddff179824f8cab9d89dc3d35c6",
-      "bytes": 3467,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/compliance-api.md",
+      "sha256": "a017f298fd95889e81d124b9904a67306cdacb2ba5ecf922c7bea6cde8d10cc6",
+      "bytes": 10957,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/configuration-server.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/configuration-server.md",
+      "sha256": "0f7e321b1c6de715ba84444f133b8f891977cd9a1d3aaae2359ee57f16fc1d17",
+      "bytes": 5146,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/connect-to-a-gateway.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/connect-to-a-gateway.md",
+      "sha256": "b7294b6eb62e47464e9a0171fa1ca45cf98f8d28463fcee600bb979f0f72e7d9",
+      "bytes": 29019,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/connect-to-vertex-ai.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/connect-to-vertex-ai.md",
+      "sha256": "671abd6cbd7257a36b8218eaa3e395d8680a8f2f40c729829abe806a16287fef",
+      "bytes": 5205,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/desktop-browser-policies.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/desktop-browser-policies.md",
+      "sha256": "36cf1185c0578ba515e0c6f04bbbba833589d01f3dadc5aa550fc5930f3fe488",
+      "bytes": 17400,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/dots-admin-guide.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/dots-admin-guide.md",
+      "sha256": "6225c4bfe9f79638e3e73a3ac17b21e0eccf9483af4f8ae4fdbee2e78e44ee7f",
+      "bytes": 29380,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/dots-security.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/dots-security.md",
+      "sha256": "3c63858d95195afc1048fb65d17a615d6dceee2e0c933706468ab4fd6491e22b",
+      "bytes": 88011,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/dynamic-groups.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/dynamic-groups.md",
+      "sha256": "ec55e950b22d02bb658d09df2d1f269659b7e939b486e9023b903734345c80cd",
+      "bytes": 11495,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/education-plans.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/education-plans.md",
+      "sha256": "53c167dc9e744436607e12248c657e7eb2e524255f3bc1c64785cd924c78af42",
+      "bytes": 10234,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/gateway-compatibility.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/gateway-compatibility.md",
+      "sha256": "b277fa69387acf3721a65fc2d9cd37df1a8c1e479def579d4c5984cf0154dbc2",
+      "bytes": 7216,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/governance.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/governance.md",
-      "sha256": "111c19c69f7940d3bdece7c82d2b6b72d14b1587bc38138500f503ab9833c584",
-      "bytes": 5620,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/governance.md",
+      "sha256": "1ad0b8a214d728454cfd63b31ad317899dd86655e86f5de6e2f5b27c030861dd",
+      "bytes": 7019,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/gpts-and-sharing.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/gpts-and-sharing.md",
+      "sha256": "36dac3a2ea80d593c5e83fb91211001325d25f007ee5cbb45f80be316024d7e3",
+      "bytes": 1507,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/groups-and-provisioning.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/groups-and-provisioning.md",
-      "sha256": "f73790ca6c473f46817070d0fc077787b78cb9f5f45299001942d1f16cf8aa0c",
-      "bytes": 3071,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/groups-and-provisioning.md",
+      "sha256": "06dd8e6c171ed8d1ee140dce5f13fce30ff5363085d261004056d93d97c5ba13",
+      "bytes": 5260,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/higher-education-roles-and-permissions.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md",
+      "sha256": "110d5f11794a621c2381c804b3cf47eea635ea99ac7db497ff7b3109febbae87",
+      "bytes": 38552,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/manage-app-updates.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/manage-app-updates.md",
+      "sha256": "d287f362a6808ce7d9fd01a9c3df52a801aef99dc32992f0cde9562e6bbeed29",
+      "bytes": 7980,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/managed-configuration.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/managed-configuration.md",
-      "sha256": "91b4874a001eb3e9cc0efa0c744016a1982a8992ac6a8a45011e96b050de0f56",
-      "bytes": 27091,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/managed-configuration.md",
+      "sha256": "1dd71130ce31ef3e95930a259dd7b1546e4d0c8b09c57523bbd1c72b9217cef2",
+      "bytes": 85135,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/plugin-management.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/plugin-management.md",
+      "sha256": "7d77b18be92deadd59900cb86f703dc036bacd7897621f67f30a14f0ec365451",
+      "bytes": 9863,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/prisma-airs.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/prisma-airs.md",
+      "sha256": "16f6c8a3fcc34cf70f5fd77e17b186517f27cc66be494f35850331c679a6a0b2",
+      "bytes": 5380,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/roles-and-workspace-permissions.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/roles-and-workspace-permissions.md",
-      "sha256": "d97457c10f83019ef55f64161d1d78513d22ee4cc000f0ac6b0b159d2ca889a7",
-      "bytes": 8039,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/roles-and-workspace-permissions.md",
+      "sha256": "a480d7bd2f864085362c80facc0c2e005b6b1dd0977796250165cb68b787841f",
+      "bytes": 18543,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/roll-out-a-gateway.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/roll-out-a-gateway.md",
+      "sha256": "5e352e7562c2573b210d7d98d89649a910952b8f92576f09d3158f000fce6382",
+      "bytes": 38835,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/security-cookbook.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/security-cookbook.md",
+      "sha256": "6ead4806556148466a38d8924af9e8cdc124cdb324715767ed174f07e85f0a8e",
+      "bytes": 68917,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/self-managed-overview.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/self-managed-overview.md",
+      "sha256": "aea864572cbd6630ecb1451563ad8092c1478f8b036e93f663af23ccf43d5623",
+      "bytes": 4273,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/service-accounts.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/service-accounts.md",
+      "sha256": "2418e02ccae67c129d348312333fff0b2e493e93295bb8e73f971e1677848d94",
+      "bytes": 8921,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/shared-connections.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/shared-connections.md",
+      "sha256": "27a8ca5f6524badd7aaf81bfbe90d40443dd3b9875025cd0220a651dbdb4d4eb",
+      "bytes": 16555,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/sites.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/sites.md",
+      "sha256": "b0e261476b9648cc8c9454c79c7a7b1ffe603a9b4bab99ea08ac1aa38259f977",
+      "bytes": 15521,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/skills.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/skills.md",
-      "sha256": "a79c6fc8057ba51aa063ed7e2270bd4448b58596c5369e90411dba927eed674f",
-      "bytes": 3561,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/skills.md",
+      "sha256": "8fd65e622865188ba2a32986b9553d147bfff8f19773583860c94554fad4016c",
+      "bytes": 3539,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/teams.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/teams.md",
+      "sha256": "c91f9acf873e9823b4019152aebcd3e3313ea2ab7fc3478c5b42097a34f76ea9",
+      "bytes": 11987,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/usage-insights.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/usage-insights.md",
+      "sha256": "8e009c226f6fd3d016aacaabcb6ef259c686653eac125886e93262a0a41d6c0b",
+      "bytes": 13108,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/usage-limits.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/usage-limits.md",
-      "sha256": "a9a92a8167b489a67c9fcdc1f8f58fa9a8d73f0376b14fd7f509ae5ca4f76785",
-      "bytes": 1829,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/usage-limits.md",
+      "sha256": "4f67c8a6d69b584bf20a8a84e57f67782a3c2f70cd686c304f79f4574ae19aed",
+      "bytes": 2418,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/enterprise/user-lifecycle.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/enterprise/user-lifecycle.md",
+      "sha256": "b928f49fe5506e235343b4729f830fe817a3c558dd7f6c7316112ce8029cfac8",
+      "bytes": 27911,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/windows-deployment.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/windows-deployment.md",
-      "sha256": "0fa1a3c34e4b23d9ca4e16be1fa1d2879adeaf6638b6682b64d17b6816f4144f",
-      "bytes": 3453,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/windows-deployment.md",
+      "sha256": "271ec749bdee9846e86bd4c47314d82dfc20235c618d9af5df4dbc99d1f9334d",
+      "bytes": 32656,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/work-admin-faq.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/work-admin-faq.md",
-      "sha256": "6a789276afcf8dfdfa7c25678288db539e636e80d6e2b356b85ab0fd3c1bc0bf",
-      "bytes": 26012,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/work-admin-faq.md",
+      "sha256": "911374261dd5c277bddf363b422de0b18f4638c756d5449a7a88efa59c28804f",
+      "bytes": 38786,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/workspace-analytics.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/workspace-analytics.md",
-      "sha256": "59b8f23b66b65419cf9ee3c5ba1241b3a35008f8b7fcacdab55f5a17565b181e",
-      "bytes": 3564,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/workspace-analytics.md",
+      "sha256": "2e4bc4ddd3eebf90972636575e15ea790118cb9d4b25cbb304170a5a56135e24",
+      "bytes": 4830,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/enterprise/workspace-model-availability.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/enterprise/workspace-model-availability.md",
-      "sha256": "75c6463b3af8c3f8b167b5ebd529db2b78de47282317d7d465ccd5a9db24a11f",
-      "bytes": 4729,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability.md",
+      "sha256": "2f8c9d18aa85dd695b3de986018176f5be1a8e864ef716101886d90031f2c1b1",
+      "bytes": 13555,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/environments/cloud-environment.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/environments/cloud-environment.md",
-      "sha256": "169d4ae31b6b7f69ddb3500dc6a302aca5cfb4d713b7403b86f6ab10ac333660",
-      "bytes": 4579,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/environments/cloud-environment.md",
+      "sha256": "a8f0c084d12d59c1fd815ad91c2749a3f7133b413b9ecb84fd2f41bd4e86bf0f",
+      "bytes": 5164,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/environments/cloud-environments.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/environments/cloud-environments.md",
+      "sha256": "1a22356c00a837ff8e80df52f76dfe3ab355db4049f9ecda63b85e7f4f650d9f",
+      "bytes": 31860,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/environments/dev-box.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/environments/dev-box.md",
+      "sha256": "d1aad3f6b018762e8a7c4d8538b1bbdf844647865a3ed090374285c1066f3327",
+      "bytes": 17102,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/environments/git-worktrees.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/environments/git-worktrees.md",
-      "sha256": "850135fe8d4180f9e70a4caef7050d1bd03fec8b72a6ca75d84b29b9724386f0",
-      "bytes": 12653,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/environments/git-worktrees.md",
+      "sha256": "a40b85b40e9166a59043f62251565500c35c4376e23261f6cb94fdace0824ef6",
+      "bytes": 12670,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/environments/local-environment.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/environments/local-environment.md",
-      "sha256": "34cfc38203d50f851eec4dbd6732e4287c59d3154273fc9b888d94e94f16dd04",
-      "bytes": 3528,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/environments/local-environment.md",
+      "sha256": "be1d914a3e59fb5a17f8b2c8247ff864236d12dc2c50b2b4cc58137a636b6e29",
+      "bytes": 3277,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/environments/modes.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/environments/modes.md",
-      "sha256": "d7e489b8c07d5a9ec9c94be0b0ab92741bfee9297861dd2c4552b9b6a786a9a0",
-      "bytes": 979,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/environments/modes.md",
+      "sha256": "4f02c4faa929d55d26121296742a203a18e764c7c51814350d65fc70dc192f1f",
+      "bytes": 2956,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/environments/network-file-systems.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/environments/network-file-systems.md",
+      "sha256": "ff2d2fbf4e0a91b7633eef2bf86f92b917319c70b81e427f934bc9221f279578",
+      "bytes": 11653,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/extend/mcp.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/extend/mcp.md",
-      "sha256": "1b6aac26db470a7f1ca5a62a0d0f667eecaba5ce7946bb4a197cdf5cad68b85f",
-      "bytes": 8922,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/extend/mcp.md",
+      "sha256": "ba712535cfb82108722cb1389f5d8dbe47a33843d423eeea32d367709ee0cd78",
+      "bytes": 31875,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/extend/record-and-replay.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/extend/record-and-replay.md",
-      "sha256": "f90988b1380d9e1c098613c975dcfbf0a27979cec7462f2dadf8bb251ded65d1",
-      "bytes": 3704,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/extend/record-and-replay.md",
+      "sha256": "99542ec23977d3aa47aefa6e98e6bcfe634a40ed13008aaffcde830a8b6a3325",
+      "bytes": 3535,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/feature-maturity.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/feature-maturity.md",
-      "sha256": "43d6be459082abf225a60101b1a552d756b35a6e688a3220e9d3cb382c60edff",
-      "bytes": 1653,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/feature-maturity.md",
+      "sha256": "9b773769ae13afc594c3c5fd28327009667f0a8fade51e261ead9c02c3109e6e",
+      "bytes": 1867,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/features.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/features.md",
-      "sha256": "5b5b244b24c5b25ae010d7b78b81e60fd11e0aec189fb618de103a538e3ba104",
-      "bytes": 5936,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/features.md",
+      "sha256": "a0d72b322dc0d238f81af36f69242fd344927c302bebbd6ad8836d27e89ac1ea",
+      "bytes": 10990,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/features/codex-micro.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/features/codex-micro.md",
-      "sha256": "60a16e96b06b5315526696f91264c8437f4f79b7ba8bf7701769a1b7033b1464",
-      "bytes": 8811,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/features/codex-micro.md",
+      "sha256": "bf696e74ffe445f3dbf4a0419ef0a90e2a5eac572c51425e038981fb2d3e9938",
+      "bytes": 11364,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/features/composer-predictions.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/features/composer-predictions.md",
+      "sha256": "7c939d9c7dfe2abae7524da091eb7e437564bbbe7b82902f75a6c8a100692c95",
+      "bytes": 2946,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/features/skydive.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/features/skydive.md",
+      "sha256": "6de49635634ed4e8fb5af0f2b0b2c82ce109fe3fd18a15a0b2a6e29034a91a6d",
+      "bytes": 4598,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/features/voice.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/features/voice.md",
-      "sha256": "35a8b994cd670d93abf1cfa6f338af7bb7c9b940c76456834b0ff47eb57ae20d",
-      "bytes": 4297,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/features/voice.md",
+      "sha256": "e5fed4eac74baf4ec1393cf61fe2388972a05fd72b75a55292168aa2ec91291e",
+      "bytes": 4756,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/get-started-with-chatgpt.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/get-started-with-chatgpt.md",
+      "sha256": "e560e258c72dcf4e95bc1e6a9f392416a1f8d88dd661c3ccaa3ec2013a932660",
+      "bytes": 13967,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/get-started-with-work.md": {
       "source": "codex",
@@ -1720,24 +2854,24 @@
     },
     "codex/github-action.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/github-action.md",
+      "url": "https://learn.chatgpt.com/docs/github-action.md",
       "sha256": "3c3a244ef87fffb064114e388f4c7827b3ddc55b712f5aec50f2719a3cf1bc6a",
       "bytes": 7266,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/glossary.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/glossary.md",
-      "sha256": "5b43d2744bed8b6890636aa5f5787d84f68c07c341ed06379660b0e0df95b60d",
-      "bytes": 28457,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/glossary.md",
+      "sha256": "81f06da111d1a07d2d68d5b23c54bed3abb41a8ecd724f1fbdd5053c1dee5c2b",
+      "bytes": 27404,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/hooks.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/hooks.md",
-      "sha256": "b9e73aa8c1d29285684c831e2adc2a25098c8e1c16db666f5b028643c2d87de4",
-      "bytes": 39235,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/hooks.md",
+      "sha256": "eb7689714fe5afc47309a763d25d9f1f880b180b1f1a39a49251841482a312a5",
+      "bytes": 49498,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/ide.md": {
       "source": "codex",
@@ -1769,304 +2903,535 @@
     },
     "codex/image-generation.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/image-generation.md",
-      "sha256": "087b311ea0ee45ca1f1c30bfd47088432b9cc799b9cae3c31304b833b2d56bae",
-      "bytes": 6120,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/image-generation.md",
+      "sha256": "7753c14c5aff09bb0369f5ebb0a4c6533131291b9820f521990e37fc1174cfa4",
+      "bytes": 8832,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/image-inputs.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/image-inputs.md",
-      "sha256": "a782a28085bef126ab6f965ba926e6536b617bd77b86ebe587f29c71a49fc339",
-      "bytes": 1324,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/image-inputs.md",
+      "sha256": "252e1571e2cb0f933d04846f52023861bd6d6168a7ab279a421787db287bd3d3",
+      "bytes": 2295,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/import.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/import.md",
-      "sha256": "69b5d3a10c822d936629d91b147cf77d7d190679dfd74a22b99ed466efe2252f",
-      "bytes": 4194,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/import.md",
+      "sha256": "495052471e5856d8958c76d70896d40b86513046115355faf4ff8660b5ff8261",
+      "bytes": 5426,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/integrated-terminal.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/integrated-terminal.md",
-      "sha256": "f952b69e2ac680435eacdb6e0d9311912521b00c60c3cd63ede10c6f21765415",
-      "bytes": 1496,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/integrated-terminal.md",
+      "sha256": "3cc29632b2e735164939f14a834a2aea6a1fd249ce33dab738246b2d108b1f81",
+      "bytes": 1307,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/linux/linux-app.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/linux/linux-app.md",
+      "sha256": "82b5e912a89b1e11e428ec021fd11e67f93024f5095ecf34044a7bf208f48105",
+      "bytes": 5587,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/long-running-work.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/long-running-work.md",
-      "sha256": "5035e16466fe685033eb8597ab494c68ef56e16ead23e01818ac150820b7990c",
-      "bytes": 3873,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/long-running-work.md",
+      "sha256": "bff7edad912aa33c056ef7b054921a4b35e197e0c96256af770376d75a7ff327",
+      "bytes": 10416,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/mcp-server.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/mcp-server.md",
-      "sha256": "256fdaa7eb5632ddd513b322eb9126dbe26d97d56933bbb1629956fe0dbf878e",
-      "bytes": 19478,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/mcp-server.md",
+      "sha256": "9fe223993523b4e6d991fd229888ecb1a770a3df3aa7bea946ae6674f8af32da",
+      "bytes": 1239,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/migrate-custom-gpts.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/migrate-custom-gpts.md",
+      "sha256": "5cf3acd93131c24e4ae09e822b653641aa83fbaa68e513f216a6433b30a60dbe",
+      "bytes": 32434,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/mobile.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/mobile.md",
+      "sha256": "e26a0ee45a9aecdbf2b5c2dc855bc0c84e3baebfae16555352f1d35a388ad6ae",
+      "bytes": 3420,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/model-selection.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/model-selection.md",
+      "sha256": "ea0835e84af15d6f46494ad2ca8ff3527ea716ab04d2bd6da6bc2f1f7c5576f7",
+      "bytes": 8270,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/models.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/models.md",
-      "sha256": "a620f61d72969e6a65d77102789a196999ef58ff747946dddd0780906bb6d237",
-      "bytes": 12620,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/models.md",
+      "sha256": "56d3b7ae1dac1e8545cc143a48ccb1422c38939953afd160f6adec44e0e81aab",
+      "bytes": 21636,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/non-interactive-mode.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/non-interactive-mode.md",
-      "sha256": "b4792bedcfec440b81a27f2ce43a75a893d2a3bfdfa55e016b53e4cc4db32111",
-      "bytes": 14784,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/non-interactive-mode.md",
+      "sha256": "abd065b7e93ac739c6f84d51ff0744a760ea5aadcf50c06d459a3800e20d1877",
+      "bytes": 15779,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/notifications.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/notifications.md",
-      "sha256": "9a88e8a7ff38fa165412f8000ad8b4ea9a91fdc5ed2eb7a04b2c6d56341fea64",
-      "bytes": 1276,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/notifications.md",
+      "sha256": "3574fbb5669fd40e44364681b4fbda7dcf7f8ef932bc5b57eeade2381a759fb2",
+      "bytes": 3165,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/open-source.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/open-source.md",
-      "sha256": "fffd364b2987d30c0dc2e84836d3e1b93875029d7d1f91ae80840dfdc254ea1c",
-      "bytes": 2805,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/open-source.md",
+      "sha256": "77829a35d1067456117a2a6ae6236960dcf4c1b6c94bc7e25e12d63966a7eba3",
+      "bytes": 4021,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/permission-modes.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/permission-modes.md",
-      "sha256": "a5fb74eb204a8d43ef37372f6c328399d2e0f6870cc870f90c4b288902b1dd83",
-      "bytes": 2709,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/permission-modes.md",
+      "sha256": "f80887b86502d382579a216362847305b6a34d3271f1a8f49c0fbda4d287abac",
+      "bytes": 2422,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/permissions.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/permissions.md",
-      "sha256": "bd555f357c378c75c0fc6d57ac5dba7113219ed350521d2eb856f8001731b1bd",
-      "bytes": 34032,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/permissions.md",
+      "sha256": "1af24fb0126aba2d5eb43f8a1094bcf9e465e21c94ffeae78ba7dad874466318",
+      "bytes": 39390,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/personalize.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/personalize.md",
-      "sha256": "a6e0a1833739839e2f622e30d1997b42344569f12fb673fab23234227d6220eb",
-      "bytes": 2282,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/personalize.md",
+      "sha256": "68b4f56eff2e23dea5e8edb5a6b6f83af9cda856da4a963a03ed46d11ca3fd6c",
+      "bytes": 3152,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/pets.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/pets.md",
-      "sha256": "cb39bbb74bb62a0178607019abad321fdb6c037c41ef2a35564e3b4126b61605",
-      "bytes": 3078,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/pets.md",
+      "sha256": "0cc9573e1be67c7b312b99ff13d572bb171aa31124a5349ae6b76a674653fc43",
+      "bytes": 7373,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/plugins.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/plugins.md",
-      "sha256": "3a8f9a096c80a739262f0dc461dfbcd172d14233a796f6e1c0c5ad5e4f384453",
-      "bytes": 8000,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/plugins.md",
+      "sha256": "a5aea45bcbc599f942c7f90a4a10e185ea5d0f88199359bc75ab6b01577e75f3",
+      "bytes": 16238,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/pricing.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/pricing.md",
-      "sha256": "23a102ed911f6abd90b910f19e76c4919532f7cd8045105a06aca4d6b9a32078",
-      "bytes": 56367,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/pricing.md",
+      "sha256": "1ed4caa2f76d9563b1d4b8f42f01bb621cbddbacfa4b44b69653100224d823f3",
+      "bytes": 51296,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/projects.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/projects.md",
-      "sha256": "ac1940aaee755499437b91d2a5ca91bdcbdeeaac8d10d50087d1d04cf1a5655d",
-      "bytes": 5944,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/projects.md",
+      "sha256": "55926c304550620a68e4ee57f7684f37cb4c71d6cd051fd7b8a9aed8f0f7adb3",
+      "bytes": 14609,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/prompting.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/prompting.md",
-      "sha256": "37492b2b7ce5a1d91a8099ba8f04f6bf99784070345750c453311fc41f607935",
-      "bytes": 22976,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/prompting.md",
+      "sha256": "8f5007824d785653e40f40ce58f9d0c4deff937c7bd3362a899816167f2524a3",
+      "bytes": 23349,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/quickstart.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/quickstart.md",
-      "sha256": "d7e8d6082aa984b717b1958a1c4610347cc573896c5aa0f408201d61a1bce701",
-      "bytes": 6546,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/quickstart.md",
+      "sha256": "760177dc0cdd923c9aa9d6ea42ccd9bbd62211e3dff7f662b8a53fa2f9298654",
+      "bytes": 6990,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/reference/commands.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/reference/commands.md",
+      "sha256": "a2129994392a5e529e420f7cd917768d7bae8430eb01f0c11cfae16391c01803",
+      "bytes": 26631,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/reference/settings.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/reference/settings.md",
+      "sha256": "b66dc62c6718eb2e48aaaaf76f98b1e3ebd2ef5f8bb5979e2f8a2f6fb4e973e0",
+      "bytes": 5007,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/reference/troubleshooting.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/reference/troubleshooting.md",
-      "sha256": "d7f2569508266c57038dafe889c666751a711a25fe6f2c872b9900bd3e8c69a9",
-      "bytes": 6061,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/reference/troubleshooting.md",
+      "sha256": "2cbb86b713f6a7789c7b22613d673a2c2a1bc3f94a4148229ad52af19ae366f6",
+      "bytes": 9797,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/remote-connections.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/remote-connections.md",
-      "sha256": "c713518034224da37afb7b56b23786533e84144a3cb5225a5ea45c29b2bb8e23",
-      "bytes": 13066,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/remote-connections.md",
+      "sha256": "77b22e403ec8ed689c00f709481e345cd6471ad125e7ba48054beea49b91e2a7",
+      "bytes": 13352,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/sandboxing.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/sandboxing.md",
-      "sha256": "0dda4db5347f633a49bee5678caa3da949eb2481469fa7c72b0e6fea8d1dad74",
-      "bytes": 9110,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/sandboxing.md",
+      "sha256": "8dba86c662b7d461b1c11363a2a213962fc1a6e6198d069ca434316388cde6cd",
+      "bytes": 12941,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/sandboxing/auto-review.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/sandboxing/auto-review.md",
-      "sha256": "d953515f5248cb4529388bbbd219ae849ef8690f0ee7346614b8a458f47864c7",
-      "bytes": 7884,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/sandboxing/auto-review.md",
+      "sha256": "a52bceb13e299f8526f8d0dcae02e8990cd20bce7966300b5d81870ba5e39930",
+      "bytes": 11013,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security-administration.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security-administration.md",
-      "sha256": "8b4359695c437e1034c8b5cdc56bdeb1e7de9a7014e823995c784b8b9753bdc3",
-      "bytes": 3926,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security-administration.md",
+      "sha256": "44a2abf15a0b16a8b0a105280b23eaf674ffef993d5b73941df4327b4e312941",
+      "bytes": 5142,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security.md",
-      "sha256": "5ae29119e299ce1c81ddc46961a7ca73b7458ebc498db5f9b79bafa556be8362",
-      "bytes": 3765,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security.md",
+      "sha256": "08c68ef43d699cfcb2b116afd956a3ae9747ddac651dfdad9b433e815b2ed9ed",
+      "bytes": 3820,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/cli.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/cli.md",
+      "sha256": "bc5293cfaf5ca9a3de9a47826fd0fb48102a9a56f5ce18b3ce3392eeb990c2e4",
+      "bytes": 8768,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/cli/bulk-scans.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/cli/bulk-scans.md",
+      "sha256": "70a62735c3bba216c96f7e1dc571de575dc489904d55f86100f004f5227f0dc9",
+      "bytes": 11888,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/cli/ci.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/cli/ci.md",
+      "sha256": "d95b6827a0f3468aace14e0b5b19b0e63f6281cfaeec22006d968e2cba90d614",
+      "bytes": 3395,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/cli/ci/github.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/cli/ci/github.md",
+      "sha256": "fdbb47cab350c607faa2fd99b6b74a21f13815deeef3781f9b920d2f275218ba",
+      "bytes": 12907,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/cli/ci/gitlab.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/cli/ci/gitlab.md",
+      "sha256": "fa69ec34950e25f4796643bc83a42513c30f77b3b17bffd062e84fa16aeae197",
+      "bytes": 19297,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/cli/faq.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/cli/faq.md",
+      "sha256": "5e5a9a41f3ff72e7e8c81bebb44325e8de0f2d9f121c768eb9ce4ca932719092",
+      "bytes": 7492,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/cli/reference.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/cli/reference.md",
+      "sha256": "3170e1da62db726d1f3a46187c95d59e29a3ee066f76ba1e49aa2fcbaefa9976",
+      "bytes": 77875,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/daybreak-red-team.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/daybreak-red-team.md",
+      "sha256": "605233c414420b44739e41f2da5524f714aef76f8f11a0e9c8cd325132569d9c",
+      "bytes": 6835,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/faq.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/faq.md",
-      "sha256": "e3f6ca256334747f5280f9864edbf22609b7d95ca4624f0a6b4bb424d3a8c126",
-      "bytes": 7042,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/faq.md",
+      "sha256": "5197693bfc97c79eed7b638b671b0b7a7a4df6bc6d1cd880ec21718afa8e31c3",
+      "bytes": 4430,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/findings-and-fixes.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/findings-and-fixes.md",
+      "sha256": "5c9e6acbff6b4991476bf6c8f1ff0d0826860891965432cead824ff0c44693c9",
+      "bytes": 2683,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/notifications.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/notifications.md",
+      "sha256": "12672d3f859d482f9f42519d6e6a39ed43d1df71418ada7ce8a3fd3071830a73",
+      "bytes": 9994,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin.md",
-      "sha256": "54499171d278c9a2d893f04413d22a596becab62ca0992f9e72ab49daf48764f",
-      "bytes": 5967,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin.md",
+      "sha256": "e76461e2de2f5be9c9c8176eb689dd7824cbed1e9c932016ba658d0a9147d9a7",
+      "bytes": 9757,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/changelog.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/changelog.md",
-      "sha256": "fe6f17209805b883d7c92561da85a929908d39d254d46f9aa8a9b3aba0eb6e36",
-      "bytes": 7161,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/changelog.md",
+      "sha256": "d7edc05f7e9ad46d764bff444f93207d5d70e5e47b25626bb5c002c865c82a2e",
+      "bytes": 23474,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/code-changes.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/code-changes.md",
-      "sha256": "71a9af10d1804f55da3d11b2c21cfb7885f3d06f867f77bd08df4204f6ad2284",
-      "bytes": 16428,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/code-changes.md",
+      "sha256": "7234ef879ffd798a3ef2b034996d0776d9aa39c27bb78e81c2a2293862b4559c",
+      "bytes": 13434,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/deep-scans.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/deep-scans.md",
-      "sha256": "c0969c9b913d6e4c2fe7272cd993beb2e6324fdbca8fcc1996586f58fd65fd80",
-      "bytes": 4361,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/deep-scans.md",
+      "sha256": "4b0062f844a5f0836d57bd1b8975dfe0e2383c660ad08a78d695b1f65ebc5f77",
+      "bytes": 6556,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/export-findings.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/export-findings.md",
-      "sha256": "ead8e79cc93568a6adc3eadb1597fb3b4777dbad7152bc582e614540f37855a3",
-      "bytes": 6135,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/export-findings.md",
+      "sha256": "d772e159976d73d119631b1efa315a3f0a91fd5c35e216069fcd9ecea9ba9855",
+      "bytes": 5750,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/fix-findings.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/fix-findings.md",
-      "sha256": "59120c97ec43788b0b241982496ffd3395a932d85f2de743889509e0966d2f5a",
-      "bytes": 7339,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/fix-findings.md",
+      "sha256": "7e4baf387b78ece72ea03c8af1173e4702be7d0c6a08e8b4dba73afef1369a59",
+      "bytes": 4356,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/scans.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/scans.md",
-      "sha256": "23ea97a8e945dcbcd1fe5a09e9e0cfb68c2571675bd520f1de661a93a6e572e4",
-      "bytes": 6274,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/scans.md",
+      "sha256": "ff424046a337aedfe922a51cb3a26154934e78606602eb50ad9068b7df296214",
+      "bytes": 4308,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/security-hardening.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/security-hardening.md",
-      "sha256": "d50f579a75807aea2cc3baa386e456a436a2cd9af4f304d37c1e2c115613e940",
-      "bytes": 3190,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/security-hardening.md",
+      "sha256": "2a805e0f0af6057db6477a0251b6b3d35a60cfa02128f7aa5383ce0cf5bae89d",
+      "bytes": 2718,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/triage-backlog.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/triage-backlog.md",
-      "sha256": "d3a2423e73f557dec496b97d62106b0372ba884ab100caa3e5647139747c00e1",
-      "bytes": 11082,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/triage-backlog.md",
+      "sha256": "0c34ee357282fe56f59a21b390e25cd5c7ce2d50064a3cb60cd8fb86af5e4698",
+      "bytes": 8429,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/plugin/vulnerability-reports.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/plugin/vulnerability-reports.md",
-      "sha256": "60f26540a9c428ba5a053d1ddf8d5235f361ab8a474c0985a612da40fb7d0ab2",
-      "bytes": 2968,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/plugin/vulnerability-reports.md",
+      "sha256": "732354a45baa9b8ed926533e9c8c3b66df62438df8c83215ef6d739cd973d3e0",
+      "bytes": 2568,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/plugin/workbench.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/plugin/workbench.md",
+      "sha256": "2f90053b15a0195a88a72a651cbfe574c5f52f750e7de88b740ed3cb496986f6",
+      "bytes": 4606,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/scanner-imports.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/scanner-imports.md",
+      "sha256": "560e64eacfafad583ca12af6d95126cb564dec3cc910c0ba1b303d37a050d5d8",
+      "bytes": 14687,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/sdk.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/sdk.md",
+      "sha256": "e3edd6a6028564a55a3b57aa22f470079e659955017b0e8c18087940c6b27015",
+      "bytes": 27326,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/security/security-review.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/security/security-review.md",
+      "sha256": "5bb2ab6b4e9670b4f0436465f5d056dd21737eae976117f0c567a57ecab0c231",
+      "bytes": 4850,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/setup.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/setup.md",
-      "sha256": "fbced292e92b08c92bcd7388132333fd5f22568555a38f74c40adce87f25d3f6",
-      "bytes": 5026,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/setup.md",
+      "sha256": "c63e6a40e773ecd72ec90c621d6faaaaef7f6af77ccdb910435cca83aa9dc6d3",
+      "bytes": 4757,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/security/threat-model.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/security/threat-model.md",
-      "sha256": "15716a7a512fd6fdf2abbc079d57590f11d9eadfd612d723b14edbb28534f6db",
-      "bytes": 2187,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/security/threat-model.md",
+      "sha256": "9aa97258e28fa2d562c5a39f3b81415b0c3782d5e3f9f3d9165a17cf6b94f987",
+      "bytes": 2371,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/sign-in-with-chatgpt.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/sign-in-with-chatgpt.md",
+      "sha256": "f15462446eec93b4df19b226eaa456a1a24ecabb8f8058fae84693c3e09ebfe1",
+      "bytes": 7202,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/sites.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/sites.md",
-      "sha256": "58a2fe93490de4f1a7aa94530bbd65cb6e984b417de949f43650984497c9789e",
-      "bytes": 13074,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/sites.md",
+      "sha256": "5db19681c9abe0118eb573385846a51596500113bf24922a1fc644ad1a572591",
+      "bytes": 10980,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/sites/creating-a-site.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/sites/creating-a-site.md",
+      "sha256": "de4b4d19a41deb35c7394e416c0c71c7c7a99a81b1e3c58f428de0ec433b0468",
+      "bytes": 11395,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/sites/data-and-connections.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/sites/data-and-connections.md",
+      "sha256": "7d9cccb757048c050f72003d71f71154dd840e27d36238f2898bf22684581ba4",
+      "bytes": 8177,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/sites/managing-a-site.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/sites/managing-a-site.md",
+      "sha256": "7043fccf5ec5a739a71f23b9c4b009b28361b0c7ca67f323ea3ea99e0640528e",
+      "bytes": 5251,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/sites/publishing-and-sharing.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/sites/publishing-and-sharing.md",
+      "sha256": "6f63807b39ba9ba64fec9c89e710bd79733072c83dc9c96797a10cfb69821be2",
+      "bytes": 7484,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/sites/usage-and-cost.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/sites/usage-and-cost.md",
+      "sha256": "ad727afc09206a69fa80ee08e81758b5c4a9e8575d4f2c34a419785195c2ae5c",
+      "bytes": 4622,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/skills-and-plugins.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/skills-and-plugins.md",
-      "sha256": "124224e3c96e178e4579eff4e8098cee1237a817fb6254cb4550ef78c8e496d3",
-      "bytes": 4745,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/skills-and-plugins.md",
+      "sha256": "9568a53651062580957ba27edb91eecb646cd3a52e0177bfca7bdea0dcf111a3",
+      "bytes": 5211,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/space.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/space.md",
+      "sha256": "ece0ff41f13e3cd0dc4bf4fad7af26e95e56b5abad830827f4a76fc6a5b7f182",
+      "bytes": 2764,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/space/agents.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/space/agents.md",
+      "sha256": "64c7b3203c9300e76af10de97c9c050205c5d4deaf359211787435cfca7c3c1c",
+      "bytes": 5812,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/space/collaboration.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/space/collaboration.md",
+      "sha256": "2b0b1e35eb05714fbb8c70159ec18789d10c7971b1f88b9500d4ce4d0686d832",
+      "bytes": 4825,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/space/getting-started.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/space/getting-started.md",
+      "sha256": "1d130efeb3b3ecf260889a46890253b501ed184f09f0ab409338be40cd67031a",
+      "bytes": 6542,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/space/pages.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/space/pages.md",
+      "sha256": "fcb109a283ef9d1cde99100cc329c83995fff44431dd4f5f4f702106575ca88e",
+      "bytes": 9883,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/third-party/github.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/third-party/github.md",
-      "sha256": "dcd6033e1627fcbfc915ba91abe713f67c1e4e4e6ce6c4e953d8a6db138c09a7",
-      "bytes": 5308,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/third-party/github.md",
+      "sha256": "582bb228cbbb975bea29fbdd8ee27137ed1511e292bca49cf94528a9cd338e8a",
+      "bytes": 6260,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/third-party/gitlab.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/third-party/gitlab.md",
+      "sha256": "d1eec5b468386fca132bad9e9960723cc224799ccd28ce3fafd1a56b3f7ce4d3",
+      "bytes": 11557,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/third-party/linear.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/third-party/linear.md",
-      "sha256": "05693e3fbaa8cbe919f4ab3240ac0305e0637c3c545e41c730ef299153f8a2ea",
-      "bytes": 6882,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/third-party/linear.md",
+      "sha256": "a8c693a1f59d65737b2a32437d8c5227488fe57843ee76dc41a18e02a058dda1",
+      "bytes": 5500,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/third-party/slack.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/third-party/slack.md",
-      "sha256": "2d613862abcbe10b90bbf4bac51ddbcb61f0d8221b1d9cc3da2336207766c081",
-      "bytes": 3891,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/third-party/slack.md",
+      "sha256": "ba61aa94fe5a68eddc8518b0d542c936a72ffda5a4bb629353224b47bd553dea",
+      "bytes": 7748,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/use-chatgpt-for-work.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/use-chatgpt-for-work.md",
+      "sha256": "9cd1310baac818b190357d5dd9adf0ec621b2f9341fd1641b9a396acd0fa69af",
+      "bytes": 7686,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/use-chatgpt.md": {
       "source": "codex",
@@ -2077,52 +3442,136 @@
     },
     "codex/visualizations.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/visualizations.md",
-      "sha256": "de07ce2a0b25851b0a1dabe526f1c734008baf59dddfacf84103ccb887fd4598",
-      "bytes": 6380,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/visualizations.md",
+      "sha256": "c8c212db886d308e175a706d35a07afe5bfdaf15dda247399631227412c42a0b",
+      "bytes": 7082,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/web-search.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/web-search.md",
-      "sha256": "7ae11a6d64cdb9605d580f84a9ee64261618935ddd8c335ab3374f0a83ccd889",
-      "bytes": 1277,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/web-search.md",
+      "sha256": "5a99264cc85cc2035e4b5cf515e5a7a125705079886663fb1a15872698c8a28e",
+      "bytes": 4832,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/web.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/web.md",
-      "sha256": "26ebfc4fc0ebd74330640b25bb9adb9de868ab5448f2831e7d2fc478c31236e4",
-      "bytes": 243,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/web.md",
+      "sha256": "ecf7d7ba4093c586562d929c34b142302fd85b1e985e84630f596cb7badbe6a9",
+      "bytes": 4170,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/webmcp.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/webmcp.md",
+      "sha256": "7d518d2795a3d00084675a9daf8e6b5072ac0453fd302ffce0833dc811b3534f",
+      "bytes": 7855,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/whats-new.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/whats-new.md",
-      "sha256": "2b7e7d0b4511eca9827ba03114d6ec643a961eea95a78b58dfb9f273fc60f93c",
-      "bytes": 23720,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/whats-new.md",
+      "sha256": "bbde1fb781ac2fcd14c6a3ec2e242266ee88030ddf929f7fdbfb2faf2a05c382",
+      "bytes": 67757,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/chat-and-work.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/chat-and-work.md",
+      "sha256": "ffc6e168c928610659ddb47e3a16cdebbc07f01e7e27429ba671eaac1e519979",
+      "bytes": 1785,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/devday-2026.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/devday-2026.md",
+      "sha256": "8cbbde83d33da0497d8e54bf17e3b13a69764a1fdd306ac9d56c7b8f85cc249a",
+      "bytes": 7287,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/dots-october-28-2026.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/dots-october-28-2026.md",
+      "sha256": "a6eb597eb1c62e9daf31d02d85b0d9aa865274985655e60c343042f202da132e",
+      "bytes": 885,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/dots-october-9-2026.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/dots-october-9-2026.md",
+      "sha256": "bee933faab729de858818956e85afab5b6d680be6691c7330e16b463c0a076ab",
+      "bytes": 2691,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/gpt-62-astra-sol.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol.md",
+      "sha256": "a53c8f92d0e4ce58c61dda8b1bf7651781e4cdbf85bf59f5271000905482c67c",
+      "bytes": 4508,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/gpt-63-astra.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/gpt-63-astra.md",
+      "sha256": "95202ed5d9d37e2960ecb2b03878483d4e5688cad13cdd94f89a6d5921a19dfb",
+      "bytes": 4157,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/november-2-6-2026.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/november-2-6-2026.md",
+      "sha256": "998f8d58b2f6d335b246de09d648a98f2b09e6f47beaf0a396ea6ca64a16c5c9",
+      "bytes": 1796,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/october-26-30-2026.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/october-26-30-2026.md",
+      "sha256": "d73be09c779b3dbaa10bb9f11c496488c0977df172803e61f6aa66ebf4d6966b",
+      "bytes": 2005,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/october-5-9-2026.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/october-5-9-2026.md",
+      "sha256": "328c7139612f326a0e53ae03394198cb6a757359cc63ce7ad4b1e8d35d3108a4",
+      "bytes": 1394,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/whats-new/september-28-october-2-2026.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/whats-new/september-28-october-2-2026.md",
+      "sha256": "ef4eb17baf62ac957cc56f94ab2ac904891c4a0544ea37bacd71354f0cc937e2",
+      "bytes": 6548,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/windows/windows-app.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/windows/windows-app.md",
-      "sha256": "13e6b0b72aa465a88f0f3712c8fd1bdfc0d434e3d9be72e09af0ae0efc516e09",
-      "bytes": 10063,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/windows/windows-app.md",
+      "sha256": "3e009340ee268e8d25094b129955c2b6489cbdab83838eab523ad52a4b00896e",
+      "bytes": 9454,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/windows/windows-sandbox.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/windows/windows-sandbox.md",
-      "sha256": "58947a14e029fcb9a5ebb257f25faeafe7d925bc525b943b29833eccfdffbbf1",
-      "bytes": 11283,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/windows/windows-sandbox.md",
+      "sha256": "9ed22a1312fa2ff878979758a52b057324be4778619c276f607023ec0bd0a290",
+      "bytes": 16491,
+      "fetched_at": "2026-12-31T11:43:58Z"
     },
     "codex/windows/wsl.md": {
       "source": "codex",
-      "url": "https://developers.openai.com/codex/windows/wsl.md",
-      "sha256": "fc3765fe84bb00f43a9ab7528b07dd83da008d1fc8e01c219a83c557e731a4dc",
-      "bytes": 3372,
-      "fetched_at": "2026-07-28T01:44:02Z"
+      "url": "https://learn.chatgpt.com/docs/windows/wsl.md",
+      "sha256": "7bc7cabfbe456741e7c93ec7fb1e006e82176e052446a66f87926602114bd59e",
+      "bytes": 3403,
+      "fetched_at": "2026-12-31T11:43:58Z"
+    },
+    "codex/working-with-agents.md": {
+      "source": "codex",
+      "url": "https://learn.chatgpt.com/docs/working-with-agents.md",
+      "sha256": "83a93321404105baba7555c5f0aa8840507922c2e923b664f3a2a960b8f165ff",
+      "bytes": 12847,
+      "fetched_at": "2026-12-31T11:43:58Z"
     }
   }
 }

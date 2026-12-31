@@ -2,16 +2,25 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-If you're not getting strong results with a fine-tuned model, consider the following iterations on your process.
+The [self-serve fine-tuning API and
+  dashboard](https://developers.openai.com/api/docs/deprecations.md#update-to-openais-self-serve-fine-tuning)
+  shut down on December 15, 2026. You can continue to [use existing fine-tuned
+  models](https://developers.openai.com/api/docs/guides/supervised-fine-tuning.md#try-using-your-fine-tuned-model)
+  for inference until their base models shut down.
 
-OpenAI is winding down the fine-tuning platform. The platform is no longer
-  accessible to new users, but existing users of the fine-tuning platform will
-  be able to create training jobs for the coming months.
-  
+To [compare your fine-tuned model with a replacement](https://developers.openai.com/api/docs/guides/evaluation-best-practices.md), run both on the same test cases. Use examples you left out of the training data.
 
-  All fine-tuned models will remain available for inference until their base
-  models are [deprecated](https://developers.openai.com/api/docs/deprecations). The full timeline is
-  [here](https://developers.openai.com/api/docs/deprecations).
+
+
+<a id="archive"></a>
+
+
+
+## Archived training recommendations
+
+
+
+These recommendations are preserved for reference.
 
 ### Iterating on data quality
 
@@ -22,16 +31,16 @@ Below are a few ways to consider improving the quality of your training data set
 - Scrutinize existing examples for issues.
   - If your model has grammar, logic, or style issues, check if your data has any of the same issues. For instance, if the model now says "I will schedule this meeting for you" (when it shouldn't), see if existing examples teach the model to say it can do new things that it can't do
 - Consider the balance and diversity of data.
-  - If 60% of the assistant responses in the data says "I cannot answer this", but at inference time only 5% of responses should say that, you will likely get an overabundance of refusals.
+  - If 60% of the assistant responses in the data says "I cannot answer this," but at inference time only 5% of responses should say that, you will likely get an overabundance of refusals.
 - Make sure your training examples contain all of the information needed for the response.
   - If we want the model to compliment a user based on their personal traits and a training example includes assistant compliments for traits not found in the preceding conversation, the model may learn to hallucinate information.
 - Look at the agreement and consistency in the training examples.
   - If multiple people created the training data, it's likely that model performance will be limited by the level of agreement and consistency between people. For instance, in a text extraction task, if people only agreed on 70% of extracted snippets, the model would likely not be able to do better than this.
-- Make sure your all of your training examples are in the same format, as expected for inference.
+- Make sure all of your training examples use the same format you expect at inference time.
 
 ### Iterating on data quantity
 
-Once you're satisfied with the quality and distribution of the examples, you can consider scaling up the number of training examples. This tends to help the model learn the task better, especially around possible "edge cases". We expect a similar amount of improvement every time you double the number of training examples. You can loosely estimate the expected quality gain from increasing the training data size by:
+Once you're satisfied with the quality and distribution of the examples, you can consider scaling up the number of training examples. This tends to help the model learn the task better, especially around possible "edge cases." We expect a similar amount of improvement every time you double the number of training examples. You can loosely estimate the expected quality gain from increasing the training data size by:
 
 - Fine-tuning on your current dataset
 - Fine-tuning on half of your current dataset
@@ -59,7 +68,7 @@ You can set the hyperparameters as shown below:
 
 Setting hyperparameters
 
-```javascript
+```typescript
 const fineTune = await openai.fineTuning.jobs.create({
   training_file: "file-abc123",
   model: "gpt-4o-mini-2024-07-18",
@@ -89,6 +98,108 @@ client.fine_tuning.jobs.create(
 )
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+)
+
+func main() {
+	client := openai.NewClient()
+	job, err := client.FineTuning.Jobs.New(context.Background(), openai.FineTuningJobNewParams{
+		TrainingFile: "file-abc123",
+		Model:        "gpt-4o-mini-2024-07-18",
+		Method: openai.FineTuningJobNewParamsMethod{
+			Type: "supervised",
+			Supervised: openai.SupervisedMethodParam{Hyperparameters: openai.SupervisedHyperparameters{
+				NEpochs: openai.SupervisedHyperparametersNEpochsUnion{OfInt: openai.Int(2)},
+			}},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(job.ID)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.finetuning.jobs.JobCreateParams;
+import com.openai.models.finetuning.methods.SupervisedHyperparameters;
+import com.openai.models.finetuning.methods.SupervisedMethod;
+
+String fileId = "file-abc123";
+
+var job =
+    client
+        .fineTuning()
+        .jobs()
+        .create(
+            JobCreateParams.builder()
+                .model("gpt-4.1-mini-2025-04-14")
+                .trainingFile(fileId)
+                .method(
+                    JobCreateParams.Method.builder()
+                        .type(JobCreateParams.Method.Type.SUPERVISED)
+                        .supervised(
+                            SupervisedMethod.builder()
+                                .hyperparameters(
+                                    SupervisedHyperparameters.builder().nEpochs(2).build())
+                                .build())
+                        .build())
+                .build());
+
+System.out.println(job.idOrThrow());
+```
+
+```csharp
+using System;
+using System.Threading.Tasks;
+using OpenAI.FineTuning;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
+    ?? throw new InvalidOperationException("Set OPENAI_API_KEY.");
+FineTuningClient client = new(key);
+
+// Use the ID of an already uploaded, valid supervised training file.
+string fileId = "file-abc123";
+FineTuningOptions options = new()
+{
+    TrainingMethod = FineTuningTrainingMethod.CreateSupervised(epochCount: 2),
+};
+
+FineTuningJob job = await client.FineTuneAsync(
+    "gpt-4.1-mini-2025-04-14",
+    fileId,
+    waitUntilCompleted: false,
+    options: options
+);
+Console.WriteLine(job.JobId);
+// Keep this ID to monitor or cancel the job. The training file remains yours.
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+job = client.fine_tuning.jobs.create(
+  model: "gpt-4.1-mini-2025-04-14",
+  training_file: "file-abc123",
+  method_: {
+    type: :supervised,
+    supervised: { hyperparameters: { n_epochs: 2 } }
+  }
+)
+puts(job.id)
+```
+
 
 ## Adjust your dataset
 
@@ -96,9 +207,9 @@ Another option if you're not seeing strong fine-tuning results is to go back and
 
 ### Training vs. testing datasets
 
-After collecting your examples, split the dataset into training and test portions. The training set is for fine-tuning jobs, and the test set is for [evals](https://developers.openai.com/api/docs/guides/evals).
+After collecting your examples, split the dataset into training and test portions. The training set is for fine-tuning jobs, and the test set is for [evals](https://developers.openai.com/api/docs/guides/evaluation-best-practices.md).
 
-When you submit a fine-tuning job with both training and test files, we'll provide statistics on both during the course of training. These statistics give you signal on how much the model's improving. Constructing a test set early on helps you [evaluate the model after training](https://developers.openai.com/api/docs/guides/evals) by comparing with the test set benchmark.
+When you submit a fine-tuning job with both training and test files, we'll provide statistics on both during the course of training. These statistics give you signal on how much the model's improving. Constructing a test set early on helps you [evaluate the model after training](https://developers.openai.com/api/docs/guides/evaluation-best-practices.md) by comparing with the test set benchmark.
 
 ### Crafting prompts for training data
 
@@ -108,7 +219,7 @@ You may be tempted to shorten the instructions or prompts repeated in every exam
 
 ### Multi-turn chat in training data
 
-To train the model on [multi-turn conversations](https://developers.openai.com/api/docs/guides/conversation-state), include multiple `user` and `assistant` messages in the `messages` array for each line of your training data.
+To train the model on [multi-turn conversations](https://developers.openai.com/api/docs/guides/conversation-state.md), include multiple `user` and `assistant` messages in the `messages` array for each line of your training data.
 
 Use the optional `weight` key (value set to either 0 or 1) to disable fine-tuning on specific assistant messages. Here are some examples of controlling `weight` in a chat format:
 
@@ -120,24 +231,17 @@ Use the optional `weight` key (value set to either 0 or 1) to disable fine-tunin
 
 ### Token limits
 
-Token limits depend on model. Here's an overview of the maximum allowed context lengths:
+Training and inference limits depended on the base model:
 
 | Model                     | Inference context length | Examples context length |
 | ------------------------- | ------------------------ | ----------------------- |
 | `gpt-4.1-2025-04-14`      | 128,000 tokens           | 65,536 tokens           |
 | `gpt-4.1-mini-2025-04-14` | 128,000 tokens           | 65,536 tokens           |
-| `gpt-4.1-nano-2025-04-14` | 128,000 tokens           | 65,536 tokens           |
 | `gpt-4o-2024-08-06`       | 128,000 tokens           | 65,536 tokens           |
 | `gpt-4o-mini-2024-07-18`  | 128,000 tokens           | 65,536 tokens           |
 
 Examples longer than the default are truncated to the maximum context length, which removes tokens from the end of the training example. To make sure your entire training example fits in context, keep the total token counts in the message contents under the limit.
 
-Compute token counts with [the tokenizer tool](https://platform.openai.com/tokenizer) or by using code, as in this [cookbook example](https://developers.openai.com/cookbook/examples/how_to_count_tokens_with_tiktoken).
+Count tokens with the [tokenizer tool](https://developers.openai.com/api/docs/tokenizer.md). For a Python example, see the [archived guide to counting tokens with `tiktoken`](https://developers.openai.com/cookbook/examples/how_to_count_tokens_with_tiktoken).
 
-Before uploading your data, you may want to check formatting and potential token costs - an example of how to do this can be found in the cookbook.
-
-[Fine-tuning data format validation
-
-
-
-      Learn about fine-tuning data formatting](https://developers.openai.com/cookbook/examples/chat_finetuning_data_prep)
+For tool-call examples, follow [Formatting your data](https://developers.openai.com/api/docs/guides/supervised-fine-tuning.md#formatting-your-data). Keep `tool_calls` and encode `function.arguments` as a JSON string.

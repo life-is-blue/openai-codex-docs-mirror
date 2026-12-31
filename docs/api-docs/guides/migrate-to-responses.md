@@ -2,7 +2,7 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-The [Responses API](https://developers.openai.com/api/reference/resources/responses) is our new API primitive, an evolution of [Chat Completions](https://developers.openai.com/api/reference/resources/chat) which brings added simplicity and powerful agentic primitives to your integrations.
+The [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) is our new API primitive, an evolution of [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) which brings added simplicity and powerful agentic primitives to your integrations.
 
 **While Chat Completions remains supported, Responses is recommended for all new projects.**
 
@@ -10,7 +10,7 @@ The [Responses API](https://developers.openai.com/api/reference/resources/respon
 
 The Responses API is a unified interface for building powerful, agent-like applications. It contains:
 
-- Built-in tools like [web search](https://developers.openai.com/api/docs/guides/tools-web-search), [file search](https://developers.openai.com/api/docs/guides/tools-file-search), [computer use](https://developers.openai.com/api/docs/guides/tools-computer-use), [code interpreter](https://developers.openai.com/api/docs/guides/tools-code-interpreter), and [remote MCPs](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
+- Built-in tools like [web search](https://developers.openai.com/api/docs/guides/tools-web-search.md), [file search](https://developers.openai.com/api/docs/guides/tools-file-search.md), [computer use](https://developers.openai.com/api/docs/guides/tools-computer-use.md), [code interpreter](https://developers.openai.com/api/docs/guides/tools-code-interpreter.md), and [remote MCPs](https://developers.openai.com/api/docs/guides/tools-connectors-mcp.md).
 - Seamless multi-turn interactions that allow you to pass previous responses for higher accuracy reasoning results.
 - Native multimodal support for text and images.
 
@@ -19,33 +19,35 @@ The Responses API is a unified interface for building powerful, agent-like appli
 The Responses API contains several benefits over Chat Completions:
 
 - **Better performance**: Using reasoning models, like GPT-5, with Responses will result in better model intelligence when compared to Chat Completions. Our internal evals reveal a 3% improvement in SWE-bench with same prompt and setup.
-- **Agentic by default**: The Responses API is an agentic loop, allowing the model to call multiple tools, like `web_search`, `image_generation`, `file_search`, `code_interpreter`, remote MCP servers, as well as your own custom functions, within the span of one API request.
+- **An agentic loop by default**: The model can call multiple tools, like `web_search`, `image_generation`, `file_search`, `code_interpreter`, remote MCP servers, as well as your own custom functions, within the span of one API request.
 - **Lower costs**: Results in lower costs due to improved cache utilization (40% to 80% improvement when compared to Chat Completions in internal tests).
 - **Stateful context**: Use `store: true` to maintain state from turn to turn, preserving reasoning and tool context from turn-to-turn.
-- **Flexible inputs**: Pass a string with input or a list of messages; use instructions for system-level guidance.
-- **Encrypted reasoning**: Opt-out of statefulness while still benefiting from advanced reasoning.
+- **Flexible inputs**: Pass a string or a list of messages in `input`. Use a `developer` message for standing rules and top-level `instructions` for guidance specific to one response.
+- **Encrypted reasoning**: Use advanced reasoning without storing state.
 - **Future-proof**: Future-proofed for upcoming models.
 
 
 
 
-| Capabilities        | Chat Completions API  | Responses API         |
-| ------------------- | --------------------- | --------------------- |
-| Text generation     | | |
-| Audio               | | Coming soon           |
-| Vision              | | |
-| Structured Outputs  | | |
-| Function calling    | | |
-| Web search          | | |
-| File search         | | |
-| Computer use        | | |
-| Code interpreter    | | |
-| MCP                 | | |
-| Image generation    | | |
-| Reasoning summaries | | |
+| Capabilities        | Chat Completions API                                                                    | Responses API                                                            |
+| ------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Text generation     | Yes                | Yes |
+| Audio               | Input and output                                                                        | Input only                                                               |
+| Vision              | Yes                | Yes |
+| Structured Outputs  | Yes                | Yes |
+| Function calling    | Yes                | Yes |
+| Web search          | Search models only | Yes |
+| File search         | No                           | Yes |
+| Computer use        | No                           | Yes |
+| Code interpreter    | No                           | Yes |
+| MCP                 | No                           | Yes |
+| Image generation    | No                           | Yes |
+| Reasoning summaries | No                           | Yes |
 
 
 
+
+For [audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding.md), send a recording to GPT-6.3 Astra in the Responses API and get a text answer. For spoken replies, use an [audio model in Chat Completions](https://developers.openai.com/api/docs/guides/audio-chat-completions.md).
 
 ### Examples
 
@@ -53,17 +55,215 @@ See how the Responses API compares to the Chat Completions API in specific scena
 
 #### Messages vs. Items
 
-Both APIs make it easy to generate output from our models. The input to, and result of, a call to Chat completions is an array of _Messages_, while
+Both APIs can generate output from our models. The input to, and result of, a call to Chat Completions is an array of _Messages_, while
 the Responses API uses _Items_. An Item is a union of many types, representing the range of possibilities
 of model actions. A `message` is a type of Item, as is a `function_call` or `function_call_output`. Unlike a Chat Completions Message, where
 many concerns are glued together into one object, Items are distinct from one another and better represent the basic unit of model context.
 
-Additionally, Chat Completions can return multiple parallel generations as `choices`, using the `n` param. In Responses, we've removed this param, leaving only one generation.
+Additionally, Chat Completions can return multiple parallel generations as `choices`, using the `n` parameter. The Responses API omits this parameter and returns only one generation.
+
+
+
+  Chat Completions API
+
+```typescript
+import OpenAI from "openai";
+
+const client = new OpenAI();
+const completion = await client.chat.completions.create({
+  model: "gpt-6.3-astra",
+  messages: [
+    {
+      role: "user",
+      content: "Write a one-sentence bedtime story about a unicorn.",
+    },
+  ],
+});
+console.log(completion.choices[0].message.content);
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+
+completion = client.chat.completions.create(
+    model="gpt-6.3-astra",
+    messages=[
+        {
+            "role": "user",
+            "content": "Write a one-sentence bedtime story about a unicorn.",
+        }
+    ],
+)
+
+print(completion.choices[0].message.content)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"github.com/openai/openai-go/v3"
+)
+
+func main() {
+	client := openai.NewClient()
+	completion, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{
+		Model:    "gpt-6.3-astra",
+		Messages: []openai.ChatCompletionMessageParamUnion{openai.UserMessage("Write a one-sentence bedtime story about a unicorn.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	if len(completion.Choices) == 0 {
+		panic("no completion choices")
+	}
+	fmt.Println(completion.Choices[0].Message.Content)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+
+// Use your configured OpenAIClient named client.
+ChatCompletionCreateParams params =
+    ChatCompletionCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .addUserMessage("Write a one-sentence bedtime story about a unicorn.")
+        .build();
+client.chat().completions().create(params).choicesOrThrow().stream()
+    .flatMap(choice -> choice.messageOrThrow().content().stream())
+    .forEach(System.out::println);
+```
+
+```csharp
+using OpenAI.Chat;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ChatClient client = new("gpt-6.3-astra", key);
+
+ChatCompletion completion = await client.CompleteChatAsync(
+    [new UserChatMessage("Write a one-sentence bedtime story about a unicorn.")]);
+Console.WriteLine(completion.Content[0].Text);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+completion = client.chat.completions.create(
+  model: "gpt-6.3-astra",
+  messages: [
+    {
+      role: :user,
+      content: "Write a one-sentence bedtime story about a unicorn."
+    }
+  ]
+)
+puts(completion.choices.fetch(0).message.content)
+```
+
+  Responses API
+
+```typescript
+import OpenAI from "openai";
+
+const client = new OpenAI();
+const response = await client.responses.create({
+  model: "gpt-6.3-astra",
+  input: "Write a one-sentence bedtime story about a unicorn.",
+});
+console.log(response.output_text);
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    input="Write a one-sentence bedtime story about a unicorn.",
+)
+
+print(response.output_text)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Write a one-sentence bedtime story about a unicorn.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+
+// Use your configured OpenAIClient named client.
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Write a one-sentence bedtime story about a unicorn.")
+        .build();
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra", "Write a one-sentence bedtime story about a unicorn.");
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "Write a one-sentence bedtime story about a unicorn."
+)
+puts(response.output_text)
+```
+
+
+
 
 When you get a response back from the Responses API, the fields differ slightly.
 Instead of a `message`, you receive a typed `response` object with its own `id`.
-Responses are stored by default. Chat completions are stored by default for new accounts.
-To disable storage when using either API, set `store: false`.
 
 The objects you receive back from these APIs will differ slightly. In Chat Completions, you receive an array of
 `choices`, each containing a `message`. In Responses, you receive an array of Items labeled `output`.
@@ -132,12 +332,12 @@ The objects you receive back from these APIs will differ slightly. In Chat Compl
 
 ### Additional differences
 
-- Responses are stored by default. Chat completions are stored by default for new accounts. To disable storage in either API, set `store: false`.
-- [Reasoning](https://developers.openai.com/api/docs/guides/reasoning) models have a richer experience in the Responses API with [improved tool usage](https://developers.openai.com/api/docs/guides/reasoning#keeping-reasoning-items-in-context). Starting with GPT-5.4, tool calling is not supported in Chat Completions with `reasoning: none`.
-- Structured Outputs API shape is different. Instead of `response_format`, use `text.format` in Responses. Learn more in the [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) guide.
-- The function-calling API shape is different, both for the function config on the request, and function calls sent back in the response. See the full difference in the [function calling guide](https://developers.openai.com/api/docs/guides/function-calling).
+- The Responses API stores responses by default. In Chat Completions, the default value of `store` depends on [your project's API call logging setting](https://developers.openai.com/api/docs/guides/your-data.md#v1chatcompletions). New organizations start with **Enabled per call**, so Chat Completions uses `false` when you omit `store`.
+- [Reasoning](https://developers.openai.com/api/docs/guides/reasoning.md) models have a richer experience in the Responses API with [improved tool usage](https://developers.openai.com/api/docs/guides/reasoning.md#keeping-reasoning-items-in-context). Starting with GPT-5.4, Chat Completions does not support tool calling with `reasoning_effort` values other than `none`.
+- Structured Outputs API shape is different. Instead of `response_format`, use `text.format` in Responses. Learn more in the [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs.md) guide.
+- The function-calling API shape is different, both for the function config on the request, and function calls sent back in the response. See the full difference in the [function calling guide](https://developers.openai.com/api/docs/guides/function-calling.md).
 - The Responses SDK has an `output_text` helper, which the Chat Completions SDK does not have.
-- In Chat Completions, conversation state must be managed manually. The Responses API has compatibility with the [Conversations API](https://developers.openai.com/api/docs/guides/conversation-state?api-mode=responses#using-the-conversations-api) for persistent conversations, or the ability to pass a `previous_response_id` to easily chain Responses together.
+- In Chat Completions, conversation state must be managed manually. The Responses API supports the [Conversations API](https://developers.openai.com/api/docs/guides/conversation-state.md?api-mode=responses#using-the-conversations-api) for persistent conversations, or you can pass a `previous_response_id` to chain responses together.
 
 ## Migrating from Chat Completions
 
@@ -147,9 +347,184 @@ Treat migration as three related changes: send requests to `/v1/responses`, read
 
 Start by updating your generation endpoints from `post /v1/chat/completions` to `post /v1/responses`.
 
-If you are not using functions or multimodal inputs, simple message inputs are compatible from one API to the other:
+If you are not using functions or multimodal inputs, text-only message inputs are compatible from one API to the other:
 
-Reuse simple message input
+Reuse text-only message input
+
+```typescript
+const context: { role: "system" | "user"; content: string }[] = [
+  { role: "system", content: "You are a helpful assistant." },
+  { role: "user", content: "Hello!" },
+];
+
+const completion = await client.chat.completions.create({
+  model: "gpt-6.3-astra",
+  messages: context,
+});
+
+const response = await client.responses.create({
+  model: "gpt-6.3-astra",
+  input: context,
+});
+```
+
+```python
+context = [
+    {"role": "system", "content": "You are a helpful assistant."},
+    {"role": "user", "content": "Hello!"},
+]
+
+completion = client.chat.completions.create(model="gpt-6.3-astra", messages=context)
+
+response = client.responses.create(model="gpt-6.3-astra", input=context)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	completion, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{
+		Model: "gpt-6.3-astra",
+		Messages: []openai.ChatCompletionMessageParamUnion{
+			openai.SystemMessage("You are a helpful assistant."),
+			openai.UserMessage("Hello!"),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(completion.Choices[0].Message.Content)
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: responses.ResponseInputParam{
+			responses.ResponseInputItemParamOfMessage("You are a helpful assistant.", responses.EasyInputMessageRoleSystem),
+			responses.ResponseInputItemParamOfMessage("Hello!", responses.EasyInputMessageRoleUser),
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+var completion =
+    client
+        .chat()
+        .completions()
+        .create(
+            ChatCompletionCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .addSystemMessage("You are a helpful assistant.")
+                .addUserMessage("Hello!")
+                .build());
+completion.choicesOrThrow().stream()
+    .flatMap(choice -> choice.messageOrThrow().content().stream())
+    .forEach(System.out::println);
+
+var response =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .inputOfResponse(
+                    List.of(
+                        ResponseInputItem.ofEasyInputMessage(
+                            EasyInputMessage.builder()
+                                .role(EasyInputMessage.Role.SYSTEM)
+                                .content("You are a helpful assistant.")
+                                .build()),
+                        ResponseInputItem.ofEasyInputMessage(
+                            EasyInputMessage.builder()
+                                .role(EasyInputMessage.Role.USER)
+                                .content("Hello!")
+                                .build())))
+                .build());
+response.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Chat;
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+string model = "gpt-6.3-astra";
+
+ChatClient chat = new(model, key);
+
+ChatCompletion completion = await chat.CompleteChatAsync(
+    [
+        new SystemChatMessage("You are a helpful assistant."),
+        new UserChatMessage("Hello!"),
+    ]
+);
+Console.WriteLine(completion.Content[0].Text);
+
+ResponsesClient responses = new(key);
+
+ResponseResult response = await responses.CreateResponseAsync(
+    model,
+    [
+        ResponseItem.CreateSystemMessageItem("You are a helpful assistant."),
+        ResponseItem.CreateUserMessageItem("Hello!"),
+    ]
+);
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+messages = [
+  {
+    role: :system,
+    content: "You are a helpful assistant."
+  },
+  {
+    role: :user,
+    content: "Hello!"
+  }
+]
+
+completion = client.chat.completions.create(
+  model: "gpt-6.3-astra",
+  messages: messages
+)
+puts(completion.choices.fetch(0).message.content)
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: messages
+)
+puts(response.output_text)
+```
 
 ```bash
 INPUT='[
@@ -161,7 +536,7 @@ curl -s https://api.openai.com/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d "{
-    \"model\": \"gpt-5.6\",
+    \"model\": \"gpt-6.3-astra\",
     \"messages\": $INPUT
   }"
 
@@ -169,38 +544,9 @@ curl -s https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d "{
-    \"model\": \"gpt-5.6\",
+    \"model\": \"gpt-6.3-astra\",
     \"input\": $INPUT
   }"
-```
-
-```javascript
-/** @type {OpenAI.ChatCompletionMessageParam[] & OpenAI.Responses.ResponseInput} */
-const context = [
-  { role: "system", content: "You are a helpful assistant." },
-  { role: "user", content: "Hello!" },
-];
-
-const completion = await client.chat.completions.create({
-  model: "gpt-5.6",
-  messages: context,
-});
-
-const response = await client.responses.create({
-  model: "gpt-5.6",
-  input: context,
-});
-```
-
-```python
-context = [
-    {"role": "system", "content": "You are a helpful assistant."},
-    {"role": "user", "content": "Hello!"},
-]
-
-completion = client.chat.completions.create(model="gpt-5.6", messages=context)
-
-response = client.responses.create(model="gpt-5.6", input=context)
 ```
 
 
@@ -212,12 +558,12 @@ Chat Completions
     from `completion.choices[0].message.content`.
     Generate text from a model
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 const completion = await client.chat.completions.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   messages: [
     { role: "system", content: "You are a helpful assistant." },
     { role: "user", content: "Hello!" },
@@ -232,7 +578,7 @@ from openai import OpenAI
 client = OpenAI()
 
 completion = client.chat.completions.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     messages=[
         {"role": "system", "content": "You are a helpful assistant."},
         {"role": "user", "content": "Hello!"},
@@ -241,12 +587,95 @@ completion = client.chat.completions.create(
 print(completion.choices[0].message.content)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	completion, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{
+		Model: "gpt-6.3-astra",
+		Messages: []openai.ChatCompletionMessageParamUnion{
+			openai.SystemMessage("You are a helpful assistant."),
+			openai.UserMessage("Hello!"),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(completion.Choices[0].Message.Content)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+
+ChatCompletionCreateParams params =
+    ChatCompletionCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .addSystemMessage("You are a helpful assistant.")
+        .addUserMessage("Hello!")
+        .build();
+
+client.chat().completions().create(params).choicesOrThrow().stream()
+    .flatMap(choice -> choice.messageOrThrow().content().stream())
+    .forEach(System.out::println);
+```
+
+```csharp
+using OpenAI.Chat;
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+string model = "gpt-6.3-astra";
+ChatClient client = new(model, key);
+
+ChatCompletion completion = await client.CompleteChatAsync(
+    [
+        new SystemChatMessage("You are a helpful assistant."),
+        new UserChatMessage("Hello!"),
+    ]
+);
+
+Console.WriteLine(completion.Content[0].Text);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+completion = client.chat.completions.create(
+  model: "gpt-6.3-astra",
+  messages: [
+    {
+      role: :system,
+      content: "You are a helpful assistant."
+    },
+    {
+      role: :user,
+      content: "Hello!"
+    }
+  ]
+)
+
+puts(completion.choices.fetch(0).message.content)
+```
+
 ```bash
 curl https://api.openai.com/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-      "model": "gpt-5.6",
+      "model": "gpt-6.3-astra",
       "messages": [
           {"role": "system", "content": "You are a helpful assistant."},
           {"role": "user", "content": "Hello!"}
@@ -262,16 +691,16 @@ curl https://api.openai.com/v1/chat/completions \
     
 Responses
 
-    With Responses, you can separate `instructions` and `input` at the top level
+    With Responses, you can use top-level `instructions` to guide this reply
     and read generated text from `response.output_text`.
     Generate text from a model
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   instructions: "You are a helpful assistant.",
   input: "Hello!",
 });
@@ -285,9 +714,87 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6", instructions="You are a helpful assistant.", input="Hello!"
+    model="gpt-6.3-astra", instructions="You are a helpful assistant.", input="Hello!"
 )
 print(response.output_text)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:        "gpt-6.3-astra",
+		Instructions: openai.String("You are a helpful assistant."),
+		Input:        responses.ResponseNewParamsInputUnion{OfString: openai.String("Hello!")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Hello!")
+        .instructions("You are a helpful assistant.")
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    Instructions = "You are a helpful assistant.",
+};
+options.InputItems.Add(ResponseItem.CreateUserMessageItem("Hello!"));
+
+ResponseResult response = await client.CreateResponseAsync(options);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  instructions: "You are a helpful assistant.",
+  input: "Hello!"
+)
+
+puts(response.output_text)
 ```
 
 ```bash
@@ -295,7 +802,7 @@ curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-      "model": "gpt-5.6",
+      "model": "gpt-6.3-astra",
       "instructions": "You are a helpful assistant.",
       "input": "Hello!"
   }'
@@ -310,7 +817,7 @@ Chat Completions uses `messages` as both input and output. Responses uses `input
 | Chat Completions concept      | Responses mapping                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `messages[]`                  | `input`, as a string or an array of input Items                                                        |
-| System or developer guidance  | Top-level `instructions`, or compatible message Items when you need to preserve an existing transcript |
+| System or developer guidance  | First `developer` message in `input` for standing rules, or top-level `instructions` for a single turn |
 | User message                  | An input message Item with `role: "user"`                                                              |
 | Assistant message             | An output message Item in `response.output`; pass it back in `input` if you manually manage state      |
 | Tool or function call         | A `function_call` output Item                                                                          |
@@ -323,9 +830,9 @@ When you only need the final text, use the SDK `output_text` helper. When your f
 
 If you have multi-turn conversations in your application, update your context logic. Responses gives you three common state-management options:
 
-- Use `previous_response_id` when you want OpenAI to manage prior response context. Resend stable `instructions` on each request, because `previous_response_id` does not carry over the previous response's top-level `instructions`.
+- Use `previous_response_id` when you want OpenAI to manage prior response context. Put standing rules in the first `developer` message in `input` on the initial request. Later responses in the chain inherit that message. Use top-level `instructions` for guidance that applies only to the current turn.
 - Pass prior `output` Items back into the next request when you need to manage or trim context yourself.
-- Use the [Conversations API](https://developers.openai.com/api/docs/guides/conversation-state?api-mode=responses#using-the-conversations-api) when you need a persistent conversation object.
+- Use the [Conversations API](https://developers.openai.com/api/docs/guides/conversation-state.md?api-mode=responses#using-the-conversations-api) when you need a persistent conversation object.
 
 
 
@@ -335,14 +842,13 @@ Chat Completions
     `messages` array on each request.
     Multi-turn conversation
 
-```javascript
-/** @type {OpenAI.ChatCompletionMessageParam[]} */
-let messages = [
+```typescript
+let messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
   { role: "system", content: "You are a helpful assistant." },
   { role: "user", content: "What is the capital of France?" },
 ];
 const res1 = await client.chat.completions.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   messages,
 });
 
@@ -350,7 +856,7 @@ messages = messages.concat([res1.choices[0].message]);
 messages.push({ role: "user", content: "And its population?" });
 
 const res2 = await client.chat.completions.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   messages,
 });
 ```
@@ -360,12 +866,128 @@ messages = [
     {"role": "system", "content": "You are a helpful assistant."},
     {"role": "user", "content": "What is the capital of France?"},
 ]
-res1 = client.chat.completions.create(model="gpt-5.6", messages=messages)
+res1 = client.chat.completions.create(model="gpt-6.3-astra", messages=messages)
 
 messages += [res1.choices[0].message]
 messages += [{"role": "user", "content": "And its population?"}]
 
-res2 = client.chat.completions.create(model="gpt-5.6", messages=messages)
+res2 = client.chat.completions.create(model="gpt-6.3-astra", messages=messages)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+)
+
+func main() {
+	client := openai.NewClient()
+	messages := []openai.ChatCompletionMessageParamUnion{
+		openai.SystemMessage("You are a helpful assistant."),
+		openai.UserMessage("What is the capital of France?"),
+	}
+
+	first, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{Model: "gpt-6.3-astra", Messages: messages})
+	if err != nil {
+		panic(err)
+	}
+	messages = append(messages, openai.AssistantMessage(first.Choices[0].Message.Content), openai.UserMessage("And its population?"))
+
+	second, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{Model: "gpt-6.3-astra", Messages: messages})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(second.Choices[0].Message.Content)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+
+var params =
+    ChatCompletionCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .addSystemMessage("You are a helpful assistant.")
+        .addUserMessage("What is the capital of France?")
+        .build();
+var first = client.chat().completions().create(params);
+
+var second =
+    client
+        .chat()
+        .completions()
+        .create(
+            params.toBuilder()
+                .addAssistantMessage(
+                    first.choicesOrThrow().get(0).messageOrThrow().content().orElseThrow())
+                .addUserMessage("And its population?")
+                .build());
+second.choicesOrThrow().stream()
+    .flatMap(choice -> choice.messageOrThrow().content().stream())
+    .forEach(System.out::println);
+```
+
+```csharp
+using OpenAI.Chat;
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+string model = "gpt-6.3-astra";
+ChatClient client = new(model, key);
+
+List<ChatMessage> messages =
+[
+    new SystemChatMessage("You are a helpful assistant."),
+    new UserChatMessage("What is the capital of France?"),
+];
+ChatCompletion first = await client.CompleteChatAsync(messages);
+
+messages.Add(new AssistantChatMessage(first));
+messages.Add(new UserChatMessage("And its population?"));
+ChatCompletion second = await client.CompleteChatAsync(messages);
+
+Console.WriteLine(second.Content[0].Text);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+messages = [
+  {
+    role: :system,
+    content: "You are a helpful assistant."
+  },
+  {
+    role: :user,
+    content: "What is the capital of France?"
+  }
+]
+
+first = client.chat.completions.create(
+  model: "gpt-6.3-astra",
+  messages: messages
+)
+messages << {
+  role: :assistant,
+  content: first.choices.fetch(0).message.content
+}
+messages << {
+  role: :user,
+  content: "And its population?"
+}
+
+second = client.chat.completions.create(
+  model: "gpt-6.3-astra",
+  messages: messages
+)
+
+puts(second.choices.fetch(0).message.content)
 ```
 
 
@@ -380,10 +1002,34 @@ Responses
     input of another.
     Multi-turn conversation
 
+```typescript
+import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
+
+let context: OpenAI.Responses.ResponseInput = [
+  { role: "user", content: "What is the capital of France?" },
+];
+
+const res1 = await client.responses.create({
+  model: "gpt-6.3-astra",
+  input: context,
+});
+
+// Append the first response’s output to context
+context = context.concat(toResponseInputItems(res1.output));
+
+// Add the next user message
+context.push({ role: "user", content: "And its population?" });
+
+const res2 = await client.responses.create({
+  model: "gpt-6.3-astra",
+  input: context,
+});
+```
+
 ```python
 context = [{"role": "user", "content": "What is the capital of France?"}]
 res1 = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=context,
 )
 
@@ -394,45 +1040,165 @@ context += res1.output
 context += [{"role": "user", "content": "And its population?"}]
 
 res2 = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input=context,
 )
 ```
 
-```javascript
-/** @type {OpenAI.Responses.ResponseInput} */
-let context = [{ role: "user", content: "What is the capital of France?" }];
+```go
+package main
 
-const res1 = await client.responses.create({
-  model: "gpt-5.6",
-  input: context,
-});
+import (
+	"context"
+	"encoding/json"
+	"fmt"
 
-// Append the first response’s output to context
-context = context.concat(res1.output);
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
 
-// Add the next user message
-context.push({ role: "user", content: "And its population?" });
+func main() {
+	client := openai.NewClient()
+	contextItems := responses.ResponseInputParam{
+		responses.ResponseInputItemParamOfMessage("What is the capital of France?", responses.EasyInputMessageRoleUser),
+	}
+	first, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: contextItems},
+	})
+	if err != nil {
+		panic(err)
+	}
+	contextItems = append(contextItems, outputAsInput(first.Output)...)
+	contextItems = append(contextItems, responses.ResponseInputItemParamOfMessage("And its population?", responses.EasyInputMessageRoleUser))
+	second, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfInputItemList: contextItems},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(second.OutputText())
+}
 
-const res2 = await client.responses.create({
-  model: "gpt-5.6",
-  input: context,
-});
+func outputAsInput(output []responses.ResponseOutputItemUnion) []responses.ResponseInputItemUnionParam {
+	input := make([]responses.ResponseInputItemUnionParam, 0, len(output))
+	for _, item := range output {
+		var converted responses.ResponseInputItemUnion
+		if err := json.Unmarshal([]byte(item.RawJSON()), &converted); err != nil {
+			panic(err)
+		}
+		input = append(input, converted.ToParam())
+	}
+	return input
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.ArrayList;
+
+var history = new ArrayList<ResponseInputItem>();
+history.add(
+    ResponseInputItem.ofEasyInputMessage(
+        EasyInputMessage.builder()
+            .role(EasyInputMessage.Role.USER)
+            .content("What is the capital of France?")
+            .build()));
+
+var first =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder().model("gpt-6.3-astra").inputOfResponse(history).build());
+first.outputOrThrow().stream()
+    .map(item -> JsonValue.from(item).convert(ResponseInputItem.class))
+    .forEach(history::add);
+history.add(
+    ResponseInputItem.ofEasyInputMessage(
+        EasyInputMessage.builder()
+            .role(EasyInputMessage.Role.USER)
+            .content("And its population?")
+            .build()));
+
+client
+    .responses()
+    .create(ResponseCreateParams.builder().model("gpt-6.3-astra").inputOfResponse(history).build())
+    .outputOrThrow()
+    .stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+List<ResponseItem> history =
+[
+    ResponseItem.CreateUserMessageItem("What is the capital of France?"),
+];
+
+ResponseResult first = await client.CreateResponseAsync("gpt-6.3-astra", history);
+history.AddRange(first.OutputItems);
+history.Add(ResponseItem.CreateUserMessageItem("And its population?"));
+
+ResponseResult second = await client.CreateResponseAsync("gpt-6.3-astra", history);
+Console.WriteLine(second.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+context = [
+  {
+    role: :user,
+    content: "What is the capital of France?"
+  }
+]
+
+first = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: context
+)
+context.concat(first.output)
+context << {
+  role: :user,
+  content: "And its population?"
+}
+
+second = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: context
+)
+
+puts(second.output_text)
 ```
 
     You can also use `previous_response_id` to reference the previous response
     and create response chains or forks.
     Multi-turn conversation
 
-```javascript
+```typescript
 const res1 = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "What is the capital of France?",
   store: true,
 });
 
 const res2 = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "And its population?",
   previous_response_id: res1.id,
   store: true,
@@ -441,30 +1207,143 @@ const res2 = await client.responses.create({
 
 ```python
 res1 = client.responses.create(
-    model="gpt-5.6", input="What is the capital of France?", store=True
+    model="gpt-6.3-astra", input="What is the capital of France?", store=True
 )
 
 res2 = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input="And its population?",
     previous_response_id=res1.id,
     store=True,
 )
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	first, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Store: openai.Bool(true),
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("What is the capital of France?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	second, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:              "gpt-6.3-astra",
+		Store:              openai.Bool(true),
+		PreviousResponseID: openai.String(first.ID),
+		Input:              responses.ResponseNewParamsInputUnion{OfString: openai.String("And its population?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(second.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+
+var first =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .input("What is the capital of France?")
+                .store(true)
+                .build());
+
+var second =
+    client
+        .responses()
+        .create(
+            ResponseCreateParams.builder()
+                .model("gpt-6.3-astra")
+                .input("And its population?")
+                .previousResponseId(first.idOrThrow())
+                .store(true)
+                .build());
+second.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+ResponseResult first = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    "What is the capital of France?"
+);
+ResponseResult second = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    "And its population?",
+    previousResponseId: first.Id
+);
+
+Console.WriteLine(second.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+first = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "What is the capital of France?",
+  store: true
+)
+
+second = client.responses.create(
+  model: "gpt-6.3-astra",
+  previous_response_id: first.id,
+  input: "And its population?",
+  store: true
+)
+
+puts(second.output_text)
+```
+
 
 
 Even when using `previous_response_id`, all previous input tokens for responses in the chain are billed as input tokens in the API.
 
-### 4. Decide when to use statefulness
+<a id="4-decide-when-to-use-statefulness"></a>
 
-Responses are stored by default. Chat Completions are stored by default for new accounts. To disable storage in either API, set `store: false`.
+### 4. Decide when to store state
+
+Responses are stored for at least 30 days by default, subject to the [data retention exceptions](https://developers.openai.com/api/docs/guides/your-data.md#v1responses).
+
+If you omit `store` in Chat Completions, check [your project's API call logging setting](https://developers.openai.com/api/docs/guides/your-data.md#v1chatcompletions). If that setting leaves completions unsaved, set `store: false` in Responses to preserve that behavior.
 
 Some organizations, such as those with Zero Data Retention (ZDR) requirements, cannot use the Responses API in a stateful way due to compliance or data retention policies. To support these cases, OpenAI offers encrypted reasoning items, allowing you to keep your workflow stateless while still benefiting from reasoning items.
 
-To disable statefulness but still take advantage of reasoning:
+To stop storing state while still using reasoning:
 
-- Set `store: false` in the [store field](https://developers.openai.com/api/reference/resources/responses/methods/create#responses_create-store).
+- Set `store: false` in the [store field](https://developers.openai.com/api/reference/resources/responses/methods/create#%28resource%29%20responses%20%3E%20%28method%29%20create%20%3E%20%28params%29%200.non_streaming%20%3E%20%28param%29%20store%20%3E%20%28schema%29).
 - Preserve and replay every returned reasoning item. Each item includes `encrypted_content` by default when you create a response.
 
 The API will then return an encrypted version of the reasoning tokens, which you can pass back in future requests just like regular reasoning items.
@@ -472,7 +1351,7 @@ For ZDR organizations, OpenAI enforces `store: false` automatically. When a requ
 
 ### 5. Update function definitions and outputs
 
-There are two minor, but notable, differences in how functions are defined between Chat Completions and Responses.
+Chat Completions and Responses define functions differently in two ways:
 
 1. In Chat Completions, function definitions are externally tagged. In Responses, they are internally tagged.
 2. In Chat Completions, functions are non-strict by default. In Responses, omitting `strict` attempts strict mode; if the schema cannot be made compatible, Responses falls back to non-strict, best-effort function calling and returns the resolved tool with `strict: false`. To keep non-strict behavior in Responses explicitly, set `strict: false`.
@@ -483,7 +1362,7 @@ The Responses API function example on the right is functionally equivalent to th
 
 #### Chat Completions API
 
-```javascript
+```json
 {
     "type": "function",
     "function": {
@@ -494,8 +1373,8 @@ The Responses API function example on the right is functionally equivalent to th
         "type": "object",
         "properties": {
           "location": {
-            "type": "string",
-          },
+            "type": "string"
+          }
         },
         "additionalProperties": false,
         "required": [
@@ -508,7 +1387,7 @@ The Responses API function example on the right is functionally equivalent to th
 
 #### Responses API
 
-```javascript
+```json
 {
     "type": "function",
     "name": "get_weather",
@@ -517,8 +1396,8 @@ The Responses API function example on the right is functionally equivalent to th
       "type": "object",
       "properties": {
         "location": {
-          "type": "string",
-        },
+          "type": "string"
+        }
       },
       "additionalProperties": false,
       "required": [
@@ -533,7 +1412,7 @@ The Responses API function example on the right is functionally equivalent to th
 #### Follow function-calling best practices
 
 In Responses, tool calls and their outputs are two distinct types of Items that are correlated using a `call_id`. See
-the [function calling docs](https://developers.openai.com/api/docs/guides/function-calling#function-tool-example) for more detail on how function calling works in Responses.
+the [function calling docs](https://developers.openai.com/api/docs/guides/function-calling.md#function-tool-example) for more detail on how function calling works in Responses.
 
 ### 6. Update Structured Outputs definitions
 
@@ -545,12 +1424,252 @@ Chat Completions
 
     Structured Outputs
 
+```typescript
+const completion = await openai.chat.completions.create({
+  model: "gpt-6.3-astra",
+  messages: [
+    {
+      role: "user",
+      content: "Jane, 54 years old",
+    },
+  ],
+  response_format: {
+    type: "json_schema",
+    json_schema: {
+      name: "person",
+      strict: true,
+      schema: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            minLength: 1,
+          },
+          age: {
+            type: "number",
+            minimum: 0,
+            maximum: 130,
+          },
+        },
+        required: ["name", "age"],
+        additionalProperties: false,
+      },
+    },
+  },
+  reasoning_effort: "medium",
+});
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+
+response = client.chat.completions.create(
+    model="gpt-6.3-astra",
+    messages=[
+        {
+            "role": "user",
+            "content": "Jane, 54 years old",
+        }
+    ],
+    response_format={
+        "type": "json_schema",
+        "json_schema": {
+            "name": "person",
+            "strict": True,
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "minLength": 1},
+                    "age": {"type": "number", "minimum": 0, "maximum": 130},
+                },
+                "required": ["name", "age"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    reasoning_effort="medium",
+)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"name": map[string]any{"type": "string", "minLength": 1},
+			"age":  map[string]any{"type": "number", "minimum": 0, "maximum": 130},
+		},
+		"required":             []string{"name", "age"},
+		"additionalProperties": false,
+	}
+
+	completion, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{
+		Model:           "gpt-6.3-astra",
+		ReasoningEffort: openai.ReasoningEffortMedium,
+		Messages: []openai.ChatCompletionMessageParamUnion{
+			openai.UserMessage("Jane, 54 years old"),
+		},
+		ResponseFormat: openai.ChatCompletionNewParamsResponseFormatUnion{
+			OfJSONSchema: &shared.ResponseFormatJSONSchemaParam{JSONSchema: shared.ResponseFormatJSONSchemaJSONSchemaParam{
+				Name: "person", Strict: openai.Bool(true), Schema: schema,
+			}},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(completion.Choices[0].Message.Content)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import java.util.List;
+import java.util.Map;
+
+ChatCompletionCreateParams params =
+    ChatCompletionCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .reasoningEffort(ReasoningEffort.MEDIUM)
+        .addUserMessage("Jane, 54 years old")
+        .putAdditionalBodyProperty(
+            "response_format",
+            JsonValue.from(
+                Map.of(
+                    "type",
+                    "json_schema",
+                    "json_schema",
+                    Map.of(
+                        "name",
+                        "person",
+                        "strict",
+                        true,
+                        "schema",
+                        Map.of(
+                            "type",
+                            "object",
+                            "properties",
+                            Map.of(
+                                "name",
+                                Map.of("type", "string", "minLength", 1),
+                                "age",
+                                Map.of("type", "number", "minimum", 0, "maximum", 130)),
+                            "required",
+                            List.of("name", "age"),
+                            "additionalProperties",
+                            false)))))
+        .build();
+
+client.chat().completions().create(params).choicesOrThrow().stream()
+    .flatMap(choice -> choice.messageOrThrow().content().stream())
+    .forEach(System.out::println);
+```
+
+```csharp
+using OpenAI.Chat;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+string model = "gpt-6.3-astra";
+ChatClient client = new(model, key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "age": { "type": "number", "minimum": 0, "maximum": 130 }
+      },
+      "required": ["name", "age"],
+      "additionalProperties": false
+    }
+    """
+);
+ChatCompletionOptions options = new()
+{
+    ReasoningEffortLevel = ChatReasoningEffortLevel.Medium,
+    ResponseFormat = ChatResponseFormat.CreateJsonSchemaFormat(
+        "person",
+        schema,
+        jsonSchemaIsStrict: true
+    ),
+};
+
+ChatCompletion completion = await client.CompleteChatAsync(
+    [new UserChatMessage("Jane, 54 years old")],
+    options
+);
+
+Console.WriteLine(completion.Content[0].Text);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+schema = {
+  type: "object",
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1
+    },
+    age: {
+      type: "number",
+      minimum: 0,
+      maximum: 130
+    }
+  },
+  required: ["name", "age"],
+  additionalProperties: false
+}
+
+completion = client.chat.completions.create(
+  model: "gpt-6.3-astra",
+  reasoning_effort: :medium,
+  messages: [
+    {
+      role: :user,
+      content: "Jane, 54 years old"
+    }
+  ],
+  response_format: {
+    type: :json_schema,
+    json_schema: {
+      name: "person",
+      strict: true,
+      schema: schema
+    }
+  }
+)
+
+puts(completion.choices.fetch(0).message.content)
+```
+
 ```bash
 curl https://api.openai.com/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-  "model": "gpt-5.6",
+  "model": "gpt-6.3-astra",
   "messages": [
     {
       "role": "user",
@@ -587,51 +1706,22 @@ curl https://api.openai.com/v1/chat/completions \
 }'
 ```
 
-```python
-from openai import OpenAI
+  
 
-client = OpenAI()
+  
 
-response = client.chat.completions.create(
-    model="gpt-5.6",
-    messages=[
-        {
-            "role": "user",
-            "content": "Jane, 54 years old",
-        }
-    ],
-    response_format={
-        "type": "json_schema",
-        "json_schema": {
-            "name": "person",
-            "strict": True,
-            "schema": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string", "minLength": 1},
-                    "age": {"type": "number", "minimum": 0, "maximum": 130},
-                },
-                "required": ["name", "age"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    reasoning_effort="medium",
-)
-```
+    
+Responses
 
-```javascript
-const completion = await openai.chat.completions.create({
-  model: "gpt-5.6",
-  messages: [
-    {
-      role: "user",
-      content: "Jane, 54 years old",
-    },
-  ],
-  response_format: {
-    type: "json_schema",
-    json_schema: {
+    Structured Outputs
+
+```typescript
+const response = await openai.responses.create({
+  model: "gpt-6.3-astra",
+  input: "Jane, 54 years old",
+  text: {
+    format: {
+      type: "json_schema",
       name: "person",
       strict: true,
       schema: {
@@ -652,25 +1742,202 @@ const completion = await openai.chat.completions.create({
       },
     },
   },
-  reasoning_effort: "medium",
 });
 ```
 
-  
+```python
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    input="Jane, 54 years old",
+    text={
+        "format": {
+            "type": "json_schema",
+            "name": "person",
+            "strict": True,
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "minLength": 1},
+                    "age": {"type": "number", "minimum": 0, "maximum": 130},
+                },
+                "required": ["name", "age"],
+                "additionalProperties": False,
+            },
+        }
+    },
+)
+```
 
-  
+```go
+package main
 
-    
-Responses
+import (
+	"context"
+	"fmt"
 
-    Structured Outputs
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"name": map[string]any{"type": "string", "minLength": 1},
+			"age":  map[string]any{"type": "number", "minimum": 0, "maximum": 130},
+		},
+		"required":             []string{"name", "age"},
+		"additionalProperties": false,
+	}
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Jane, 54 years old")},
+		Text: responses.ResponseTextConfigParam{Format: responses.ResponseFormatTextConfigUnionParam{
+			OfJSONSchema: &responses.ResponseFormatTextJSONSchemaConfigParam{Name: "person", Schema: schema, Strict: openai.Bool(true)},
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig;
+import com.openai.models.responses.ResponseTextConfig;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Jane, 54 years old")
+        .text(
+            ResponseTextConfig.builder()
+                .format(
+                    ResponseFormatTextJsonSchemaConfig.builder()
+                        .name("person")
+                        .strict(true)
+                        .schema(
+                            ResponseFormatTextJsonSchemaConfig.Schema.builder()
+                                .putAdditionalProperty("type", JsonValue.from("object"))
+                                .putAdditionalProperty(
+                                    "properties",
+                                    JsonValue.from(
+                                        Map.of(
+                                            "name",
+                                            Map.of("type", "string", "minLength", 1),
+                                            "age",
+                                            Map.of(
+                                                "type", "number", "minimum", 0, "maximum",
+                                                130))))
+                                .putAdditionalProperty(
+                                    "required", JsonValue.from(List.of("name", "age")))
+                                .putAdditionalProperty(
+                                    "additionalProperties", JsonValue.from(false))
+                                .build())
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+BinaryData schema = BinaryData.FromString(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "age": { "type": "number", "minimum": 0, "maximum": 130 }
+      },
+      "required": ["name", "age"],
+      "additionalProperties": false
+    }
+    """
+);
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    TextOptions = new ResponseTextOptions
+    {
+        TextFormat = ResponseTextFormat.CreateJsonSchemaFormat(
+            "person",
+            schema,
+            jsonSchemaIsStrict: true
+        ),
+    },
+};
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem("Jane, 54 years old")
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+schema = {
+  type: "object",
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1
+    },
+    age: {
+      type: "number",
+      minimum: 0,
+      maximum: 130
+    }
+  },
+  required: ["name", "age"],
+  additionalProperties: false
+}
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "Jane, 54 years old",
+  text: {
+    format: {
+      type: :json_schema,
+      name: "person",
+      strict: true,
+      schema: schema
+    }
+  }
+)
+
+puts(response.output_text)
+```
 
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-  "model": "gpt-5.6",
+  "model": "gpt-6.3-astra",
   "input": "Jane, 54 years old",
   "text": {
     "format": {
@@ -701,59 +1968,6 @@ curl https://api.openai.com/v1/responses \
 }'
 ```
 
-```python
-response = client.responses.create(
-    model="gpt-5.6",
-    input="Jane, 54 years old",
-    text={
-        "format": {
-            "type": "json_schema",
-            "name": "person",
-            "strict": True,
-            "schema": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string", "minLength": 1},
-                    "age": {"type": "number", "minimum": 0, "maximum": 130},
-                },
-                "required": ["name", "age"],
-                "additionalProperties": False,
-            },
-        }
-    },
-)
-```
-
-```javascript
-const response = await openai.responses.create({
-  model: "gpt-5.6",
-  input: "Jane, 54 years old",
-  text: {
-    format: {
-      type: "json_schema",
-      name: "person",
-      strict: true,
-      schema: {
-        type: "object",
-        properties: {
-          name: {
-            type: "string",
-            minLength: 1,
-          },
-          age: {
-            type: "number",
-            minimum: 0,
-            maximum: 130,
-          },
-        },
-        required: ["name", "age"],
-        additionalProperties: false,
-      },
-    },
-  },
-});
-```
-
 
 
 ### 7. Update streaming consumers
@@ -767,11 +1981,11 @@ For text streaming, listen for events such as:
 - `response.completed`
 - `error`
 
-Function-calling streams can also emit events such as `response.function_call_arguments.delta` and `response.function_call_arguments.done`. See the [streaming Responses guide](https://developers.openai.com/api/docs/guides/streaming-responses?api-mode=responses) and [Responses streaming events reference](https://developers.openai.com/api/reference/resources/responses).
+Function-calling streams can also emit events such as `response.function_call_arguments.delta` and `response.function_call_arguments.done`. See the [streaming Responses guide](https://developers.openai.com/api/docs/guides/streaming-responses.md?api-mode=responses) and [Responses streaming events reference](https://developers.openai.com/api/reference/resources/responses/streaming-events).
 
 ### 8. Upgrade to native tools
 
-If your application has use cases that would benefit from OpenAI's native [tools](https://developers.openai.com/api/docs/guides/tools), you can update your tool calls to use OpenAI's tools out of the box.
+If your application has use cases that would benefit from OpenAI's native [tools](https://developers.openai.com/api/docs/guides/tools.md), you can update your tool calls to use OpenAI's tools out of the box.
 
 
 
@@ -779,17 +1993,21 @@ Chat Completions
 
     With Chat Completions, you cannot use OpenAI-hosted tools natively and have
     to write your own tool integration.
+    This example uses GPT-5.6 Terra with reasoning disabled. GPT-6 Astra and
+    [GPT-6.1 Sol](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md#gpt-61-sol)
+    require the Responses API for tool calling.
     Web search tool
 
-```javascript
-async function web_search(query) {
+```typescript
+async function web_search(query: string) {
   const res = await fetch(`https://api.example.com/search?q=${query}`);
   const data = await res.json();
   return data.results;
 }
 
 const completion = await client.chat.completions.create({
-  model: "gpt-5.6",
+  model: "gpt-5.6-terra",
+  reasoning_effort: "none",
   messages: [
     { role: "system", content: "You are a helpful assistant." },
     { role: "user", content: "Who is the current president of France?" },
@@ -818,7 +2036,8 @@ def web_search(query):
 
 
 completion = client.chat.completions.create(
-    model="gpt-5.6",
+    model="gpt-5.6-terra",
+    reasoning_effort="none",
     messages=[
         {"role": "system", "content": "You are a helpful assistant."},
         {"role": "user", "content": "Who is the current president of France?"},
@@ -835,6 +2054,181 @@ completion = client.chat.completions.create(
         }
     ],
 )
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	completion, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{
+		Model: "gpt-5.6-terra",
+		Messages: []openai.ChatCompletionMessageParamUnion{
+			openai.SystemMessage("You are a helpful assistant."),
+			openai.UserMessage("Who is the current president of France?"),
+		},
+		Functions: []openai.ChatCompletionNewParamsFunction{{
+			Name:        "web_search",
+			Description: openai.String("Search the web for information"),
+			Parameters: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{"query": map[string]any{"type": "string"}},
+				"required":   []string{"query"},
+			},
+		}},
+		ReasoningEffort: shared.ReasoningEffortNone,
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(completion.Choices[0].Message)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.FunctionParameters;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import java.util.List;
+import java.util.Map;
+
+ChatCompletionCreateParams params =
+    ChatCompletionCreateParams.builder()
+        .model("gpt-5.6-terra")
+        .reasoningEffort(ReasoningEffort.NONE)
+        .addSystemMessage("You are a helpful assistant.")
+        .addUserMessage("Who is the current president of France?")
+        .addFunction(
+            ChatCompletionCreateParams.Function.builder()
+                .name("web_search")
+                .description("Search the web for information")
+                .parameters(
+                    FunctionParameters.builder()
+                        .putAdditionalProperty("type", JsonValue.from("object"))
+                        .putAdditionalProperty(
+                            "properties",
+                            JsonValue.from(Map.of("query", Map.of("type", "string"))))
+                        .putAdditionalProperty("required", JsonValue.from(List.of("query")))
+                        .build())
+                .build())
+        .build();
+
+client.chat().completions().create(params).choicesOrThrow().stream()
+    .map(choice -> choice.messageOrThrow())
+    .forEach(System.out::println);
+```
+
+```csharp
+using System.Text.Json;
+using OpenAI.Chat;
+#pragma warning disable OPENAI001, CS0618
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
+    ?? throw new InvalidOperationException("Set OPENAI_API_KEY before running this sample.");
+string model = "gpt-5.6-terra";
+ChatClient client = new(model, key);
+
+ChatCompletionOptions options = new()
+{
+    ReasoningEffortLevel = ChatReasoningEffortLevel.None,
+};
+// The migration guide shows the legacy functions API, without executing web search.
+options.Functions.Add(
+    new ChatFunction("web_search")
+    {
+        FunctionDescription = "Search the web for information",
+        FunctionParameters = BinaryData.FromString(
+            """
+            {
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string" }
+                },
+                "required": ["query"]
+            }
+            """
+        )
+    }
+);
+
+ChatCompletion completion = await client.CompleteChatAsync(
+    [
+        new SystemChatMessage("You are a helpful assistant."),
+        new UserChatMessage("Who is the current president of France?"),
+    ],
+    options
+);
+
+if (completion.FunctionCall is ChatFunctionCall call)
+{
+    if (call.FunctionName != "web_search")
+    {
+        throw new InvalidOperationException("Received an unexpected function call.");
+    }
+    using JsonDocument arguments = JsonDocument.Parse(call.FunctionArguments);
+    if (arguments.RootElement.ValueKind != JsonValueKind.Object
+        || !arguments.RootElement.TryGetProperty("query", out JsonElement query)
+        || query.ValueKind != JsonValueKind.String)
+    {
+        throw new InvalidDataException("web_search requires a string query argument.");
+    }
+    Console.WriteLine($"{call.FunctionName}({arguments.RootElement.GetRawText()})");
+}
+if (!string.IsNullOrEmpty(completion.Refusal))
+{
+    throw new InvalidOperationException(completion.Refusal);
+}
+foreach (ChatMessageContentPart part in completion.Content)
+{
+    Console.WriteLine(part.Text);
+}
+
+#pragma warning restore OPENAI001, CS0618
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+completion = client.chat.completions.create(
+  model: "gpt-5.6-terra",
+  reasoning_effort: :none,
+  messages: [
+    {
+      role: :system,
+      content: "You are a helpful assistant."
+    },
+    {
+      role: :user,
+      content: "Who is the current president of France?"
+    }
+  ],
+  functions: [
+    {
+      name: "web_search",
+      description: "Search the web for information",
+      parameters: {
+        type: "object",
+        properties: { query: { type: "string" } },
+        required: ["query"]
+      }
+    }
+  ]
+)
+
+puts(completion.choices.fetch(0).message)
 ```
 
 ```bash
@@ -854,9 +2248,9 @@ Responses
     With Responses, you can specify the tools that you want the model to use.
     Web search tool
 
-```javascript
+```typescript
 const answer = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "Who is the current president of France?",
   tools: [{ type: "web_search" }],
 });
@@ -866,7 +2260,7 @@ console.log(answer.output_text);
 
 ```python
 answer = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input="Who is the current president of France?",
     tools=[{"type": "web_search"}],
 )
@@ -874,12 +2268,90 @@ answer = client.responses.create(
 print(answer.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Who is the current president of France?")},
+		Tools: []responses.ToolUnionParam{
+			responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.WebSearchTool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Who is the current president of France?")
+        .addTool(WebSearchTool.builder().type(WebSearchTool.Type.WEB_SEARCH).build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CreateResponseOptions options = new() { Model = "gpt-6.3-astra" };
+options.Tools.Add(ResponseTool.CreateWebSearchTool());
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem("Who is the current president of France?")
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "Who is the current president of France?",
+  tools: [{ type: :web_search }]
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl https://api.openai.com/v1/responses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "input": "Who is the current president of France?",
     "tools": [{"type": "web_search"}]
   }'
@@ -903,7 +2375,7 @@ Watch for these issues when moving code from Chat Completions to Responses:
 
 Chat Completions remains supported, so you can migrate one user flow at a time.
 
-- [ ] Start with a simple text-generation flow.
+- [ ] Start with a text-generation flow.
 - [ ] Update the endpoint, request body, and output handling.
 - [ ] Decide whether the flow uses `previous_response_id`, manual Item replay, or the Conversations API.
 - [ ] If the flow is stateless or ZDR, add `store: false` and include encrypted reasoning items when reasoning context must continue across turns.
@@ -917,6 +2389,6 @@ We recommend migrating all flows to the Responses API over time to take advantag
 
 ## Assistants API
 
-Based on developer feedback from the [Assistants API](https://developers.openai.com/api/reference/resources/beta/subresources/assistants) beta, we've incorporated key improvements into the Responses API to make it more flexible, faster, and easier to use. The Responses API represents the future direction for building agents on OpenAI.
+Based on developer feedback from the [Assistants API](https://developers.openai.com/api/docs/assistants/migration.md) beta, we've incorporated key improvements into the Responses API to make it more flexible, faster, and easier to use. The Responses API represents the future direction for building agents on OpenAI.
 
-We now have Assistant-like and Thread-like objects in the Responses API. Learn more in the [migration guide](https://developers.openai.com/api/docs/assistants/migration). As of August 26, 2025, we're deprecating the Assistants API, with a sunset date of August 26, 2026.
+The Assistants API was officially sunset on August 26, 2026, and is no longer available. Follow the [migration guide](https://developers.openai.com/api/docs/assistants/migration.md) to update your integration to the Responses API.

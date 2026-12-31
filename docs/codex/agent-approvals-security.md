@@ -8,33 +8,97 @@ This page covers how to operate Codex safely, including sandboxing, approvals,
   and network access. If you are looking for Codex Security, the product for
   scanning connected GitHub repositories, see [Codex Security](https://learn.chatgpt.com/docs/security).
 
-By default, the agent runs with network access turned off. Locally, Codex uses an OS-enforced sandbox that limits what it can touch (typically to the current workspace), plus an approval policy that controls when it must stop and ask you before acting.
+By default, the agent runs with network access turned off. Locally, Codex uses an OS-enforced sandbox that limits access to files and network resources. Your approval settings determine when Codex needs permission and who reviews the request.
 
 For a high-level explanation of how sandboxing works across the ChatGPT desktop app,
 Codex CLI, and IDE extension, see [sandboxing](https://learn.chatgpt.com/docs/sandboxing).
 For a broader enterprise security overview, see the [Codex security white paper](https://trust.openai.com/?itemUid=382f924d-54f3-43a8-a9df-c39e6c959958&source=click).
 
+## Migrate from the retired `untrusted` approval policy
+
+Codex and ChatGPT no longer support `approval_policy = "untrusted"`.
+The retired setting can prevent either client from starting. Remove it from
+user or project configuration, profile files, startup scripts, and managed
+defaults. For interactive, read-only use:
+
+```toml
+sandbox_mode = "read-only"
+approval_policy = "on-request"
+```
+
+Or run `codex --sandbox read-only --ask-for-approval on-request`.
+
+With `on-request`, commands allowed by the sandbox can run without approval,
+read accessible files, and use network access if enabled.
+
+To preserve the stricter command-approval rule, omit an explicit
+`approval_policy` and add a project entry to your user-level
+`~/.codex/config.toml`:
+
+```toml
+[projects."/path/to/project"]
+trust_level = "untrusted"
+```
+
+Commands then require approval unless an execution-policy rule allows them.
+This also disables project-local configuration. Explicitly setting `on-request`
+overrides the project-derived policy; managed `allowed_approval_policies` must
+include `untrusted` to permit it.
+
 ## Sandbox and approvals
+
+Local computer access with Work Cloud has separate local and cloud execution policies:
+
+- **Cloud execution:** Work cloud containers use existing Work Cloud policies.
+- **Local execution:** Local execution requirements govern the connected computer. MDM and legacy managed-device requirements take precedence over Agent Security, which takes precedence over the device's system requirements file.
+
+For Work with local access and dots, supported Global policy applies to the shared cloud orchestrator when managed policy is enabled. Work cloud containers and dots cloud computers use their own execution configuration and requirements. Test local and cloud controls separately. Keep orchestrator controls, including approvals and web search, in Global. Use the controls for approval policies, approval reviewers, and web search modes where available. Use TOML for other supported fields. Check the [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) for the field list and execution scope before applying a Codex example to Local computer access with Work Cloud.
+
+Moving between desktop, web, and mobile does not grant access to another computer. Before enabling sync or expanding access, review the Agent Security baseline and test an allowed and a blocked action in each execution environment. See [Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration).
 
 Codex security controls come from two layers that work together:
 
 - **Sandbox mode**: What Codex can do technically (for example, where it can write and whether it can reach the network) when it executes model-generated commands.
-- **Approval policy**: When Codex must ask you before it executes an action (for example, leaving the sandbox, using the network, or running commands outside a trusted set).
+- **Approval policy**: When Codex needs approval to run a command, access the network, or act outside the sandbox. You can review requests yourself or use [Auto-review](#automatic-approval-reviews) for eligible requests.
 
 Codex uses different sandbox modes depending on where you run it:
 
-- **Codex cloud**: Runs in isolated OpenAI-managed containers, preventing access to your host system or unrelated data. Uses a two-phase runtime model: setup runs before the agent phase and can access the network to install specified dependencies, then the agent phase runs offline by default unless you enable internet access for that environment. Secrets configured for cloud environments are available only during setup and are removed before the agent phase starts.
+- **[Codex Cloud (Legacy)](https://learn.chatgpt.com/docs/environments/cloud-environment)**: Runs in isolated OpenAI-managed containers, preventing access to your host system or unrelated data. Uses a two-phase runtime model: setup runs before the agent phase and can access the network to install specified dependencies, then the agent phase runs offline by default unless you enable internet access for that environment. Secrets configured for cloud environments are available only during setup and are removed before the agent phase starts.
+- **Current Codex Cloud**: See [environment variables and network secrets](https://learn.chatgpt.com/docs/environments/cloud-environments#environment-variables-and-secrets) for how credentials are handled during setup and tasks.
 - **Codex CLI / IDE extension**: OS-level mechanisms enforce sandbox policies. Defaults include no network access and write permissions limited to the active workspace. You can configure the sandbox, approval policy, and network settings based on your risk tolerance.
 
 In the `Auto` preset (for example, `--sandbox workspace-write --ask-for-approval on-request`), Codex can read files, make edits, and run commands in the working directory automatically.
 
 Codex asks for approval to edit files outside the workspace or to run commands that require network access. If you want to chat or plan without making changes, switch to `read-only` mode with the `/permissions` command.
 
-Codex can also elicit approval for app (connector) tool calls that advertise side effects, even when the action isn't a shell command or file change. Destructive app/MCP tool calls always require approval when the tool advertises a destructive annotation, even if it also advertises other hints (for example, read-only hints).
+Codex can also elicit approval for app (connector) tool calls that advertise side effects, even when the action isn't a shell command or file change. Destructive app/MCP tool calls always require approval when the tool advertises a destructive annotation (unless the tool advertises a read annotation, which takes priority).
 
-## Network access <ElevatedRiskBadge class="ml-2" />
+## Safety monitoring and paused tasks
 
-For Codex cloud, see [agent internet access](https://learn.chatgpt.com/docs/cloud/internet-access) to enable full internet access or a domain allow list.
+GPT-6 Astra includes safety monitoring in Codex and ChatGPT. Monitoring
+runs asynchronously and can pause a task if it detects potentially unsafe model
+behavior. A pause can arrive after the activity that triggered it; monitoring
+doesn't replace sandboxing, permissions, or review of the result.
+
+If a task pauses, read the notice and review the findings when available. Resume
+only after checking that the task can safely continue. If the notice says the
+task has ended or doesn't offer an option to resume, you can't resume from that
+surface.
+
+| GPT-6 Astra surface and data controls                                                              | Findings and resume                                       |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Codex and ChatGPT clients with the findings and resume flow, without the data controls listed here | Review the findings before resuming.                      |
+| Codex CLI and mobile                                                                               | Full findings and resume aren't available. The task ends. |
+| Zero data retention, Modified Abuse Monitoring, or non-US data storage residency                   | Full findings and resume aren't available. The task ends. |
+
+Safety monitoring evaluates model behavior during a task.
+[Automatic approval review](https://learn.chatgpt.com/docs/sandboxing/auto-review) evaluates individual actions that
+already require approval before those actions run. An action approved by
+automatic approval review can still be part of a task that monitoring later pauses.
+
+## Network access<ElevatedRiskBadge class="ml-2"></ElevatedRiskBadge>
+
+For current Codex Cloud network settings, see [Connect to services](https://learn.chatgpt.com/docs/environments/cloud-environments#connect-to-services). For Codex Cloud (Legacy), see [agent internet access](https://learn.chatgpt.com/docs/cloud/internet-access) to enable full internet access or a domain allow list.
 
 For the ChatGPT desktop app, Codex CLI, or IDE extension, the default `workspace-write` sandbox mode keeps network access turned off unless you enable it in your configuration:
 
@@ -45,10 +109,15 @@ network_access = true
 
 ### Network isolation
 
+On supported managed Codex Cloud execution paths, Agent Security requirements constrain command networking. Codex Cloud environment internet settings apply separately. An allowed domain in Agent Security does not override a restriction in the Cloud environment's internet settings. These command-network controls do not, by themselves, disable hosted web search, apps, or MCP. ChatGPT Cloud has separate capability permissions and does not inherit these Agent Security requirements.
+
+A managed command allowlist applies to commands using the managed proxy. Where policy permits full sandbox escalation and it is approved, that execution can bypass the command proxy. A narrow network grant is different from full sandbox escalation. Configure enforced approval and sandbox requirements for the intended boundary, and test both ordinary and escalated commands. See [Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration#configure-network-access-requirements).
+
 Network access is controlled through destination rules that apply to scripts,
 programs, and subprocesses spawned by commands. When command network access is
 already enabled, turn on the `network_proxy` feature to constrain that traffic
-to the network policy you configure.
+to the network policy you configure. Adding domain rules does not enable the
+proxy by itself.
 
 ```toml
 [features.network_proxy]
@@ -79,6 +148,30 @@ network access by itself. Use `sandbox_workspace_write.network_access` with
   outbound access.
 - Network on + `network_proxy` on: network stays on, and outbound traffic is
   constrained by the configured network policy.
+
+The proxy feature also applies to [permission profiles](https://learn.chatgpt.com/docs/permissions#network-permissions).
+A profile's `network.enabled = true` grants command network access, while
+`features.network_proxy = true` activates enforcement of that profile's domain
+rules:
+
+```toml
+default_permissions = "project-edit"
+
+[features]
+network_proxy = true
+
+[permissions.project-edit]
+extends = ":workspace"
+
+[permissions.project-edit.network]
+enabled = true
+
+[permissions.project-edit.network.domains]
+"api.openai.com" = "allow"
+```
+
+If you omit the proxy feature in this example, commands have direct network
+access and the `api.openai.com` allow rule does not restrict their destinations.
 
 Admin-managed `experimental_network` requirements are separate from the user
 feature toggle. They can configure and start sandboxed networking without
@@ -150,7 +243,26 @@ so sandboxed networking does not become a remote bridge into local daemons.
 | `dangerously_allow_non_loopback_proxy` | `false` | Keeps listener endpoints on loopback unless you deliberately expose them beyond localhost.                                                                                            |
 | `dangerously_allow_all_unix_sockets`   | `false` | Keeps Unix socket access allowlist-based unless you deliberately bypass that protection.                                                                                              |
 
-You can also control the [web search tool](https://platform.openai.com/docs/guides/tools-web-search) without granting full network access to spawned commands. Codex defaults to using a web search cache to access results. The cache is an OpenAI-maintained index of web results, so cached mode returns pre-indexed results instead of fetching live pages. This reduces exposure to prompt injection from arbitrary live content, but you should still treat web results as untrusted. If you are using `--yolo` or another [full access sandbox setting](#common-sandbox-and-approval-combinations), web search defaults to live results. Use `--search` or set `web_search = "live"` to allow live browsing, or set it to `"disabled"` to turn the tool off:
+### Traffic outside the command network proxy
+
+The network proxy filters scripts, programs, and child processes that run
+inside the local command sandbox. It does not filter web search, app or
+connector tool calls, MCP server connections, browser or Computer Use activity,
+Codex cloud tasks, or the client's model and authentication requests. These
+surfaces use separate service connections, feature settings, workspace
+policies, or environment controls.
+
+Browser tools separately check managed network denies and exclusive allowlists
+before accessing an origin. Browser origin policies can further restrict site
+access, uploads, downloads, and developer tools. See
+[managed browser controls](https://learn.chatgpt.com/docs/enterprise/managed-configuration#control-browser-and-computer-use).
+
+For managed users, combine command network policy with controls such as
+`allowed_web_search_modes`, approved `mcp_servers`, and feature requirements
+for apps, plugins, browsers, or Computer Use. See
+[Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration).
+
+You can also control the [web search tool](https://platform.openai.com/docs/guides/tools-web-search) without granting full network access to spawned commands. Codex defaults to using a web search cache to access results. The cache is an OpenAI-maintained index of web results, so cached mode returns pre-indexed results instead of fetching live pages. This reduces exposure to prompt injection from arbitrary live content. Treat web results as untrusted. If you are using `--yolo` or another [full access sandbox setting](#common-sandbox-and-approval-combinations), web search defaults to live results. Use `--search` or set `web_search = "live"` to allow live browsing, or set it to `"disabled"` to turn the tool off:
 
 ```toml
 web_search = "cached"  # default
@@ -182,6 +294,7 @@ In the default `workspace-write` sandbox policy, writable roots still include pr
 - If `<writable_root>/.git` is a pointer file (`gitdir: ...`), the resolved Git directory path is also protected as read-only.
 - `<writable_root>/.agents` is protected as read-only when it exists as a directory.
 - `<writable_root>/.codex` is protected as read-only when it exists as a directory.
+- `<writable_root>/.aws` is protected as read-only when it exists as a directory.
 - Protection is recursive, so everything under those paths is read-only.
 
 ### Run without approval prompts
@@ -196,16 +309,21 @@ For a middle ground, `approval_policy = { granular = { ... } }` lets you keep sp
 
 ### Automatic approval reviews
 
-By default, approval requests route to you:
+In the ChatGPT desktop app, **Approve for me** sends eligible requests to a
+separate AI reviewer. See [Permissions](https://learn.chatgpt.com/docs/permission-modes) for the
+desktop default.
+
+To review requests yourself, select **Ask for approval** beneath the composer
+or set the reviewer in `config.toml`.
 
 ```toml
 approvals_reviewer = "user"
 ```
 
-Automatic approval reviews apply when approvals are interactive, such as
+Auto-review applies when approvals are interactive, such as
 `approval_policy = "on-request"` or a granular approval policy. Set
 `approvals_reviewer = "auto_review"` to route eligible approval requests
-through a reviewer agent before Codex runs the request:
+through a reviewer agent before Codex runs the action.
 
 ```toml
 approval_policy = "on-request"
@@ -216,55 +334,46 @@ For the full reviewer lifecycle, trigger conditions, configuration precedence,
 and failure behavior, see
 [Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review).
 
-The reviewer evaluates only actions that already need approval, such as sandbox
-escalations, blocked network requests, `request_permissions` prompts, or
-side-effecting app and MCP tool calls. Actions that stay inside the sandbox
-continue without an extra review step.
+The reviewer can check requests to run commands outside the sandbox, access
+the network, or use app and MCP tools. It can also review `request_permissions`
+prompts. A command rule can require review inside the sandbox.
 
 The reviewer policy checks for data exfiltration, credential probing, persistent
 security weakening, and destructive actions. Low-risk and medium-risk actions
 can proceed when policy allows them. The policy denies critical-risk actions.
 High-risk actions require enough user authorization and no matching deny rule.
-Prompt-build, review-session, and parse failures fail closed. Timeouts are
-surfaced separately, but the action still does not run.
+If Codex can't complete a review or interpret the result, the action doesn't
+run. Codex reports timeouts separately.
 
-The [default reviewer policy](https://github.com/openai/codex/blob/main/codex-rs/core/src/guardian/policy.md)
-is in the open-source Codex repository. Enterprises can replace its
-tenant-specific section with `guardian_policy_config` in managed requirements.
-Local `[auto_review].policy` text is also supported, but managed requirements
-take precedence. For setup details, see
-[Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration#configure-automatic-review-policy).
+To replace the policy locally or across an organization, see
+[Auto-review configuration](https://learn.chatgpt.com/docs/sandboxing/auto-review#configuration).
 
-In the ChatGPT desktop app, these reviews appear as automatic review items with a status
-such as Reviewing, Approved, Denied, Aborted, or Timed out. They can also
-include a risk level and user-authorization assessment for the reviewed
-request.
+In the ChatGPT desktop app, check the action in the chat for the review
+decision. For example, you might see **Auto-review approved**, **Auto-review
+denied**, or **Auto-review timed out**.
 
-Automatic review uses extra model calls, so it can add to Codex usage. Admins
-can constrain it with `allowed_approvals_reviewers`.
+Admins can [set a default reviewer or require manual or automatic
+review](https://learn.chatgpt.com/docs/enterprise/managed-configuration#configure-auto-review-policy).
 
 ### Common sandbox and approval combinations
 
-| Intent                                                            | Flags / config                                                                                                                      | Effect                                                                                                                                           |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Auto (preset)                                                     | _no flags needed_ or `--sandbox workspace-write --ask-for-approval on-request`                                                      | Codex can read files, make edits, and run commands in the workspace. Codex requires approval to edit outside the workspace or to access network. |
-| Safe read-only browsing                                           | `--sandbox read-only --ask-for-approval on-request`                                                                                 | Codex can read files and answer questions. Codex requires approval to make edits, run commands, or access network.                               |
-| Read-only non-interactive (CI)                                    | `--sandbox read-only --ask-for-approval never`                                                                                      | Codex can only read files; never asks for approval.                                                                                              |
-| Automatically edit but ask for approval to run untrusted commands | `--sandbox workspace-write --ask-for-approval untrusted`                                                                            | Codex can read and edit files but asks for approval before running untrusted commands.                                                           |
-| Auto-review mode                                                  | `--sandbox workspace-write --ask-for-approval on-request -c approvals_reviewer=auto_review` or `approvals_reviewer = "auto_review"` | Same sandbox boundary as standard on-request mode, but eligible approval requests are reviewed by Auto-review instead of surfacing to the user.  |
-| Dangerous full access                                             | `--dangerously-bypass-approvals-and-sandbox` (alias: `--yolo`)                                                                      | <ElevatedRiskBadge /> No sandbox; no approvals _(not recommended)_                                                                               |
+| Intent                         | Flags / config                                                                                                                      | Effect                                                                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Auto (preset)                  | _no flags needed_ or `--sandbox workspace-write --ask-for-approval on-request`                                                      | Codex can read files, make edits, and run commands in the workspace. Codex requires approval to edit outside the workspace or to access network. |
+| Safe read-only browsing        | `--sandbox read-only --ask-for-approval on-request`                                                                                 | Codex can read files and run commands within the read-only sandbox. Actions outside the sandbox can require approval.                            |
+| Read-only non-interactive (CI) | `--sandbox read-only --ask-for-approval never`                                                                                      | Codex can read files and run commands within the read-only sandbox; it never asks for approval.                                                  |
+| Auto-review mode               | `--sandbox workspace-write --ask-for-approval on-request -c approvals_reviewer=auto_review` or `approvals_reviewer = "auto_review"` | Same sandbox boundary as standard on-request mode, but eligible approval requests are reviewed by Auto-review instead of surfacing to the user.  |
+| Dangerous full access          | `--dangerously-bypass-approvals-and-sandbox` (alias: `--yolo`)                                                                      | <ElevatedRiskBadge /> No sandbox; no approvals _(not recommended)_                                                                               |
 
-For non-interactive runs, use `codex exec --sandbox workspace-write`; Codex keeps older `codex exec --full-auto` invocations as a deprecated compatibility path and prints a warning.
-
-With `--ask-for-approval untrusted`, Codex runs only known-safe read operations automatically. Commands that can mutate state or trigger external execution paths (for example, destructive Git operations or Git output/config-override flags) require approval.
+For non-interactive runs, use `codex exec --sandbox workspace-write`.
 
 #### Configuration in `config.toml`
 
 For the broader configuration workflow, see [Config basics](https://learn.chatgpt.com/docs/config-file/config-basic), [Advanced Config](https://learn.chatgpt.com/docs/config-file/config-advanced#approval-policies-and-sandbox-modes), and the [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference).
 
 ```toml
-# Always ask for approval mode
-approval_policy = "untrusted"
+# Interactive approvals with a read-only sandbox
+approval_policy = "on-request"
 sandbox_mode    = "read-only"
 allow_login_shell = false # optional hardening: disallow login shells for shell-based tools
 
@@ -317,7 +426,7 @@ Codex enforces the sandbox differently depending on your OS:
 
 - **macOS** uses Seatbelt policies and runs commands using `sandbox-exec` with a profile (`-p`) that corresponds to the `--sandbox` mode you selected. When restricted read access enables platform defaults, Codex appends a curated macOS platform policy (instead of broadly allowing `/System`) to preserve common tool compatibility.
 - **Linux** uses `bwrap` plus `seccomp` by default.
-- **Windows** uses the Linux sandbox implementation when running in [Windows Subsystem for Linux 2 (WSL2)](https://learn.chatgpt.com/docs/windows/wsl). WSL1 was supported through Codex `0.114`; starting in `0.115`, the Linux sandbox moved to `bwrap`, so WSL1 is no longer supported. When running natively on Windows, Codex uses a [Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox#windows-sandbox) implementation.
+- **Windows** supports [MXC](https://learn.chatgpt.com/docs/windows/windows-sandbox#windows-sandbox), with `elevated` and `unelevated` as legacy fallbacks. In [Windows Subsystem for Linux 2 (WSL2)](https://learn.chatgpt.com/docs/windows/wsl), Codex uses the Linux sandbox implementation. WSL1 was supported through Codex `0.114`; starting in `0.115`, the Linux sandbox moved to `bwrap`, so WSL1 is no longer supported.
 
 If you use the Codex IDE extension on Windows, it supports WSL2 directly. Set the following in your VS Code settings to keep the agent inside WSL2 whenever it's available:
 
@@ -329,15 +438,14 @@ If you use the Codex IDE extension on Windows, it supports WSL2 directly. Set th
 
 This ensures the IDE extension inherits Linux sandbox semantics for commands, approvals, and filesystem access even when the host OS is Windows. Learn more in the [WSL guide](https://learn.chatgpt.com/docs/windows/wsl).
 
-When running natively on Windows, configure the native sandbox mode in `config.toml`:
+When running on Windows, prefer MXC when the device and policy support it by setting this in `config.toml`:
 
 ```toml
-[windows]
-sandbox = "unelevated" # or "elevated"
-# sandbox_private_desktop = true  # default; set false only for compatibility
+[features]
+prefer_mxc = true
 ```
 
-See the [Windows setup guide](https://learn.chatgpt.com/docs/windows/windows-sandbox#windows-sandbox) for details.
+Keep a permitted legacy implementation in `windows.sandbox` for fallback. See the [Windows setup guide](https://learn.chatgpt.com/docs/windows/windows-sandbox#enable-mxc) for configuration and compatibility limits.
 
 When you run Linux in a containerized environment such as Docker, the sandbox may not work if the host or container configuration blocks the namespace, setuid `bwrap`, or `seccomp` operations that Codex needs.
 
@@ -347,43 +455,12 @@ In that case, configure your Docker container to provide the isolation you need,
 
 If your host cannot run the Linux sandbox directly, or if your organization already standardizes on containerized development, run Codex with Dev Containers and let Docker provide the outer isolation boundary. This works with Visual Studio Code Dev Containers and compatible tools.
 
-Use the [Codex secure devcontainer example](https://github.com/openai/codex/tree/main/.devcontainer) as a reference implementation. The example installs Codex, common development tools, `bubblewrap`, and firewall-based outbound controls.
-
 Devcontainers provide substantial protection, but they do not prevent every
   attack. If you run Codex with `--sandbox danger-full-access` or
   `--dangerously-bypass-approvals-and-sandbox` inside the container, a malicious
   project can exfiltrate anything available inside the devcontainer, including
   Codex credentials. Use this pattern only with trusted repositories, and
   monitor Codex activity as you would in any other elevated environment.
-
-The reference implementation includes:
-
-- an Ubuntu 24.04 base image with Codex and common development tools installed;
-- an allowlist-driven firewall profile for outbound access;
-- VS Code settings and extension recommendations for reopening the workspace in a container;
-- persistent mounts for command history and Codex configuration;
-- `bubblewrap`, so Codex can still use its Linux sandbox when the container grants the needed capabilities.
-
-To try it:
-
-1. Install Visual Studio Code and the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
-2. Copy the Codex example `.devcontainer` setup into your repository, or start from the Codex repository directly.
-3. In VS Code, run **Dev Containers: Open Folder in Container...** and select `.devcontainer/devcontainer.secure.json`.
-4. After the container starts, open a terminal and run `codex`.
-
-You can also start the container from the CLI:
-
-```bash
-devcontainer up --workspace-folder . --config .devcontainer/devcontainer.secure.json
-```
-
-The example has three main pieces:
-
-- `.devcontainer/devcontainer.secure.json` controls container settings, capabilities, mounts, environment variables, and VS Code extensions.
-- `.devcontainer/Dockerfile.secure` defines the Ubuntu-based image and installed tools.
-- `.devcontainer/init-firewall.sh` applies the outbound network policy.
-
-The reference firewall is intentionally a starting point. If you depend on domain allowlisting for isolation, implement DNS rebinding and DNS refresh protections that fit your environment, such as TTL-aware refreshes or a DNS-aware firewall.
 
 Inside the container, choose one of these modes:
 

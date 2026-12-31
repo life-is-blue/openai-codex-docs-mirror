@@ -2,85 +2,170 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-Choosing the right model, whether [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol) or a smaller option like [`gpt-5.6-terra`](https://developers.openai.com/api/docs/models/gpt-5.6-terra), requires balancing **accuracy**, **latency**, and **cost**. This guide explains key principles to help you make informed decisions, along with a practical example.
+## Meet the models
 
-## Core principles
+- **GPT-6.3 Astra** (Coding, design, and research). Extend an existing app, turn a sketch into a 3D model, or test a study’s assumptions with code.
+- **GPT-6.2 Sol** (Efficient everyday work). Write and test code, draft clear documents, and complete multistep workflows across apps.
+- **GPT-6.1 Terra** (Visual reasoning and computer use). Navigate desktop apps, write concise summaries, and fix narrowly scoped bugs.
+- **GPT-6 Luna** (Frequent, bounded tasks). Edit existing files, extract fields, and triage routine requests.
 
-The principles for model selection are simple:
+Availability, tools, reasoning settings, and usage limits differ by product and
+model version. Check the [models available in ChatGPT](https://developers.openai.com/codex/models) or the
+[API model catalog](https://developers.openai.com/api/docs/models).
 
-- **Optimize for accuracy first:** Optimize for accuracy until you hit your accuracy target.
-- **Optimize for cost and latency second:** Then aim to maintain accuracy with the cheapest, fastest model possible.
 
-### 1. Focus on accuracy first
 
-Begin by setting a clear accuracy goal for your use case, where you're clear on the accuracy that would be "good enough" for this use case to go to production. You can accomplish this through:
 
-- **Setting a clear accuracy target:** Identify what your target accuracy statistic is going to be.
-  - For example, 90% of customer service calls need to be triaged correctly at the first interaction.
-- **Developing an evaluation dataset:** Create a dataset that allows you to measure the model's performance against these goals.
-  - To extend the example above, capture 100 interaction examples where we have what the user asked for, what the LLM triaged them to, what the correct triage should be, and whether this was correct or not.
-- **Using the most powerful model to optimize:** Start with the most capable model available to achieve your accuracy targets. Log all responses so we can use them for distillation of a smaller model.
-  - Use retrieval-augmented generation to optimize for accuracy
-  - Use fine-tuning to optimize for consistency and behavior
 
-During this process, collect prompt and completion pairs for use in evaluations, few-shot learning, or fine-tuning. This practice, known as **prompt baking**, helps you produce high-quality examples for future use.
 
-For more methods and tools here, see our [Accuracy Optimization Guide](https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy).
 
-#### Setting a realistic accuracy target
 
-Calculate a realistic accuracy target by evaluating the financial impact of model decisions. For example, in a fake news classification scenario:
+## How to think about models and reasoning effort
 
-- **Correctly classified news:** If the model classifies it correctly, it saves you the cost of a human reviewing it - let's assume **$50**.
-- **Incorrectly classified news:** If it falsely classifies a safe article or misses a fake news article, it may trigger a review process and possible complaint, which might cost us **$300**.
 
-Our news classification example would need **85.8%** accuracy to cover costs, so targeting 90% or more ensures an overall return on investment. Use these calculations to set an effective accuracy target based on your specific cost structures.
 
-### 2. Optimize cost and latency
 
-Cost and latency are considered secondary because if the model can’t hit your accuracy target then these concerns are moot. However, once you’ve got a model that works for your use case, you can take one of two approaches:
+- For most API workflows, start with **GPT-6.2 Sol** at medium reasoning effort.
+- Choose **GPT-6.3 Astra** to trace a bug across services, build an interface from a mockup, or test a research hypothesis with code.
+- Use **GPT-6 Luna** for small, repeatable tasks.
+- Choose **GPT-6.1 Terra** to interpret visual information, such as charts and screenshots.
 
-- **Compare with a smaller model zero- or few-shot:** Swap out the model for a smaller, cheaper one and test whether it maintains accuracy at the lower cost and latency point.
-- **Model distillation:** Fine-tune a smaller model using the data gathered during accuracy optimization.
+For tasks that need many rounds of testing, use [persistent reasoning](https://developers.openai.com/api/docs/guides/persistent-reasoning.md) in the Responses API instead of setting a fixed reasoning effort. This gives GPT-6.3 Astra up to 24 hours to work.
 
-Cost and latency are typically interconnected; reducing tokens and requests generally leads to faster processing.
 
-The main strategies to consider here are:
 
-- **Reduce requests:** Limit the number of necessary requests to complete tasks.
-- **Minimize tokens:** Lower the number of input tokens and optimize for shorter model outputs.
-- **Select a smaller model:** Use models that balance reduced costs and latency with maintained accuracy.
 
-To dive deeper into these, please refer to our guide on [latency optimization](https://developers.openai.com/api/docs/guides/latency-optimization).
 
-#### Exceptions to the rule
 
-Clear exceptions exist for these principles. If your use case is extremely cost or latency sensitive, establish thresholds for these metrics before beginning your testing, then remove the models that exceed those from consideration. Once benchmarks are set, these guidelines will help you refine model accuracy within your constraints.
+You can find more details on recommended tasks per model and reasoning effort below.
 
-## Practical example
+1. **GPT-6 Luna · Low**
 
-To demonstrate these principles, we'll develop a fake news classifier with the following target metrics. The experiment below uses historical GPT-4o-family results to show the workflow; for current evaluations, start with [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol) and compare against smaller or fine-tuned models.
+   Making small edits to files and extracting fields when the expected result is clear.
 
-- **Accuracy:** Achieve 90% correct classification
-- **Cost:** Spend less than $5 per 1,000 articles
-- **Latency:** Maintain processing time under 2 seconds per article
+2. **GPT-6 Luna · Extra high**
 
-### Experiments
+   Finding updates across apps, prioritizing follow-ups, and solving problems with clear constraints.
 
-We ran three experiments to reach our goal:
+3. **GPT-6.1 Terra · Medium**
 
-1. **Zero-shot:** Used `GPT-4o` with a basic prompt for 1,000 records, but missed the accuracy target.
-2. **Few-shot learning:** Included 5 few-shot examples, meeting the accuracy target but exceeding cost due to more prompt tokens.
-3. **Fine-tuned model:** Fine-tuned `GPT-4o-mini` with 1,000 labeled examples, meeting all targets with similar latency and accuracy but significantly lower costs.
+   Navigating desktop apps, updating records, and making focused fixes you can verify.
 
-| ID  | Method                                  | Accuracy | Accuracy target | Cost   | Cost target | Avg. latency | Latency target |
-| --- | --------------------------------------- | -------- | --------------- | ------ | ----------- | ------------ | -------------- |
-| 1   | gpt-4o zero-shot                        | 84.5%    |                 | $1.72  |             | < 1s         |                |
-| 2   | gpt-4o few-shot (n=5)                   | 91.5%    | ✓               | $11.92 |             | < 1s         | ✓              |
-| 3   | gpt-4o-mini fine-tuned w/ 1000 examples | 91.5%    | ✓               | $0.21  | ✓           | < 1s         | ✓              |
+4. **GPT-6.2 Sol · Medium**
 
-## Conclusion
+   Fixing bugs and adding features in an existing codebase, or drafting documents for review.
 
-By switching from `gpt-4o` to `gpt-4o-mini` with fine-tuning, we achieved **equivalent performance for less than 2%** of the cost, using only 1,000 labeled examples.
+5. **GPT-6.2 Sol · Extra high**
 
-This process is important - you often can’t jump right to fine-tuning because you don’t know whether fine-tuning is the right tool for the optimization you need, or you don’t have enough labeled examples. Start with [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol) to establish your accuracy target, then test smaller or fine-tuned models when cost and latency matter.
+   Working through multistep tasks that need testing and revision along the way.
+
+6. **GPT-6.3 Astra · Low**
+
+   Turning a clear brief into polished work that follows your existing style and conventions.
+
+7. **GPT-6.3 Astra · Medium**
+
+   Revising an app to match a mockup while keeping its existing features working.
+
+8. **GPT-6.3 Astra · Extra high**
+
+   Comparing conflicting studies and testing which assumptions could change your decision.
+
+**Model strengths**
+
+Ratings are estimates drawn on benchmarks and task reviews.
+
+Models ordered by estimated fit for each type of work
+
+| Type of work | Models from strongest fit to weakest fit |
+| --- | --- |
+| 3D and design | GPT-6.3 Astra (estimate), GPT-6.2 Sol (estimate), GPT-6.1 Terra (estimate), GPT-6 Luna (estimate) |
+| Software engineering | GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna |
+| Data analysis | GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna |
+| Creating deliverables | GPT-6.3 Astra (estimate), GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna |
+| Computer use | GPT-6.3 Astra (estimate), GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna |
+| Research decisions | GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna |
+
+## Find the right model for your workflow
+
+Choose a task and a priority to see a suggested model and reasoning effort.
+
+**Creating deliverables**
+
+| Task | Lower latency & costs | Balanced | Higher quality outputs |
+| --- | --- | --- | --- |
+| Make small edits to existing files | GPT-6 Luna · Low | GPT-6 Luna · Medium | GPT-6 Luna · High |
+| Create slides or spreadsheets | GPT-6 Luna · High | GPT-6.2 Sol · High | GPT-6.3 Astra · High |
+| Adapt existing content | GPT-6.1 Terra · Medium | GPT-6.2 Sol · Medium | GPT-6.2 Sol · High |
+| Create a coordinated set of files from input data | GPT-6.1 Terra · High | GPT-6.2 Sol · High | GPT-6.3 Astra · High |
+| Turn source material into a final output | GPT-6.2 Sol · Medium | GPT-6.2 Sol · High | GPT-6.3 Astra · High |
+| Create a high-quality, complex deliverable | GPT-6.2 Sol · High | GPT-6.3 Astra · High | GPT-6.3 Astra · Extra high |
+| Other | GPT-6.1 Terra · Medium | GPT-6.2 Sol · Medium | GPT-6.3 Astra · Medium |
+
+**Also consider** GPT-6.1 Terra · Medium for “Adapt existing content” (Balanced, Higher quality outputs). For concise rewriting from supplied material. Compare audience fit, voice, and useful detail.
+
+**Software engineering**
+
+| Task | Lower latency & costs | Balanced | Higher quality outputs |
+| --- | --- | --- | --- |
+| Fix a well-scoped bug | GPT-6 Luna · Low | GPT-6.1 Terra · Low | GPT-6.2 Sol · Low |
+| Update or debug existing software | GPT-6.1 Terra · Medium | GPT-6.2 Sol · Medium | GPT-6.3 Astra · Extra high |
+| Build application features | GPT-6.2 Sol · Low | GPT-6.2 Sol · Medium | GPT-6.3 Astra · Extra high |
+| Migrate an app or service | GPT-6.2 Sol · Medium | GPT-6.2 Sol · High | GPT-6.3 Astra · Extra high |
+| Build polished applications | GPT-6.2 Sol · Medium | GPT-6.3 Astra · Medium | GPT-6.3 Astra · Extra high |
+| Other | GPT-6.2 Sol · Low | GPT-6.2 Sol · Medium | GPT-6.3 Astra · Extra high |
+
+**3D and design**
+
+| Task | Lower latency & costs | Balanced | Higher quality outputs |
+| --- | --- | --- | --- |
+| Design a page or interface | GPT-6.3 Astra · Medium | GPT-6.3 Astra · High | GPT-6.3 Astra · Extra high |
+| Create editable 3D models | GPT-6.2 Sol · High | GPT-6.3 Astra · Medium | GPT-6.3 Astra · Extra high |
+| Animate a 3D model | GPT-6.3 Astra · Medium | GPT-6.3 Astra · Extra high | GPT-6.3 Astra · Max |
+| Build interactive 3D experiences | GPT-6.2 Sol · Extra high | GPT-6.3 Astra · High | GPT-6.3 Astra · Extra high |
+| Other | GPT-6.2 Sol · Medium | GPT-6.2 Sol · High | GPT-6.3 Astra · Extra high |
+
+**Research & analysis**
+
+| Task | Lower latency & costs | Balanced | Higher quality outputs |
+| --- | --- | --- | --- |
+| Analyze data and solve problems | GPT-6.2 Sol · Medium | GPT-6.2 Sol · High | GPT-6.3 Astra · Extra high |
+| Organize information and prioritize work | GPT-6 Luna · Medium | GPT-6.1 Terra · Medium | GPT-6.1 Terra · High |
+| Search documents, messages, and emails | GPT-6 Luna · Medium | GPT-6 Luna · High | GPT-6 Luna · Extra high |
+| Research decisions and verify facts | GPT-6.2 Sol · Medium | GPT-6.2 Sol · High | GPT-6.3 Astra · Extra high |
+| Other | GPT-6.1 Terra · Medium | GPT-6.2 Sol · Medium | GPT-6.2 Sol · Extra high |
+
+**Computer use**
+
+| Task | Lower latency & costs | Balanced | Higher quality outputs |
+| --- | --- | --- | --- |
+| Find visible controls in an app | GPT-6.1 Terra · Low | GPT-6.1 Terra · Medium | GPT-6.2 Sol · High |
+| Update specified records in an app | GPT-6.1 Terra · Low | GPT-6.1 Terra · Medium | GPT-6.2 Sol · High |
+| Test an app or website | GPT-6.1 Terra · Medium | GPT-6.1 Terra · High | GPT-6.2 Sol · High |
+| Other | GPT-6.1 Terra · Low | GPT-6.1 Terra · Medium | GPT-6.2 Sol · High |
+
+## Experiment
+
+Treat the guidance on this page as a starting point. The best way to find the right
+model for your workflow is to experiment with different models and reasoning
+settings to see what works.
+
+Start by considering:
+
+- **How often does your workflow run?** A frequent automation makes usage and cost
+  add up faster than an occasional project.
+- **How quickly do you need the result?** A task you're waiting on may need a
+  faster setting than one that runs overnight.
+- **How will you use the output?** A draft for your review may need less polish
+  than something you'll share externally.
+- **How important is the quality of the result?** Depending on your use case or
+  industry, you might want to use a stronger model to put an emphasis on quality.
+
+If you can, experiment using the same inputs to compare results and keep the
+lightest setting that meets your quality bar.
+
+Try the same model at two reasoning settings on a few tasks you do often.
+Which setting gets you to a usable result sooner, including the time you spend
+checking and editing it?
+
+Whenever a new model comes out, try revisiting your previous settings.

@@ -4,32 +4,31 @@
 
 Web search allows models to access up-to-date information from the internet and provide answers with sourced citations. To enable this, use the web search tool in the Responses API or, in some cases, Chat Completions.
 
-There are three main types of web search available with OpenAI models:
+Choose a search workflow based on the question you need to answer.
 
-1. Non‑reasoning web search: The non-reasoning model sends the user’s query to the web search tool, which returns the response based on top results. There’s no internal planning and the model simply passes along the search tool’s responses. This method is fast and ideal for quick lookups.
-2. Agentic search with reasoning models is an approach where the model actively manages the search process. It can perform web searches as part of its chain of thought, analyze results, and decide whether to keep searching. This flexibility makes agentic search well suited to complex workflows, but it also means searches take longer than quick lookups. For example, you can adjust reasoning levels on models like `gpt-5.5` to change both the depth and latency of the search.
-3. Deep research is a specialized, agent-driven method for in-depth, extended investigations by reasoning models. The model conducts web searches as part of its chain of thought, often tapping into hundreds of sources. Deep research can run for several minutes and is best used with background mode. Use `gpt-5.5` with reasoning set to `high` or `xhigh`.
+- For a quick lookup, ask a model to search for a specific fact and cite its source.
+- For a question that needs several sources, use a reasoning model such as `gpt-6.3-astra`. It can refine its searches as it reads results. Use [background mode](https://developers.openai.com/api/docs/guides/background.md) for a request that might take several minutes.
 
 ## Choose an integration
 
-| Use case                                      | Recommended path                              | Notes                                                                                                       |
-| --------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| New web search integration                    | Responses API with `web_search` and `gpt-5.5` | Supports hosted web search controls such as filters, sources, live-access control, and longer research runs |
-| Existing Chat Completions search integration  | Chat Completions with `gpt-5-search-api`      | Use this only when you need to preserve a Chat Completions integration                                      |
-| Multi-step research or long-running reporting | `gpt-5.5` with `high` or `xhigh` reasoning    | Use background mode for reports that can take several minutes                                               |
+| Use case                                      | Recommended path                                                                                         | Notes                                                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| New web search integration                    | Responses API with `web_search` and `gpt-6.3-astra` | Supports hosted web search controls such as filters, sources, live-access control, and longer research runs |
+| Existing Chat Completions search integration  | Chat Completions with `gpt-5-search-api`                                                                 | Use this only when you need to preserve a Chat Completions integration                                      |
+| Multi-step research or long-running reporting | `gpt-6.3-astra` with `high` or `xhigh` reasoning    | Use background mode for reports that can take several minutes                                               |
 
-Using the [Responses API](https://developers.openai.com/api/reference/resources/responses), you can enable web search by configuring it in the `tools` array in an API request to generate content. Like any other tool, the model can choose to search the web or not based on the content of the input prompt.
+Using the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create), you can enable web search by configuring it in the `tools` array in an API request to generate content. Like any other tool, the model can choose to search the web or not based on the content of the input prompt.
 
 For new Responses API integrations, use `{ "type": "web_search" }`. The earlier `web_search_preview` tool remains available for legacy integrations, but it does not support newer controls such as `filters`, `external_web_access`, and `return_token_budget`.
 
 Web search tool example
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   tools: [{ type: "web_search" }],
   input: "What was a positive news story from today?",
 });
@@ -43,7 +42,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     tools=[{"type": "web_search"}],
     input="What was a positive news story from today?",
 )
@@ -51,26 +50,51 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-    -H "Content-Type: application/json" \
-    -H "Authorization: Bearer $OPENAI_API_KEY" \
-    -d '{
-        "model": "gpt-5.6",
-        "tools": [{"type": "web_search"}],
-        "input": "what was a positive news story from today?"
-}'
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Tools: []responses.ToolUnionParam{
+			responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch),
+		},
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("What was a positive news story from today?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
 ```
 
-```cli
-openai responses create \
-  --model gpt-5.6 \
-  --raw-output \
-  --transform 'output.#(type=="message").content.0.text' <<'YAML'
-tools:
-  - type: web_search
-input: What was a positive news story from today?
-YAML
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.WebSearchTool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("What was a positive news story from today?")
+        .addTool(WebSearchTool.builder().type(WebSearchTool.Type.WEB_SEARCH).build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
 ```
 
 ```csharp
@@ -80,7 +104,7 @@ using OpenAI.Responses;
 string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
 ResponsesClient client = new(key);
 
-CreateResponseOptions options = new() { Model = "gpt-5.6" };
+CreateResponseOptions options = new() { Model = "gpt-6.3-astra" };
 options.Tools.Add(ResponseTool.CreateWebSearchTool());
 options.InputItems.Add(
     ResponseItem.CreateUserMessageItem("What was a positive news story from today?")
@@ -97,12 +121,34 @@ require "openai"
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
-  tools: [{type: "web_search"}],
+  model: "gpt-6.3-astra",
+  tools: [{ type: "web_search" }],
   input: "What was a positive news story from today?"
 )
 
 puts(response.output_text)
+```
+
+```bash
+curl "https://api.openai.com/v1/responses" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    -d '{
+        "model": "gpt-6.3-astra",
+        "tools": [{"type": "web_search"}],
+        "input": "what was a positive news story from today?"
+}'
+```
+
+```bash
+openai responses create \
+  --model gpt-6.3-astra \
+  --raw-output \
+  --transform 'output.#(type=="message").content.0.text' <<'YAML'
+tools:
+  - type: web_search
+input: What was a positive news story from today?
+YAML
 ```
 
 
@@ -111,18 +157,17 @@ puts(response.output_text)
 Model responses that use the web search tool will include two parts:
 
 - A `web_search_call` output item with the ID of the search call, along with the action taken in `web_search_call.action`. The action is one of:
-  - `search`, which represents a web search. It will usually (but not always) includes the search `queries` which were searched. Search actions incur a tool call cost (see [pricing](https://developers.openai.com/api/docs/pricing#built-in-tools)).
+  - `search`, which represents a web search. It will usually (but not always) includes the search `queries` which were searched. Search actions incur a tool call cost (see [pricing](https://developers.openai.com/api/docs/pricing.md#built-in-tools)).
   - `open_page`, which represents a page being opened. Supported in reasoning models.
   - `find_in_page`, which represents searching within a page. Supported in reasoning models.
 - A `message` output item containing:
-  - The text result in `message.content[0].text`
-  - Annotations `message.content[0].annotations` for the cited URLs
+  - The `text` of each `output_text` part in `message.content`
+  - The `annotations` from that same part for the cited URLs
 
 By default, the model's response will include inline citations for URLs found in the web search results. In addition to this, the `url_citation` annotation object will contain the URL, title and location of the cited source.
 
-When displaying web results or information contained in web results to end
-  users, inline citations must be made clearly visible and clickable in your
-  user interface.
+When your interface displays web results or information from them, you must
+  show inline citations as prominent, clickable links.
 
 ```json
 [
@@ -132,7 +177,7 @@ When displaying web results or information contained in web results to end
     "status": "completed",
     "action": {
       "type": "search",
-      "query": "latest news about AI"
+      "queries": ["site:github.com/openai/openai-python README OPENAI_API_KEY"]
     }
   },
   {
@@ -143,14 +188,14 @@ When displaying web results or information contained in web results to end
     "content": [
       {
         "type": "output_text",
-        "text": "On March 6, 2025, several news...",
+        "text": "By default, the Python SDK reads your API key from `OPENAI_API_KEY`. ([github.com](https://github.com/openai/openai-python/blob/main/README.md?plain=1))",
         "annotations": [
           {
             "type": "url_citation",
-            "start_index": 2606,
-            "end_index": 2758,
-            "url": "https://...",
-            "title": "Title..."
+            "start_index": 69,
+            "end_index": 152,
+            "url": "https://github.com/openai/openai-python/blob/main/README.md?plain=1",
+            "title": "openai-python/README.md at main · openai/openai-python · GitHub"
           }
         ]
       }
@@ -158,6 +203,10 @@ When displaying web results or information contained in web results to end
   }
 ]
 ```
+
+The citation starts at `start_index` and ends just before `end_index` in the original `text`. For example, replace that range with a **Source** link that points to the annotation’s `url`.
+
+> By default, the Python SDK reads your API key from `OPENAI_API_KEY`. [Source](https://github.com/openai/openai-python/blob/main/README.md?plain=1)
 
 
 
@@ -170,14 +219,33 @@ When displaying web results or information contained in web results to end
 | `web_search_preview` in Responses                       | Migrate to `web_search`                                                                                 | `web_search` supports newer controls such as `filters`, `external_web_access`, and `return_token_budget` |
 | `gpt-4o-search-preview` or `gpt-4o-mini-search-preview` | Migrate to Responses `web_search`, or use `gpt-5-search-api` if you must stay on Chat Completions       | The preview search models are deprecated and shut down on 2026-07-23                                     |
 | Chat Completions search integrations                    | Use `gpt-5-search-api`, or migrate to Responses `web_search` for more tool controls and optional search | Chat Completions search models always search before responding; Responses search is a tool               |
+| `o4-mini` in Responses                                  | Migrate to a supported reasoning model with `web_search`                                                | [The model shut down on October 23, 2026](https://developers.openai.com/api/docs/deprecations.md#2026-04-22-legacy-gpt-model-snapshots)  |
+| `gpt-5` in Responses                                    | Migrate to `gpt-6.2-sol` with `web_search`. If `reasoning.effort` is `minimal`, set it to `low`.        | [Update parameters](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra.md#update-api-and-model-parameters)   |
 
 ## Search context size
 
-`search_context_size` controls how much context from web search results is made available to the model before it generates a response. Use `low` for simple lookups, `medium` for a balanced default, and `high` when the answer may require more detail from search results. This setting does not set an exact token count or guarantee a specific number of sources or citations.
+`search_context_size` controls how much context from web search results is made available to the model before it generates a response. Use `low` for a lookup that needs only a few details, `medium` for a balanced default, and `high` when the answer may require more detail from search results. This setting does not set an exact token count or guarantee a specific number of sources or citations.
 
 
 
 Set search context size
+
+```typescript
+import OpenAI from "openai";
+const openai = new OpenAI();
+
+const response = await openai.responses.create({
+  model: "gpt-6.3-astra",
+  tools: [
+    {
+      type: "web_search",
+      search_context_size: "low",
+    },
+  ],
+  input: "What movie won best picture in 2025?",
+});
+console.log(response.output_text);
+```
 
 ```python
 from openai import OpenAI
@@ -185,7 +253,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     tools=[
         {
             "type": "web_search",
@@ -198,6 +266,57 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch)
+	tool.OfWebSearch.SearchContextSize = responses.WebSearchToolSearchContextSizeLow
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Tools: []responses.ToolUnionParam{tool},
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("What movie won best picture in 2025?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.WebSearchTool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("What movie won best picture in 2025?")
+        .addTool(
+            WebSearchTool.builder()
+                .type(WebSearchTool.Type.WEB_SEARCH)
+                .searchContextSize(WebSearchTool.SearchContextSize.LOW)
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
 ```csharp
 using OpenAI.Responses;
 #pragma warning disable OPENAI001
@@ -205,7 +324,7 @@ using OpenAI.Responses;
 string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
 ResponsesClient client = new(key);
 
-CreateResponseOptions options = new() { Model = "gpt-5.6" };
+CreateResponseOptions options = new() { Model = "gpt-6.3-astra" };
 options.Tools.Add(
     ResponseTool.CreateWebSearchTool(
         searchContextSize: WebSearchToolContextSize.Low
@@ -220,21 +339,23 @@ ResponseResult response = await client.CreateResponseAsync(options);
 Console.WriteLine(response.GetOutputText());
 ```
 
-```javascript
-import OpenAI from "openai";
-const openai = new OpenAI();
+```ruby
+require "openai"
 
-const response = await openai.responses.create({
-  model: "gpt-5.6",
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "What movie won best picture in 2025?",
   tools: [
     {
-      type: "web_search",
-      search_context_size: "low",
-    },
-  ],
-  input: "What movie won best picture in 2025?",
-});
-console.log(response.output_text);
+      type: :web_search,
+      search_context_size: :low
+    }
+  ]
+)
+
+puts(response.output_text)
 ```
 
 ```bash
@@ -242,7 +363,7 @@ curl "https://api.openai.com/v1/responses" \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $OPENAI_API_KEY" \
     -d '{
-        "model": "gpt-5.6",
+        "model": "gpt-6.3-astra",
         "tools": [{
             "type": "web_search",
             "search_context_size": "low"
@@ -255,6 +376,12 @@ curl "https://api.openai.com/v1/responses" \
 
 
 ## Run longer web research
+
+If your research also uses private records, [run public web search and private MCP lookups in separate requests](https://developers.openai.com/api/docs/guides/tools-connectors-mcp.md#prompt-injection).
+
+To limit tool calls in one response, set `max_tool_calls` alongside `tools` at the top level of your [Responses API request](https://developers.openai.com/api/reference/resources/responses/methods/create). All built-in tools share the limit. For example, with `"max_tool_calls": 4`, one call to file search leaves at most three calls to web search.
+
+If a task spans multiple responses, track the remaining calls in your application. To estimate [web search costs](https://developers.openai.com/api/docs/pricing.md#built-in-tools), account for both tool calls and token usage.
 
 `return_token_budget` controls how much web search result content the tool can return during a Responses API search run with GPT-5+ reasoning models. Keep the default for most requests. Set it to `unlimited` only for high-effort research or evaluation runs that need to inspect many pages and might otherwise stop at the standard returned-token cap.
 
@@ -271,49 +398,53 @@ This parameter applies only to the hosted Responses API `web_search` tool with G
 
 Run longer web searches
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $OPENAI_API_KEY" \
-  -d '{
-    "model": "gpt-5.6",
-    "reasoning": { "effort": "xhigh" },
-    "tools": [
-      {
-        "type": "web_search",
-        "return_token_budget": "unlimited"
-      }
-    ],
-    "input": "Research the economic impact of semaglutide on global healthcare systems.\n\nDo:\n- Include specific figures, trends, statistics, and measurable outcomes.\n- Prioritize reliable, up-to-date sources: peer-reviewed research, health organizations (e.g., WHO, CDC), regulatory agencies, or pharmaceutical earnings reports.\n- Include inline citations and return all source metadata.\n\nBe analytical, avoid generalities, and ensure that each section supports data-backed reasoning that could inform healthcare policy or financial modeling."
-  }'
-```
-
-```javascript
+```typescript
 import OpenAI from "openai";
-const client = new OpenAI();
+import { Agent, fetch } from "undici";
 
-const response = await client.responses.create({
-  model: "gpt-5.6",
-  reasoning: { effort: "xhigh" },
-  tools: [
-    {
-      type: "web_search",
-      return_token_budget: "unlimited",
-    },
-  ],
-  input: [
-    "Research the economic impact of semaglutide on global healthcare systems.",
-    "",
-    "Do:",
-    "- Include specific figures, trends, statistics, and measurable outcomes.",
-    "- Prioritize reliable, up-to-date sources: peer-reviewed research, health organizations (e.g., WHO, CDC), regulatory agencies, or pharmaceutical earnings reports.",
-    "- Include inline citations and return all source metadata.",
-    "",
-    "Be analytical, avoid generalities, and ensure that each section supports data-backed reasoning that could inform healthcare policy or financial modeling.",
-  ].join("\n"),
+// Allow long research runs without automatic request retries.
+const timeout = 15 * 60 * 1000;
+const dispatcher = new Agent({
+  headersTimeout: timeout,
+  bodyTimeout: timeout,
+});
+const client = new OpenAI({
+  timeout,
+  maxRetries: 0,
+  fetch: fetch as unknown as typeof globalThis.fetch,
+  fetchOptions: { dispatcher },
 });
 
-console.log(response.output_text);
+try {
+  const stream = client.responses.stream({
+    model: "gpt-6.3-astra",
+    reasoning: { effort: "xhigh" },
+    tools: [
+      {
+        type: "web_search",
+        return_token_budget: "unlimited",
+      },
+    ],
+    input: [
+      "Research the economic impact of semaglutide on global healthcare systems.",
+      "",
+      "Do:",
+      "- Include specific figures, trends, statistics, and measurable outcomes.",
+      "- Prioritize reliable, up-to-date sources: peer-reviewed research, health organizations (e.g., WHO, CDC), regulatory agencies, or pharmaceutical earnings reports.",
+      "- Include inline citations and return all source metadata.",
+      "",
+      "Be analytical, avoid generalities, and ensure that each section supports data-backed reasoning that could inform healthcare policy or financial modeling.",
+    ].join("\n"),
+  });
+
+  const response = await stream.finalResponse();
+  if (response.status !== "completed") {
+    throw new Error(`Research response ended with status ${response.status}`);
+  }
+  console.log(response.output_text);
+} finally {
+  await dispatcher.close();
+}
 ```
 
 ```python
@@ -322,7 +453,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     reasoning={"effort": "xhigh"},
     tools=[
         {
@@ -343,6 +474,111 @@ Be analytical, avoid generalities, and ensure that each section supports data-ba
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch)
+	tool.OfWebSearch.SetExtraFields(map[string]any{"return_token_budget": "unlimited"})
+	input := strings.Join([]string{
+		"Research the economic impact of semaglutide on global healthcare systems.",
+		"",
+		"Do:",
+		"- Include specific figures, trends, statistics, and measurable outcomes.",
+		"- Prioritize reliable, up-to-date sources: peer-reviewed research, health organizations, regulatory agencies, or pharmaceutical earnings reports.",
+		"- Include inline citations and return all source metadata.",
+		"",
+		"Be analytical, avoid generalities, and ensure that each section supports data-backed reasoning that could inform healthcare policy or financial modeling.",
+	}, "\n")
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:     "gpt-6.3-astra",
+		Reasoning: shared.ReasoningParam{Effort: shared.ReasoningEffortXhigh},
+		Tools:     []responses.ToolUnionParam{tool},
+		Input:     responses.ResponseNewParamsInputUnion{OfString: openai.String(input)},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.WebSearchTool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(
+            "Research the economic impact of semaglutide on global healthcare systems. Include current figures and citations.")
+        .reasoning(Reasoning.builder().effort(ReasoningEffort.XHIGH).build())
+        .addTool(
+            WebSearchTool.builder()
+                .type(WebSearchTool.Type.WEB_SEARCH)
+                .putAdditionalProperty("return_token_budget", JsonValue.from("unlimited"))
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "Research the economic impact of semaglutide on global healthcare systems. Include current figures and citations.",
+  reasoning: { effort: :xhigh },
+  tools: [
+    {
+      type: :web_search,
+      return_token_budget: :unlimited
+    }
+  ]
+)
+
+puts(response.output_text)
+```
+
+```bash
+curl "https://api.openai.com/v1/responses" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $OPENAI_API_KEY" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "reasoning": { "effort": "xhigh" },
+    "tools": [
+      {
+        "type": "web_search",
+        "return_token_budget": "unlimited"
+      }
+    ],
+    "input": "Research the economic impact of semaglutide on global healthcare systems.\n\nDo:\n- Include specific figures, trends, statistics, and measurable outcomes.\n- Prioritize reliable, up-to-date sources: peer-reviewed research, health organizations (e.g., WHO, CDC), regulatory agencies, or pharmaceutical earnings reports.\n- Include inline citations and return all source metadata.\n\nBe analytical, avoid generalities, and ensure that each section supports data-backed reasoning that could inform healthcare policy or financial modeling."
+  }'
+```
+
 
 
 
@@ -359,60 +595,31 @@ The number of sources is often greater than the number of citations. Real-time t
 
 List sources
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $OPENAI_API_KEY" \
-  -d '{
-    "model": "gpt-5.6",
-    "reasoning": { "effort": "low" },
-    "tools": [
-      {
-        "type": "web_search",
-        "filters": {
-          "allowed_domains": [
-            "pubmed.ncbi.nlm.nih.gov",
-            "clinicaltrials.gov",
-            "www.who.int",
-            "www.cdc.gov",
-            "www.fda.gov"
-          ],
-          "blocked_domains": [
-            "reddit.com",
-            "quora.com",
-            "wikipedia.org"
-          ]
-        }
-      }
-    ],
-    "tool_choice": "auto",
-    "include": ["web_search_call.action.sources"],
-    "input": "Please perform a web search on how semaglutide is used in the treatment of diabetes."
-  }'
-```
-
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
-const response = await client.responses.create({
-  model: "gpt-5.6",
-  reasoning: { effort: "low" },
-  tools: [
-    {
-      type: "web_search",
-      filters: {
-        allowed_domains: [
-          "pubmed.ncbi.nlm.nih.gov",
-          "clinicaltrials.gov",
-          "www.who.int",
-          "www.cdc.gov",
-          "www.fda.gov",
-        ],
-        blocked_domains: ["reddit.com", "quora.com", "wikipedia.org"],
-      },
+const tools: OpenAI.Responses.Tool[] = [
+  {
+    type: "web_search",
+    filters: {
+      allowed_domains: [
+        "pubmed.ncbi.nlm.nih.gov",
+        "clinicaltrials.gov",
+        "www.who.int",
+        "www.cdc.gov",
+        "www.fda.gov",
+      ],
+      // @ts-expect-error The published SDK omits this documented API filter.
+      blocked_domains: ["reddit.com", "quora.com", "wikipedia.org"],
     },
-  ],
+  },
+];
+
+const response = await client.responses.create({
+  model: "gpt-6.3-astra",
+  reasoning: { effort: "low" },
+  tools,
   tool_choice: "auto",
   include: ["web_search_call.action.sources"],
   input:
@@ -428,7 +635,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     reasoning={"effort": "low"},
     tools=[
         {
@@ -457,6 +664,162 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch)
+	tool.OfWebSearch.Filters = responses.WebSearchToolFiltersParam{
+		AllowedDomains: []string{"pubmed.ncbi.nlm.nih.gov", "clinicaltrials.gov", "www.who.int", "www.cdc.gov", "www.fda.gov"},
+	}
+	tool.OfWebSearch.Filters.SetExtraFields(map[string]any{"blocked_domains": []string{"reddit.com", "quora.com", "wikipedia.org"}})
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:     "gpt-6.3-astra",
+		Reasoning: shared.ReasoningParam{Effort: shared.ReasoningEffortLow},
+		Tools:     []responses.ToolUnionParam{tool},
+		Include:   []responses.ResponseIncludable{responses.ResponseIncludableWebSearchCallActionSources},
+		Input:     responses.ResponseNewParamsInputUnion{OfString: openai.String("Please perform a web search on how semaglutide is used in the treatment of diabetes.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseIncludable;
+import com.openai.models.responses.WebSearchTool;
+import java.util.List;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Search for how semaglutide is used in the treatment of diabetes.")
+        .reasoning(Reasoning.builder().effort(ReasoningEffort.LOW).build())
+        .addInclude(ResponseIncludable.of("web_search_call.action.sources"))
+        .addTool(
+            WebSearchTool.builder()
+                .type(WebSearchTool.Type.WEB_SEARCH)
+                .filters(
+                    WebSearchTool.Filters.builder()
+                        .allowedDomains(
+                            List.of(
+                                "pubmed.ncbi.nlm.nih.gov",
+                                "clinicaltrials.gov",
+                                "www.who.int",
+                                "www.cdc.gov",
+                                "www.fda.gov"))
+                        .putAdditionalProperty(
+                            "blocked_domains",
+                            JsonValue.from(List.of("reddit.com", "quora.com", "wikipedia.org")))
+                        .build())
+                .build())
+        .build();
+
+var response = client.responses().create(params);
+response.outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+response.outputOrThrow().stream()
+    .flatMap(item -> item.webSearchCall().stream())
+    .flatMap(call -> call.action().stream())
+    .flatMap(action -> action.search().stream())
+    .flatMap(search -> search.sources().stream())
+    .flatMap(List::stream)
+    .forEach(source -> System.out.println(source.urlOrThrow()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  reasoning: { effort: :low },
+  input: "Search for how semaglutide is used in the treatment of diabetes.",
+  include: ["web_search_call.action.sources"],
+  tools: [
+    {
+      type: :web_search,
+      filters: {
+        allowed_domains: [
+          "pubmed.ncbi.nlm.nih.gov",
+          "clinicaltrials.gov",
+          "www.who.int",
+          "www.cdc.gov",
+          "www.fda.gov"
+        ],
+        blocked_domains: ["reddit.com", "quora.com", "wikipedia.org"]
+      }
+    }
+  ]
+)
+
+puts(response.output_text)
+response.output
+        .grep(OpenAI::Models::Responses::ResponseFunctionWebSearch)
+        .each do |search_call|
+          action = search_call.action
+          next unless action.is_a?(
+            OpenAI::Models::Responses::ResponseFunctionWebSearch::Action::Search
+          )
+
+          Array(action.sources).each { |source| puts(source.url) }
+        end
+```
+
+```bash
+curl "https://api.openai.com/v1/responses" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $OPENAI_API_KEY" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "reasoning": { "effort": "low" },
+    "tools": [
+      {
+        "type": "web_search",
+        "filters": {
+          "allowed_domains": [
+            "pubmed.ncbi.nlm.nih.gov",
+            "clinicaltrials.gov",
+            "www.who.int",
+            "www.cdc.gov",
+            "www.fda.gov"
+          ],
+          "blocked_domains": [
+            "reddit.com",
+            "quora.com",
+            "wikipedia.org"
+          ]
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "include": ["web_search_call.action.sources"],
+    "input": "Please perform a web search on how semaglutide is used in the treatment of diabetes."
+  }'
+```
+
 
 
 
@@ -477,45 +840,25 @@ To inspect raw image results, include `web_search_call.results` in the request a
 
 Search for images
 
-```bash
-curl "https://api.openai.com/v1/responses" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $OPENAI_API_KEY" \
-  -d '{
-    "model": "gpt-5.6",
-    "reasoning": { "effort": "low" },
-    "tools": [
-      {
-        "type": "web_search",
-        "search_content_types": ["image", "text"],
-        "image_settings": {
-          "max_results": 3,
-          "caption": true
-        }
-      }
-    ],
-    "include": ["web_search_call.results"],
-    "input": "Search for recent images and supporting text sources about the Golden Gate Bridge at sunset."
-  }'
-```
-
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
-const response = await client.responses.create({
-  model: "gpt-5.6",
-  reasoning: { effort: "low" },
-  tools: [
-    {
-      type: "web_search",
-      search_content_types: ["image", "text"],
-      image_settings: {
-        max_results: 3,
-        caption: true,
-      },
+const tools: OpenAI.Responses.Tool[] = [
+  {
+    type: "web_search",
+    search_content_types: ["image", "text"],
+    image_settings: {
+      max_results: 3,
+      caption: true,
     },
-  ],
+  },
+];
+
+const response = await client.responses.create({
+  model: "gpt-6.3-astra",
+  reasoning: { effort: "low" },
+  tools,
   include: ["web_search_call.results"],
   input:
     "Search for recent images and supporting text sources about the Golden Gate Bridge at sunset.",
@@ -530,7 +873,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     reasoning={"effort": "low"},
     tools=[
         {
@@ -549,6 +892,122 @@ response = client.responses.create(
 print(response.output)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+	"github.com/openai/openai-go/v3/shared"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch)
+	tool.OfWebSearch.SetExtraFields(map[string]any{
+		"search_content_types": []string{"image", "text"},
+		"image_settings":       map[string]any{"max_results": 3, "caption": true},
+	})
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:     "gpt-6.3-astra",
+		Reasoning: shared.ReasoningParam{Effort: shared.ReasoningEffortLow},
+		Tools:     []responses.ToolUnionParam{tool},
+		Include:   []responses.ResponseIncludable{responses.ResponseIncludableWebSearchCallResults},
+		Input:     responses.ResponseNewParamsInputUnion{OfString: openai.String("Search for recent images and supporting text sources about the Golden Gate Bridge at sunset.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.Output)
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseIncludable;
+import com.openai.models.responses.WebSearchTool;
+import java.util.List;
+import java.util.Map;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(
+            "Search for recent images and supporting text sources about the Golden Gate Bridge at sunset.")
+        .reasoning(Reasoning.builder().effort(ReasoningEffort.LOW).build())
+        .addInclude(ResponseIncludable.of("web_search_call.results"))
+        .addTool(
+            WebSearchTool.builder()
+                .type(WebSearchTool.Type.WEB_SEARCH)
+                .putAdditionalProperty(
+                    "search_content_types", JsonValue.from(List.of("image", "text")))
+                .putAdditionalProperty(
+                    "image_settings", JsonValue.from(Map.of("max_results", 3, "caption", true)))
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.webSearchCall().stream())
+    .map(call -> call._allProperties().get("results"))
+    .filter(java.util.Objects::nonNull)
+    .forEach(System.out::println);
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  reasoning: { effort: :low },
+  input: "Search for recent images and supporting text sources about the Golden Gate Bridge at sunset.",
+  include: ["web_search_call.results"],
+  tools: [
+    {
+      type: :web_search,
+      search_content_types: ["image", "text"],
+      image_settings: {
+        max_results: 3,
+        caption: true
+      }
+    }
+  ]
+)
+
+puts(response.output)
+```
+
+```bash
+curl "https://api.openai.com/v1/responses" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $OPENAI_API_KEY" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "reasoning": { "effort": "low" },
+    "tools": [
+      {
+        "type": "web_search",
+        "search_content_types": ["image", "text"],
+        "image_settings": {
+          "max_results": 3,
+          "caption": true
+        }
+      }
+    ],
+    "include": ["web_search_call.results"],
+    "input": "Search for recent images and supporting text sources about the Golden Gate Bridge at sunset."
+  }'
+```
+
 
 Each `image_result` includes:
 
@@ -556,6 +1015,10 @@ Each `image_result` includes:
 - `source_website_url`: The page where the image was found.
 - `thumbnail_url`: A thumbnail URL when available.
 - `caption`: A short caption or description when available.
+- `image_width` and `image_height`: The original image’s width and height in pixels.
+- `thumbnail_width` and `thumbnail_height`: The thumbnail’s width and height in pixels.
+
+Width and height are optional and may be returned independently. Dimensions come from the search index and may differ from the image’s current size.
 
 ```json
 {
@@ -569,7 +1032,11 @@ Each `image_result` includes:
           "image_url": "https://cdn.example/golden-gate-sunset.jpg",
           "thumbnail_url": "https://cdn.example/golden-gate-sunset-thumb.jpg",
           "source_website_url": "https://example.com/source-page",
-          "caption": "Golden Gate Bridge at sunset"
+          "caption": "Golden Gate Bridge at sunset",
+          "image_width": 2400,
+          "image_height": 1600,
+          "thumbnail_width": 640,
+          "thumbnail_height": 427
         }
       ]
     }
@@ -587,12 +1054,31 @@ To refine search results based on geography, you can specify an approximate user
 - The `country` field is a two-letter [ISO country code](https://en.wikipedia.org/wiki/ISO_3166-1), like `US`.
 - The `timezone` field is an [IANA timezone](https://timeapi.io/documentation/iana-timezones) like `America/Chicago`.
 
-Note that user location is not supported for deep research models using web
-  search.
-
 
 
 Customizing user location
+
+```typescript
+import OpenAI from "openai";
+const openai = new OpenAI();
+
+const response = await openai.responses.create({
+  model: "gpt-6.3-astra",
+  tools: [
+    {
+      type: "web_search",
+      user_location: {
+        type: "approximate",
+        country: "GB",
+        city: "London",
+        region: "London",
+      },
+    },
+  ],
+  input: "What are the best restaurants near me?",
+});
+console.log(response.output_text);
+```
 
 ```python
 from openai import OpenAI
@@ -600,7 +1086,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     tools=[
         {
             "type": "web_search",
@@ -618,6 +1104,68 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch)
+	tool.OfWebSearch.UserLocation = responses.WebSearchToolUserLocationParam{
+		Type:    "approximate",
+		Country: openai.String("GB"),
+		City:    openai.String("London"),
+		Region:  openai.String("London"),
+	}
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Tools: []responses.ToolUnionParam{tool},
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("What are the best restaurants near me?")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.WebSearchTool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("What are the best restaurants near me?")
+        .addTool(
+            WebSearchTool.builder()
+                .type(WebSearchTool.Type.WEB_SEARCH)
+                .userLocation(
+                    WebSearchTool.UserLocation.builder()
+                        .type(WebSearchTool.UserLocation.Type.APPROXIMATE)
+                        .city("London")
+                        .country("GB")
+                        .region("London")
+                        .build())
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
 ```csharp
 using OpenAI.Responses;
 #pragma warning disable OPENAI001
@@ -625,7 +1173,7 @@ using OpenAI.Responses;
 string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
 ResponsesClient client = new(key);
 
-CreateResponseOptions options = new() { Model = "gpt-5.6" };
+CreateResponseOptions options = new() { Model = "gpt-6.3-astra" };
 options.Tools.Add(
     ResponseTool.CreateWebSearchTool(
         userLocation: WebSearchToolLocation.CreateApproximateLocation(
@@ -644,26 +1192,28 @@ ResponseResult response = await client.CreateResponseAsync(options);
 Console.WriteLine(response.GetOutputText());
 ```
 
-```javascript
-import OpenAI from "openai";
-const openai = new OpenAI();
+```ruby
+require "openai"
 
-const response = await openai.responses.create({
-  model: "gpt-5.6",
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "What are the best restaurants near me?",
   tools: [
     {
-      type: "web_search",
+      type: :web_search,
       user_location: {
-        type: "approximate",
+        type: :approximate,
         country: "GB",
         city: "London",
-        region: "London",
-      },
-    },
-  ],
-  input: "What are the best restaurants near me?",
-});
-console.log(response.output_text);
+        region: "London"
+      }
+    }
+  ]
+)
+
+puts(response.output_text)
 ```
 
 ```bash
@@ -671,7 +1221,7 @@ curl "https://api.openai.com/v1/responses" \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $OPENAI_API_KEY" \
     -d '{
-        "model": "gpt-5.6",
+        "model": "gpt-6.3-astra",
         "tools": [{
             "type": "web_search",
             "user_location": {
@@ -707,7 +1257,7 @@ curl "https://api.openai.com/v1/responses" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $OPENAI_API_KEY" \
   -d '{
-    "model": "gpt-5.6",
+    "model": "gpt-6.3-astra",
     "tools": [
       { "type": "web_search", "external_web_access": false }
     ],
@@ -716,12 +1266,12 @@ curl "https://api.openai.com/v1/responses" \
   }'
 ```
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   tools: [{ type: "web_search", external_web_access: false }],
   tool_choice: "auto",
   input: "Find when the Eiffel Tower opened to the public and cite the source.",
@@ -736,12 +1286,83 @@ from openai import OpenAI
 client = OpenAI()
 
 resp = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     tools=[{"type": "web_search", "external_web_access": False}],
     tool_choice="auto",
     input="Find when the Eiffel Tower opened to the public and cite the source.",
 )
 print(resp.output_text)
+```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+	tool := responses.ToolParamOfWebSearch(responses.WebSearchToolTypeWebSearch)
+	tool.OfWebSearch.SetExtraFields(map[string]any{"external_web_access": false})
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Tools: []responses.ToolUnionParam{tool},
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Find when the Eiffel Tower opened to the public and cite the source.")},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.WebSearchTool;
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input("Find when the Eiffel Tower opened to the public and cite the source.")
+        .addTool(
+            WebSearchTool.builder()
+                .type(WebSearchTool.Type.WEB_SEARCH)
+                .putAdditionalProperty("external_web_access", JsonValue.from(false))
+                .build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  input: "Find when the Eiffel Tower opened to the public and cite the source.",
+  tools: [
+    {
+      type: :web_search,
+      external_web_access: false
+    }
+  ]
+)
+
+puts(response.output_text)
 ```
 
 
@@ -753,27 +1374,16 @@ print(resp.output_text)
 
 The Chat Completions API supports only specialized search models for web search. These models do not support Responses API `web_search` features such as domain filters, complete source lists, live-access control, and returned-token budget control.
 
-| Model                        | Context window | Limitation                                                                                                                                   |
-| ---------------------------- | -------------: | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gpt-5-search-api`           |           200k | Uses the Chat Completions search model path                                                                                                  |
-| `gpt-4o-search-preview`      |           128k | Uses the Chat Completions search model path; [deprecated, shutdown 2026-07-23](https://developers.openai.com/api/docs/deprecations#2026-04-22-legacy-gpt-model-snapshots) |
-| `gpt-4o-mini-search-preview` |           128k | Uses the Chat Completions search model path; [deprecated, shutdown 2026-07-23](https://developers.openai.com/api/docs/deprecations#2026-04-22-legacy-gpt-model-snapshots) |
+| Model              | Context window | Limitation                                  |
+| ------------------ | -------------: | ------------------------------------------- |
+| `gpt-5-search-api` |           200k | Uses the Chat Completions search model path |
 
 #### Responses API
 
 Use the hosted `web_search` tool. The Responses API still accepts `web_search_preview` for legacy integrations, but use `web_search` for new integrations.
 
-For a larger model context window, use `gpt-5.5`. The web search context window remains 128k.
+The web search context window is limited to 128k, even when the underlying model has a larger context window. For the context limit of `gpt-6.3-astra` or another supported model, check its [model page](https://developers.openai.com/api/docs/models).
 
-| Model          | Model context window | Limitation                                                                                                                         |
-| -------------- | -------------------: | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `gpt-4.1`      |                   1M | Search context is limited to 128k                                                                                                  |
-| `gpt-4.1-mini` |                   1M | Search context is limited to 128k                                                                                                  |
-| `o4-mini`      |                 200k | Search context is limited to 128k; [deprecated, shutdown 2026-10-23](https://developers.openai.com/api/docs/deprecations#2026-04-22-legacy-gpt-model-snapshots) |
-
-For Responses API web search, the search context window is limited to 128k, even when the model context window is larger.
-
-- Web search does not support [`gpt-5`](https://developers.openai.com/api/docs/models/gpt-5) with `minimal` reasoning.
 - [`gpt-5.4`](https://developers.openai.com/api/docs/models/gpt-5.4) with reasoning effort set to `none` may produce lower-quality results.
 - Responses API web search uses the underlying model's tiered rate limits.
 - `web_search_preview` does not support `filters` or `return_token_budget`, and ignores `external_web_access`.
@@ -794,17 +1404,23 @@ For Responses API web search, the search context window is limited to 128k, even
   <td>
     
 
-      [Responses](https://developers.openai.com/api/reference/resources/responses)
-    
+      [Responses](https://developers.openai.com/api/reference/resources/responses/methods/create)
+      
+Supported
 
     
 
-      [Chat Completions](https://developers.openai.com/api/reference/resources/chat)
     
+
+      [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+      
+Search models only
 
     
 
-      [Assistants](https://developers.openai.com/api/reference/resources/beta/subresources/assistants)
+    
+
+      [Assistants (retired)](https://developers.openai.com/api/docs/assistants/migration.md)
     
 
   </td>
@@ -813,9 +1429,9 @@ For Responses API web search, the search context window is limited to 128k, even
     with the tool.
   </td>
   <td style={{ maxWidth: "150px" }}>
-    [Pricing](https://developers.openai.com/api/docs/pricing#built-in-tools) 
+    [Pricing](https://developers.openai.com/api/docs/pricing.md#built-in-tools) 
 
-    [ZDR and data residency](https://developers.openai.com/api/docs/guides/your-data)
+    [ZDR and data residency](https://developers.openai.com/api/docs/guides/your-data.md)
   </td>
 </tr>
 

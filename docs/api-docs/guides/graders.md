@@ -2,11 +2,24 @@
 
 > For the complete documentation index, see [llms.txt](/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-Graders are a way to evaluate your model's performance against reference answers. Our [graders API](https://developers.openai.com/api/reference/resources/graders) is a way to test your graders, experiment with results, and improve your fine-tuning or evaluation framework to get the results you want.
+The [endpoints for running and validating fine-tuning
+  graders](https://developers.openai.com/api/docs/deprecations.md#update-to-openais-self-serve-fine-tuning) shut
+  down on December 15, 2026. [Hosted Evals](https://developers.openai.com/api/docs/guides/evals.md) shut down on
+  November 30, 2026.
 
-OpenAI is deprecating graders as part of the evals and fine-tuning workflows
-  they support. See the [deprecations page](https://developers.openai.com/api/docs/deprecations) for the
-  current transition timelines.
+[Write Promptfoo assertions](https://developers.openai.com/api/docs/guides/evals.md#recreate-an-evaluation-in-promptfoo) using the criteria from your saved graders. Run the assertions on examples you graded by hand and compare the results with your manual grades.
+
+
+
+<a id="archive"></a>
+
+
+
+## Archived grader reference
+
+
+
+The examples below use the retired grader endpoints.
 
 ## Overview
 
@@ -19,9 +32,7 @@ Graders are specified in JSON format, and there are several types:
 - [Score model grader](#score-model-graders)
 - [Python code execution](#python-graders)
 
-In reinforcement fine-tuning, you can nest and combine graders by using [`multigrader` objects](#combined-graders).
-
-Use this guide to learn about each grader type and see starter examples. To build a grader and get started with reinforcement fine-tuning, see the [RFT guide](https://developers.openai.com/api/docs/guides/reinforcement-fine-tuning). Or to get started with evals, see the [Evals guide](https://developers.openai.com/api/docs/guides/evals).
+Use this guide to learn about each grader type and see starter examples.
 
 ## Templating
 
@@ -33,7 +44,7 @@ All nested variables can be accessed with JSON path like syntax.
 
 ### Item namespace
 
-The item namespace will be populated with variables from the input data source for evals, and from each dataset item for fine-tuning. For example, if a row contains the following
+The `item` namespace contains fields from your input data. Consider this row.
 
 ```json
 {
@@ -41,52 +52,19 @@ The item namespace will be populated with variables from the input data source f
 }
 ```
 
-This can be used within the grader as `{{ item.reference_answer }}`.
+Use `{{ item.reference_answer }}` to access the reference answer in your grader.
 
 ### Sample namespace
 
-The sample namespace will be populated with variables from the model sampling step during evals or during the fine-tuning step. The following variables are included
+The `sample` namespace contains the following model output fields.
 
 - `output_text`, the model output content as a string.
 - `output_json`, the model output content as a JSON object, only if `response_format` is included in the sample.
-- `output_tools`, the model output `tool_calls`, which have the same structure as output tool calls in the [chat completions API](https://developers.openai.com/api/reference/resources/chat).
-- `choices`, the output choices, which has the same structure as output choices in the [chat completions API](https://developers.openai.com/api/reference/resources/chat).
+- `output_tools`, the model output `tool_calls`, which have the same structure as output tool calls in the [chat completions API](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create#%28resource%29%20chat.completions%20%3E%20%28model%29%20chat_completion%20%3E%20%28schema%29%20%3E%20%28property%29%20choices%20%3E%20%28items%29%20%3E%20%28property%29%20message%20%2B%20%28resource%29%20chat.completions%20%3E%20%28model%29%20chat_completion_message%20%3E%20%28schema%29%20%3E%20%28property%29%20tool_calls).
+- `choices`, the output choices, which has the same structure as output choices in the [chat completions API](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create#%28resource%29%20chat.completions%20%3E%20%28model%29%20chat_completion%20%3E%20%28schema%29%20%3E%20%28property%29%20choices).
 - `output_audio`, the model audio output object containing Base64-encoded `data` and a `transcript`.
 
 For example, to access the model output content as a string, `{{ sample.output_text }}` can be used within the grader.
-
-Details on grading tool calls
-
-When training a model to improve tool-calling behavior, you will need to write your grader to operate over the `sample.output_tools` variable. The contents of this variable will be the same as the contents of the `response.choices[0].message.tool_calls` ([see function calling docs](https://developers.openai.com/api/docs/guides/function-calling?api-mode=chat)).
-
-A common way of grading tool calls is to use two graders, one that checks the name of the tool that is called and another that checks the arguments of the called function. An example of a grader that does this is shown below:
-
-```json
-{
-  "type": "multi",
-  "graders": {
-    "function_name": {
-      "name": "function_name",
-      "type": "string_check",
-      "input": "get_acceptors",
-      "reference": "{{sample.output_tools[0].function.name}}",
-      "operation": "eq"
-    },
-    "arguments": {
-      "name": "arguments",
-      "type": "string_check",
-      "input": "{\"smiles\": \"{{item.smiles}}\"}",
-      "reference": "{{sample.output_tools[0].function.arguments}}",
-      "operation": "eq"
-    }
-  },
-  "calculate_output": "0.5 * function_name + 0.5 * arguments"
-}
-```
-
-This is a `multi` grader that combined two simple `string_check` graders, the first checks the name of the tool called via the `sample.output_tools[0].function.name` variable, and the second checks the arguments of the called function via the `sample.output_tools[0].function.arguments` variable. The `calculate_output` field is used to combine the two scores into a single score.
-
-The `arguments` grader is prone to under-rewarding the model if the function arguments are subtly incorrect, like if `1` is submitted instead of the floating point `1.0`, or if a state name is given as an abbreviation instead of spelling it out. To avoid this, you can use a `text_similarity` grader instead of a `string_check` grader, or a `score_model` grader to have a LLM check for semantic similarity.
 
 ## String check graders
 
@@ -122,7 +100,7 @@ This is useful for open-ended text responses. For example, if your dataset conta
     "input": string,
     "reference": string,
     "pass_threshold": number,
-    "evaluation_metric": "fuzzy_match" | "bleu" | "gleu" | "meteor" | "cosine" | "rouge_1" | "rouge_2" | "rouge_3" | "rouge_4" | "rouge_5" | "rouge_l"
+    "evaluation_metric": "fuzzy_match" | "bleu" | "gleu" | "meteor" | "rouge_1" | "rouge_2" | "rouge_3" | "rouge_4" | "rouge_5" | "rouge_l"
 }
 ```
 
@@ -132,12 +110,11 @@ Operations supported for `string-similarity-grader` are:
 - `bleu`: Computes the BLEU score between input and reference
 - `gleu`: Computes the Google BLEU score between input and reference
 - `meteor`: Computes the METEOR score between input and reference
-- `cosine`: Computes Cosine similarity between embedded input and reference, using `text-embedding-3-large`. Only available for evals.
 - `rouge-*`: Computes the ROUGE score between input and reference
 
 ## Model graders
 
-In general, using a model grader means prompting a separate model to grade the outputs of the model you're fine-tuning. Your two models work together to do reinforcement fine-tuning. The _grader model_ evaluates the _training model_.
+Using a model grader means prompting a separate model to grade the outputs of the model you're evaluating.
 
 ### Score model graders
 
@@ -174,7 +151,9 @@ Where each message is of the following form:
 To use a score model grader, the input is a list of chat messages, each containing a `role` and `content`. The output of the grader will be truncated to the given `range`, and default to 0 for all non-numeric outputs.
 Within each message, the same templating can be used as with other common graders to reference the ground truth or model sample.
 
-Here’s a full runnable code sample:
+This example calls the retired grader endpoint.
+
+Run a score model grader
 
 ```python
 import os
@@ -199,12 +178,11 @@ grader = {
         },
     ],
     "pass_threshold": 0.5,
-    "model": "o4-mini-2025-04-16",
+    "model": "gpt-4.1-2025-04-14",
     "range": [0, 1],
     "sampling_params": {
         "max_completions_tokens": 32768,
         "top_p": 1,
-        "reasoning_effort": "medium",
     },
 }
 
@@ -225,6 +203,37 @@ response = requests.post(
     headers=headers,
 )
 print("run response:", response.text)
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+grader = {
+  "type" => "score_model",
+  "name" => "my_score_model",
+  "input" => [
+    {
+      "role" => "system",
+      "content" => "You are an expert grader. If the reference and model answer are exact matches, output a score of 1. If they are somewhat similar in meaning, output a score in 0.5. Otherwise, give a score of 0."
+    }, {
+      "role" => "user",
+      "content" => "Reference: {{ item.reference_answer }}. Model answer: {{ sample.output_text }}"
+    }
+  ],
+  "pass_threshold" => 0.5,
+  "model" => "gpt-4.1-2025-04-14",
+  "range" => [0, 1],
+  "sampling_params" => {
+    "max_completions_tokens" => 32768,
+    "top_p" => 1
+  }
+}
+item = { reference_answer: 1.0 }
+model_sample = "0.9"
+
+puts(client.fine_tuning.alpha.graders.validate(grader: grader).to_json)
+puts(client.fine_tuning.alpha.graders.run(grader: grader, item: item, model_sample: model_sample).to_json)
 ```
 
 
@@ -277,19 +286,15 @@ Then you can automatically evaluate how effectively the model grader distinguish
 
 For example, say you know from your human experts which answers are best:
 
-```
+```text
 answer_1 > answer_2 > answer_3
 ```
 
 Verify that the model grader's answers match that:
 
-```
+```text
 model_grader(answer_1, reference_answer) > model_grader(answer_2, reference_answer) > model_grader(answer_3, reference_answer)
 ```
-
-### Grader hacking
-
-Models being trained sometimes learn to exploit weaknesses in model graders, also known as “grader hacking” or “reward hacking." You can detect this by checking the model's performance across model grader evals and expert human evals. A model that's hacked the grader will score highly on model grader evals but score poorly on expert human evaluations. Over time, we intend to improve observability in the API to make it easier to detect this during training.
 
 ## Python graders
 
@@ -305,6 +310,8 @@ This grader allows you to execute arbitrary python code to grade the model outpu
 
 The python source code must contain a grade function that takes in exactly two arguments and returns a float value as a grade.
 
+Define a Python grading function
+
 ```python
 from typing import Any
 
@@ -315,7 +322,7 @@ def grade(sample: dict[str, Any], item: dict[str, Any]) -> float:
 ```
 
 
-The first argument supplied to the grading function will be a dictionary populated with the model’s output during training for you to grade. `output_json` will only be populated if the output uses `response_format`.
+The first argument supplied to the grading function will be a dictionary populated with the model’s output for you to grade. `output_json` will only be populated if the output uses `response_format`.
 
 ```json
 {
@@ -327,7 +334,7 @@ The first argument supplied to the grading function will be a dictionary populat
 }
 ```
 
-The second argument supplied is a dictionary populated with input grading context. For evals, this will include keys from the data source. For fine-tuning this will include keys from each training data row.
+The second argument is a dictionary of fields from the input data.
 
 ```json
 {
@@ -336,7 +343,39 @@ The second argument supplied is a dictionary populated with input grading contex
 }
 ```
 
-Here's a working example:
+The following examples call the retired grader endpoint.
+
+
+
+
+For Ruby, save the `grade` function shown above, including its import, as `grader.py`. Place `grader.py` in the directory where you run the example. The supplied function returns `1.0`; replace its body with your grading logic.
+
+
+
+
+Run a Python grader through the API
+
+```typescript
+import { readFileSync } from "node:fs";
+import OpenAI from "openai";
+
+const client = new OpenAI();
+// Save the Python grading function as grader.py before running this program.
+const grader = {
+  type: "python" as const,
+  name: "answer_overlap",
+  source: readFileSync("grader.py", "utf8"),
+};
+
+console.log(await client.fineTuning.alpha.graders.validate({ grader }));
+console.log(
+  await client.fineTuning.alpha.graders.run({
+    grader,
+    item: { reference_answer: "fuzzy wuzzy had no hair" },
+    model_sample: "fuzzy wuzzy was a bear",
+  })
+);
+```
 
 ```python
 import os
@@ -383,9 +422,120 @@ print("run request_id:", response.headers["x-request-id"])
 print("run response:", response.text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"github.com/openai/openai-go/v3"
+	"os"
+)
+
+func main() {
+	client := openai.NewClient()
+	ctx := context.Background()
+	// Save the Python grading function in grader.py before running this program.
+	source, err := os.ReadFile("grader.py")
+	if err != nil {
+		panic(err)
+	}
+	grader := openai.PythonGraderParam{Name: "word_overlap", Source: string(source)}
+	validated, err := client.FineTuning.Alpha.Graders.Validate(ctx, openai.FineTuningAlphaGraderValidateParams{
+		Grader: openai.FineTuningAlphaGraderValidateParamsGraderUnion{OfPythonGrader: &grader},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println("validate response: " + validated.RawJSON())
+	result, err := client.FineTuning.Alpha.Graders.Run(ctx, openai.FineTuningAlphaGraderRunParams{
+		Grader:      openai.FineTuningAlphaGraderRunParamsGraderUnion{OfPython: &grader},
+		Item:        map[string]any{"reference_answer": "fuzzy wuzzy had no hair"},
+		ModelSample: "fuzzy wuzzy was a bear",
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println("run response: " + result.RawJSON())
+}
+```
+
+```java
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.models.finetuning.alpha.graders.*;
+import com.openai.models.graders.gradermodels.PythonGrader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
+// Use your configured OpenAIClient named client.
+// Save the Python grading function as grader.py before running this example.
+var grader =
+    PythonGrader.builder()
+        .name("word_overlap")
+        .source(Files.readString(Path.of("grader.py")))
+        .build();
+System.out.println(
+    client
+        .fineTuning()
+        .alpha()
+        .graders()
+        .validate(GraderValidateParams.builder().grader(grader).build()));
+System.out.println(
+    client
+        .fineTuning()
+        .alpha()
+        .graders()
+        .run(
+            GraderRunParams.builder()
+                .grader(grader)
+                .item(JsonValue.from(Map.of("reference_answer", "fuzzy wuzzy had no hair")))
+                .modelSample("fuzzy wuzzy was a bear")
+                .build()));
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+# Save your Python grading function as grader.py before running this example.
+grading_function = File.read("grader.py")
+grader = {
+  type: :python,
+  source: grading_function
+}
+item = { reference_answer: "fuzzy wuzzy had no hair" }
+model_sample = "fuzzy wuzzy was a bear"
+
+puts(client.fine_tuning.alpha.graders.validate(grader: grader).to_json)
+puts(client.fine_tuning.alpha.graders.run(grader: grader, item: item, model_sample: model_sample).to_json)
+```
+
 
 **Tip:**
-If you don't want to manually put your grading function in a string, you can also load it from a Python file using `importlib` and `inspect`. For example, if your grader function is in a file named `grader.py`, you can do:
+You can load your grading function from a file named `grader.py` instead of embedding it in a string.
+
+
+
+
+Python uses `importlib` and `inspect` to load the grading function.
+
+
+
+
+Load a grader from a Python file
+
+```typescript
+import { readFileSync } from "node:fs";
+
+// The service executes Python; TypeScript reads the grader's source file.
+const grader = {
+  type: "python" as const,
+  name: "answer_overlap",
+  source: readFileSync("grader.py", "utf8"),
+};
+```
 
 ```python
 import importlib
@@ -395,6 +545,32 @@ grader_module = importlib.import_module("grader")
 grader = {"type": "python", "source": inspect.getsource(grader_module)}
 ```
 
+```go
+// Go packages the source; the hosted grader executes it in Python.
+source, err := os.ReadFile("grader.py")
+if err != nil {
+	panic(err)
+}
+grader := openai.PythonGraderParam{Name: "word_overlap", Source: string(source)}
+```
+
+```java
+// Java packages the source; the hosted grader executes it in Python.
+var grader =
+    PythonGrader.builder()
+        .name("word_overlap")
+        .source(Files.readString(Path.of("grader.py")))
+        .build();
+```
+
+```ruby
+# The grader executes in the service's Python runtime; Ruby packages its source.
+grader = {
+  type: :python,
+  source: File.read("grader.py")
+}
+```
+
 
 This will automatically use the entire source code of your `grader.py` file as the grader which can be helpful for longer graders.
 
@@ -402,12 +578,12 @@ This will automatically use the entire source code of your `grader.py` file as t
 
 - Your uploaded code must be less than `256kB` and will not have network access.
 - The grading execution itself is limited to 2 minutes.
-- At runtime you will be given a limit of 2Gb of memory and 1Gb of disk space to use.
+- At runtime you will be given a limit of 2GB of memory and 1GB of disk space to use.
 - There's a limit of 2 CPU cores—any usage above this amount will result in throttling
 
 The following third-party packages are available at execution time for the image tag `2025-05-08`
 
-```
+```text
 numpy==2.2.4
 scipy==1.15.2
 sympy==1.13.3
@@ -428,81 +604,13 @@ ast-grep-py==0.36.2
 
 Additionally, the following NLTK corpora are available:
 
-```
+```text
 punkt
 stopwords
 wordnet
 omw-1.4
 names
 ```
-
-## Combined graders
-
-> Currently, this grader is only used for Reinforcement fine-tuning
-
-A `multigrader` object combines the output of multiple graders to produce a single score. Combined graders compute grades over the fields of other grader objects and turn those sub-grades into an overall grade. This is useful when a correct answer depends on multiple things being true—for example, that the text is similar _and_ that the answer contains a specific string.
-
-As an example, say you wanted the model to output JSON with the following two fields:
-
-```json
-{
-  "name": "John Doe",
-  "email": "john.doe@gmail.com"
-}
-```
-
-You'd want your grader to compare the two fields and then take the average between them.
-
-You can do this by combining multiple graders into an object grader, and then defining a formula to calculate the output score based on each field:
-
-```json
-{
-  "type": "multi",
-  "graders": {
-    "name": {
-      "name": "name_grader",
-      "type": "text_similarity",
-      "input": "{{sample.output_json.name}}",
-      "reference": "{{item.name}}",
-      "evaluation_metric": "fuzzy_match",
-      "pass_threshold": 0.9
-    },
-    "email": {
-      "name": "email_grader",
-      "type": "string_check",
-      "input": "{{sample.output_json.email}}",
-      "reference": "{{item.email}}",
-      "operation": "eq"
-    }
-  },
-  "calculate_output": "(name + email) / 2"
-}
-```
-
-In this example, it’s important for the model to get the email exactly right (`string_check` returns either 0 or 1) but we tolerate some misspellings on the name (`text_similarity` returns range from 0 to 1). Samples that get the email wrong will score between 0-0.5, and samples that get the email right will score between 0.5-1.0.
-
-You cannot nest one `multigrader` inside another.
-
-The calculate output field will have the keys of the input `graders` as possible variables and the following features are supported:
-
-**Operators**
-
-- `+` (addition)
-- `-` (subtraction)
-- `*` (multiplication)
-- `/` (division)
-- `^` (power)
-
-**Functions**
-
-- `min`
-- `max`
-- `abs`
-- `floor`
-- `ceil`
-- `exp`
-- `sqrt`
-- `log`
 
 ## Limitations and tips
 
@@ -512,7 +620,5 @@ Designing and creating graders is an iterative process. Start small, experiment,
 
 To get the most value from your graders, use these design principles:
 
-- **Produce a smooth score, not a pass/fail stamp**. A score that shifts gradually as answers improve helps the optimizer see which changes matter.
-- **Guard against reward hacking**. This happens when the model finds a shortcut that earns high scores without real skill. Make it hard to loophole your grading system.
 - **Avoid skewed data**. Datasets in which one label shows up most of the time invite the model to guess that label. Balance the set or up‑weight rare cases so the model must think.
 - **Use an LLM‑as‑a-judge when code falls short**. For rich, open‑ended answers, ask another language model to grade. When building LLM graders, run multiple candidate responses and ground truths through your LLM judge to ensure grading is stable and aligned with preference. Provide few-shot examples of great, fair, and poor answers in the prompt.

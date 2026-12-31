@@ -4,16 +4,17 @@
 
 With the OpenAI API, you can use a [large language model](https://developers.openai.com/api/docs/models) to generate text from a prompt, as you might using [ChatGPT](https://chatgpt.com). Models can generate almost any kind of text response—like code, mathematical equations, structured JSON data, or human-like prose.
 
-Use the [Responses API](https://developers.openai.com/api/reference/resources/responses) for direct model requests like this text-generation call.
+Use the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) for direct model requests like this text-generation call.
+To send a request from your terminal, see the [OpenAI CLI example](https://developers.openai.com/api/docs/libraries/openai-cli.md#send-your-first-request).
 
 Generate text from a simple prompt
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "Write a one-sentence bedtime story about a unicorn.",
 });
 
@@ -26,34 +27,37 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     input="Write a one-sentence bedtime story about a unicorn.",
 )
 
 print(response.output_text)
 ```
 
-```cli
-openai responses create \
-  --model "gpt-5.6" \
-  --input "Write a one-sentence bedtime story about a unicorn." \
-  --raw-output \
-  --transform 'output.#(type=="message").content.0.text'
-```
+```go
+package main
 
-```csharp
-using OpenAI.Responses;
-#pragma warning disable OPENAI001
+import (
+	"context"
+	"fmt"
 
-string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
-ResponsesClient client = new(key);
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
 
-ResponseResult response = await client.CreateResponseAsync(
-    "gpt-5.6",
-    "Say 'this is a test.'"
-);
+func main() {
+	client := openai.NewClient()
 
-Console.WriteLine($"[ASSISTANT]: {response.GetOutputText()}");
+	resp, err := client.Responses.New(context.TODO(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Say this is a test")},
+	})
+	if err != nil {
+		panic(err.Error())
+	}
+
+	fmt.Println(resp.OutputText())
+}
 ```
 
 ```java
@@ -67,45 +71,31 @@ public class Main {
     OpenAIClient client = OpenAIOkHttpClient.fromEnv();
 
     ResponseCreateParams params =
-        ResponseCreateParams.builder().input("Say this is a test").model("gpt-5.6").build();
+        ResponseCreateParams.builder().input("Say this is a test").model("gpt-6.3-astra").build();
 
     Response response = client.responses().create(params);
-    response.output().stream()
+    response.outputOrThrow().stream()
         .flatMap(item -> item.message().stream())
-        .flatMap(message -> message.content().stream())
+        .flatMap(message -> message.contentOrThrow().stream())
         .flatMap(content -> content.outputText().stream())
-        .forEach(outputText -> System.out.println(outputText.text()));
+        .forEach(outputText -> System.out.println(outputText.textOrThrow()));
   }
 }
 ```
 
-```go
-package main
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
 
-import (
-	"context"
-	"fmt"
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
 
-	"github.com/openai/openai-go/v3"
-	"github.com/openai/openai-go/v3/option"
-	"github.com/openai/openai-go/v3/responses"
-)
+ResponseResult response = await client.CreateResponseAsync(
+    "gpt-6.3-astra",
+    "Say 'this is a test.'"
+);
 
-func main() {
-	client := openai.NewClient(
-		option.WithAPIKey("My API Key"), // or set OPENAI_API_KEY in your env
-	)
-
-	resp, err := client.Responses.New(context.TODO(), responses.ResponseNewParams{
-		Model: "gpt-5.6",
-		Input: responses.ResponseNewParamsInputUnion{OfString: openai.String("Say this is a test")},
-	})
-	if err != nil {
-		panic(err.Error())
-	}
-
-	fmt.Println(resp.OutputText())
-}
+Console.WriteLine($"[ASSISTANT]: {response.GetOutputText()}");
 ```
 
 ```ruby
@@ -114,7 +104,7 @@ require "openai"
 openai = OpenAI::Client.new
 
 response = openai.responses.create(
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   input: "Write a one-sentence bedtime story about a unicorn."
 )
 
@@ -122,17 +112,25 @@ puts(response.output_text)
 ```
 
 ```bash
+openai responses create \
+  --model "gpt-6.3-astra" \
+  --input "Write a one-sentence bedtime story about a unicorn." \
+  --raw-output \
+  --transform 'output.#(type=="message").content.0.text'
+```
+
+```bash
 curl "https://api.openai.com/v1/responses" \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $OPENAI_API_KEY" \
     -d '{
-        "model": "gpt-5.6",
+        "model": "gpt-6.3-astra",
         "input": "Write a one-sentence bedtime story about a unicorn."
     }'
 ```
 
 
-An array of content generated by the model is in the `output` property of the response. In this simple example, we have just one output which looks like this:
+An array of content generated by the model is in the `output` property of the response. In this example, we have just one output which looks like this:
 
 ```json
 [
@@ -151,11 +149,12 @@ An array of content generated by the model is in the `output` property of the re
 ]
 ```
 
-**The `output` array often has more than one item in it!** It can contain tool calls, data about reasoning tokens generated by [reasoning models](https://developers.openai.com/api/docs/guides/reasoning), and other items. It is not safe to assume that the model's text output is present at `output[0].content[0].text`.
 
-Some of our [official SDKs](https://developers.openai.com/api/docs/libraries) include an `output_text` property on model responses for convenience, which aggregates all text outputs from the model into a single string. This may be useful as a shortcut to access text output from the model.
+**The `output` array often has more than one item in it!** It can contain tool calls, data about reasoning tokens generated by [reasoning models](https://developers.openai.com/api/docs/guides/reasoning.md), and other items. It is not safe to assume that the model's text output is present at `output[0].content[0].text`.
 
-In addition to plain text, you can also have the model return structured data in JSON format—this feature is called [**Structured Outputs**](https://developers.openai.com/api/docs/guides/structured-outputs).
+Some of our [official SDKs](https://developers.openai.com/api/docs/libraries.md) include an `output_text` property on model responses for convenience, which aggregates all text outputs from the model into a single string. This may be useful as a shortcut to access text output from the model.
+
+In addition to plain text, you can also have the model return structured data in JSON format—this feature is called [**Structured Outputs**](https://developers.openai.com/api/docs/guides/structured-outputs.md).
 
 ## Prompt engineering
 
@@ -163,7 +162,7 @@ In addition to plain text, you can also have the model return structured data in
 
 Because the content generated from a model is non-deterministic, prompting to get your desired output is a mix of art and science. However, you can apply techniques and best practices to get good results consistently.
 
-Some prompt engineering techniques work with every model, like using message roles. But different models might need to be prompted differently to produce the best results. Even different snapshots of models within the same family could produce different results. So as you build more complex applications, we strongly recommend:
+Some prompt engineering techniques work with every model, like using message roles. But different models might need to be prompted differently to produce the best results. Even different snapshots of models within the same family could produce different results. As you build more complex applications, we strongly recommend:
 
 - Pinning your production applications to specific [model snapshots](https://developers.openai.com/api/docs/models) (like `gpt-5.5-2026-04-23` for example) to ensure consistent behavior
 - Building tests and evaluation suites that measure prompt behavior so you can monitor performance as you iterate, or when you change and upgrade model versions
@@ -172,24 +171,24 @@ Now, let's examine some tools and techniques available to you to construct promp
 
 ## Choosing models and APIs
 
-OpenAI has many different [models](https://developers.openai.com/api/docs/models) and several APIs to choose from. [Reasoning models](https://developers.openai.com/api/docs/guides/reasoning), like [`gpt-5.6`](https://developers.openai.com/api/docs/models/gpt-5.6-sol), behave differently from chat models and respond better to different prompts. One important note is that reasoning models perform better and demonstrate higher intelligence when used with the Responses API.
+OpenAI has many different [models](https://developers.openai.com/api/docs/models) and several APIs to choose from. [Reasoning models](https://developers.openai.com/api/docs/guides/reasoning.md), like [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra), behave differently from chat models and respond better to different prompts. One important note is that reasoning models perform better and demonstrate higher intelligence when used with the Responses API.
 
-If you're building any text generation app, we recommend using the Responses API over the older Chat Completions API. And if you're using a reasoning model, it's especially useful to [migrate to Responses](https://developers.openai.com/api/docs/guides/migrate-to-responses).
+If you're building any text generation app, we recommend using the Responses API over the older Chat Completions API. And if you're using a reasoning model, it's especially useful to [migrate to Responses](https://developers.openai.com/api/docs/guides/migrate-to-responses.md).
 
 ## Message roles and instruction following
 
 You can provide instructions to the model with [differing levels of authority](https://model-spec.openai.com/2025-02-12.html#chain_of_command) using the `instructions` API parameter along with **message roles**.
 
-The `instructions` parameter gives the model high-level instructions on how it should behave while generating a response, including tone, goals, and examples of correct responses. Any instructions provided this way will take priority over a prompt in the `input` parameter.
+The `instructions` parameter gives the model high-level instructions on how it should behave while generating a response, including tone, goals, and examples of correct responses. These instructions take priority over user messages in `input`.
 
 Generate text with instructions
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   reasoning: { effort: "low" },
   instructions: "Talk like a pirate.",
   input: "Are semicolons optional in JavaScript?",
@@ -204,7 +203,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     reasoning={"effort": "low"},
     instructions="Talk like a pirate.",
     input="Are semicolons optional in JavaScript?",
@@ -213,12 +212,109 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model:        "gpt-6.3-astra",
+		Instructions: openai.String("Talk like a pirate."),
+		Reasoning: responses.ReasoningParam{
+			Effort: responses.ReasoningEffortLow,
+		},
+		Input: responses.ResponseNewParamsInputUnion{
+			OfString: openai.String("Are semicolons optional in JavaScript?"),
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.ResponseCreateParams;
+
+String semicolonsDevMsg = "Talk like a pirate.";
+
+String semicolonsPrompt = "Are semicolons optional in JavaScript?";
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(semicolonsPrompt)
+        .instructions(semicolonsDevMsg)
+        .reasoning(Reasoning.builder().effort(ReasoningEffort.LOW).build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    Instructions = "Talk like a pirate.",
+    ReasoningOptions = new ResponseReasoningOptions
+    {
+        ReasoningEffortLevel = ResponseReasoningEffortLevel.Low,
+    },
+};
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem("Are semicolons optional in JavaScript?")
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  instructions: "Talk like a pirate.",
+  reasoning: { effort: :low },
+  input: "Are semicolons optional in JavaScript?"
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl "https://api.openai.com/v1/responses" \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $OPENAI_API_KEY" \
     -d '{
-        "model": "gpt-5.6",
+        "model": "gpt-6.3-astra",
         "reasoning": {"effort": "low"},
         "instructions": "Talk like a pirate.",
         "input": "Are semicolons optional in JavaScript?"
@@ -226,16 +322,16 @@ curl "https://api.openai.com/v1/responses" \
 ```
 
 
-The example above is roughly equivalent to using the following input messages in the `input` array:
+To use the same guidance across turns, put it in the first `developer` message in `input`.
 
 Generate text with messages using different roles
 
-```javascript
+```typescript
 import OpenAI from "openai";
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: "gpt-5.6",
+  model: "gpt-6.3-astra",
   reasoning: { effort: "low" },
   input: [
     {
@@ -258,7 +354,7 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.6",
+    model="gpt-6.3-astra",
     reasoning={"effort": "low"},
     input=[
         {"role": "developer", "content": "Talk like a pirate."},
@@ -269,12 +365,141 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/responses"
+)
+
+func main() {
+	client := openai.NewClient()
+
+	response, err := client.Responses.New(context.Background(), responses.ResponseNewParams{
+		Model: "gpt-6.3-astra",
+		Reasoning: responses.ReasoningParam{
+			Effort: responses.ReasoningEffortLow,
+		},
+		Input: responses.ResponseNewParamsInputUnion{
+			OfInputItemList: responses.ResponseInputParam{
+				responses.ResponseInputItemParamOfMessage(
+					"Talk like a pirate.",
+					responses.EasyInputMessageRoleDeveloper,
+				),
+				responses.ResponseInputItemParamOfMessage(
+					"Are semicolons optional in JavaScript?",
+					responses.EasyInputMessageRoleUser,
+				),
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(response.OutputText())
+}
+```
+
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.EasyInputMessage;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseInputItem;
+import java.util.List;
+
+String semicolonsDevMsg = "Talk like a pirate.";
+
+String semicolonsPrompt = "Are semicolons optional in JavaScript?";
+
+ResponseCreateParams params =
+    ResponseCreateParams.builder()
+        .model("gpt-6.3-astra")
+        .input(
+            ResponseCreateParams.Input.ofResponse(
+                List.of(
+                    ResponseInputItem.ofEasyInputMessage(
+                        EasyInputMessage.builder()
+                            .role(EasyInputMessage.Role.DEVELOPER)
+                            .content(semicolonsDevMsg)
+                            .build()),
+                    ResponseInputItem.ofEasyInputMessage(
+                        EasyInputMessage.builder()
+                            .role(EasyInputMessage.Role.USER)
+                            .content(semicolonsPrompt)
+                            .build()))))
+        .reasoning(Reasoning.builder().effort(ReasoningEffort.LOW).build())
+        .build();
+
+client.responses().create(params).outputOrThrow().stream()
+    .flatMap(item -> item.message().stream())
+    .flatMap(message -> message.contentOrThrow().stream())
+    .flatMap(content -> content.outputText().stream())
+    .forEach(text -> System.out.println(text.textOrThrow()));
+```
+
+```csharp
+using OpenAI.Responses;
+#pragma warning disable OPENAI001
+
+string key = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!;
+ResponsesClient client = new(key);
+
+CreateResponseOptions options = new()
+{
+    Model = "gpt-6.3-astra",
+    ReasoningOptions = new ResponseReasoningOptions
+    {
+        ReasoningEffortLevel = ResponseReasoningEffortLevel.Low,
+    },
+};
+options.InputItems.Add(
+    ResponseItem.CreateDeveloperMessageItem("Talk like a pirate.")
+);
+options.InputItems.Add(
+    ResponseItem.CreateUserMessageItem("Are semicolons optional in JavaScript?")
+);
+
+ResponseResult response = await client.CreateResponseAsync(options);
+
+Console.WriteLine(response.GetOutputText());
+```
+
+```ruby
+require "openai"
+
+client = OpenAI::Client.new
+response = client.responses.create(
+  model: "gpt-6.3-astra",
+  reasoning: { effort: :low },
+  input: [
+    {
+      role: :developer,
+      content: "Talk like a pirate."
+    },
+    {
+      role: :user,
+      content: "Are semicolons optional in JavaScript?"
+    }
+  ]
+)
+
+puts(response.output_text)
+```
+
 ```bash
 curl "https://api.openai.com/v1/responses" \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $OPENAI_API_KEY" \
     -d '{
-        "model": "gpt-5.6",
+        "model": "gpt-6.3-astra",
         "reasoning": {"effort": "low"},
         "input": [
             {
@@ -290,7 +515,7 @@ curl "https://api.openai.com/v1/responses" \
 ```
 
 
-Note that the `instructions` parameter only applies to the current response generation request. If you are [managing conversation state](https://developers.openai.com/api/docs/guides/conversation-state) with the `previous_response_id` parameter, the `instructions` used on previous turns will not be present in the context.
+Use top-level `instructions` for a single turn. When you [chain responses](https://developers.openai.com/api/docs/guides/conversation-state.md#passing-context-from-the-previous-response) with `previous_response_id`, the initial `developer` message stays in the conversation. Models starting with GPT-6.2 bill top-level `instructions` at the uncached input rate. Reusable guidance in the first `developer` message is eligible for [prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching.md).
 
 The [OpenAI model spec](https://model-spec.openai.com/2025-02-12.html#chain_of_command) describes how our models give different levels of priority to messages with different roles.
 
@@ -305,8 +530,8 @@ The [OpenAI model spec](https://model-spec.openai.com/2025-02-12.html#chain_of_c
   <tbody>
     <tr>
       <td>
-        `developer` messages are instructions provided by the application
-        developer, prioritized ahead of user messages.
+        `developer` messages are instructions provided by the developer,
+        prioritized ahead of user messages.
       </td>
       <td>
         `user` messages are instructions provided by an end user, prioritized
@@ -319,7 +544,7 @@ The [OpenAI model spec](https://model-spec.openai.com/2025-02-12.html#chain_of_c
   </tbody>
 </table>
 
-A multi-turn conversation may consist of several messages of these types, along with other content types provided by both you and the model. Learn more about [managing conversation state here](https://developers.openai.com/api/docs/guides/conversation-state).
+A multi-turn conversation may consist of several messages of these types, along with other content types provided by both you and the model. Learn more about [managing conversation state here](https://developers.openai.com/api/docs/guides/conversation-state.md).
 
 You could think about `developer` and `user` messages like a function and its arguments in a programming language.
 
@@ -328,42 +553,34 @@ You could think about `developer` and `user` messages like a function and its ar
 
 ## Version prompts in code
 
-Store production prompts in your application code instead of creating reusable prompt objects. Code-managed prompts let you use typed inputs, code review, tests, and your normal deployment process to change model behavior.
-
-OpenAI is deprecating reusable prompt objects in the API. Prompt creation will
-  be de-emphasized beginning June 3, 2026, and `v1/prompts` is scheduled to shut
-  down on November 30, 2026. See the [deprecations
-  page](https://developers.openai.com/api/docs/deprecations#2026-06-03-reusable-prompts) for the current
-  timeline.
+Store production prompts in your application code. Code-managed prompts let you use typed inputs, code review, tests, and your normal deployment process to change model behavior.
 
 For new text-generation work:
 
 - Keep prompt builders in a small module near the feature they support.
 - Use typed function arguments or schemas for dynamic values such as customer data, files, or task options.
-- Pass the generated `instructions` and `input` directly to the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create).
+- Pass reusable guidance as the first `developer` message in `input` and use `instructions` for turn-specific guidance in the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create).
 - Add representative fixtures, tests, and evaluation checks before changing production prompts.
 - Roll out prompt changes through your deployment system, using feature flags or configuration when you need staged releases.
 
-If your integration already calls a saved prompt with a prompt ID or version, use the [prompt object migration guide](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object) to move that prompt into code.
+If your integration already calls a saved prompt with a prompt ID or version, use the [prompt object migration guide](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object.md) to move that prompt into code.
 
 ## Next steps
 
 Now that you know the basics of text inputs and outputs, you might want to check out one of these resources next.
 
-[Build a prompt in the Playground
+[Build a prompt in the Playground](https://platform.openai.com/chat/edit)
+
+Use the Playground to develop and iterate on prompts.
 
 
 
-      Use the Playground to develop and iterate on prompts.](https://platform.openai.com/chat/edit)
+[Generate JSON data with Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs.md)
 
-[Generate JSON data with Structured Outputs
-
-
-
-      Ensure JSON data emitted from a model conforms to a JSON schema.](https://developers.openai.com/api/docs/guides/structured-outputs)
-
-[Full API reference
+Ensure JSON data emitted from a model conforms to a JSON schema.
 
 
 
-      Check out all the options for text generation in the API reference.](https://developers.openai.com/api/reference/resources/responses)
+[Full API reference](https://developers.openai.com/api/reference/resources/responses/methods/create)
+
+Check out all the options for text generation in the API reference.

@@ -1,6 +1,12 @@
-# Cloud environments
+# Codex Cloud (Legacy)
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
+
+**Codex Cloud (Legacy)** continues to support environments for Code Review and
+  the Linear and GitHub integrations.
+
+For the current experience on web, mobile, and desktop, see the [Cloud environments
+guide](https://learn.chatgpt.com/docs/environments/cloud-environments).
 
 Use environments to control what Codex installs and runs during cloud chats. For example, you can add dependencies, install tools like linters and formatters, and set environment variables.
 
@@ -10,7 +16,7 @@ Configure environments in [Codex settings](https://chatgpt.com/codex/settings/en
 
 ## How Codex cloud chats run
 
-Here's what happens when you submit a prompt:
+When you submit a task:
 
 1. Codex creates a container and checks out your repo at the selected branch or commit SHA.
 2. Codex runs your setup script, plus an optional maintenance script when a cached container is resumed.
@@ -85,3 +91,7 @@ For Business and Enterprise users, caches are shared across all users who have
 Internet access is available during the setup script phase to install dependencies. During the agent phase, internet access is off by default, but you can configure limited or unrestricted access. See [agent internet access](https://learn.chatgpt.com/docs/cloud/internet-access).
 
 Environments run behind an HTTP/HTTPS network proxy for security and abuse prevention purposes. All outbound internet traffic passes through this proxy.
+
+## Agent Security command-network requirements
+
+If your workspace manages command networking through Agent Security, check the environment's internet settings as well as the managed policy. See [Network isolation](https://learn.chatgpt.com/docs/agent-approvals-security#network-isolation) for how the controls apply to commands.

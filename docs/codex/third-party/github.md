@@ -1,16 +1,17 @@
-# Codex code review in GitHub
+# Review GitHub pull requests with Codex
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
 Use Codex code review to get another high-signal review pass on GitHub pull
 requests. Codex reviews the pull request diff, follows your repository guidance,
-and posts a standard GitHub code review focused on serious issues.
+and posts a standard GitHub code review focused on serious issues. Security
+Review, available in research preview, provides a more in-depth review of
+potential security issues in a pull request.
 
-<YouTubeEmbed
-  title="Codex code review walkthrough"
-  videoId="HwbSWVg5Ln4"
-  class="max-w-md mr-auto"
-/>
+
+
+[Watch: Codex code review walkthrough](https://www.youtube.com/watch?v=HwbSWVg5Ln4)
+
 
 
 
@@ -18,22 +19,28 @@ and posts a standard GitHub code review focused on serious issues.
 
 Make sure you have:
 
-- [Codex cloud](https://learn.chatgpt.com/docs/cloud) set up for the repository you want to review.
-- Access to [Codex code review settings](https://chatgpt.com/codex/settings/code-review).
+- A GitHub repository connected to Codex. For legacy integration setup, see [Codex Cloud (Legacy)](https://learn.chatgpt.com/docs/environments/cloud-environment).
+- Access to [Codex code review settings](https://chatgpt.com/settings/code-review).
 - An `AGENTS.md` file if you want Codex to follow repository-specific review guidance.
 
 ## Set up Codex code review
 
-1. Set up [Codex cloud](https://learn.chatgpt.com/docs/cloud).
-2. Go to [Codex settings](https://chatgpt.com/codex/settings/code-review).
-3. Turn on **Code review** for your repository.
+To configure automatic reviews, you need a connected GitHub repository and
+GitHub push or admin permission for its settings.
+
+1. Connect your GitHub repository to Codex.
+2. Go to [Codex settings](https://chatgpt.com/settings/code-review).
+3. Choose your repository, then turn on **Automatic review** under **Review code**.
 
 
 
-  <img src="https://developers.openai.com/images/codex/code-review/code-review-settings.png"
-    alt="Codex settings showing the Code review toggle"
-    class="block h-auto w-full mx-0!"
-  />
+  
+    
+
+> Illustration: Codex settings showing repositories and the personal Automatic review toggle
+
+
+  
 
 
 
@@ -46,10 +53,13 @@ Make sure you have:
 
 
 
-  <img src="https://developers.openai.com/images/codex/code-review/review-trigger.png"
-    alt="A pull request comment with @codex review"
-    class="block h-auto w-full mx-0!"
-  />
+  
+    
+
+> Illustration: A pull request comment with @codex review
+
+
+  
 
 
 
@@ -61,10 +71,13 @@ high-priority risks.
 
 
 
-  <img src="https://developers.openai.com/images/codex/code-review/review-example.png"
-    alt="Example Codex code review on a pull request"
-    class="block h-auto w-full mx-0!"
-  />
+  
+    
+
+> Illustration: Example Codex code review on a pull request
+
+
+  
 
 
 
@@ -72,10 +85,10 @@ high-priority risks.
 
 ## Enable automatic reviews
 
-If you want Codex to review every pull request automatically, turn on
-**Automatic reviews** in [Codex settings](https://chatgpt.com/codex/settings/code-review).
-Codex will post a review whenever someone opens a new PR for review, without
-needing an `@codex review` comment.
+To enable automatic reviews for your pull requests, turn on **Automatic review**
+under **Personal preferences** in [Codex settings](https://chatgpt.com/settings/code-review).
+Choose when reviews run with **Review trigger**. This applies to repositories
+with code review enabled and doesn't require an `@codex review` comment.
 
 ## Customize what Codex reviews
 
@@ -122,34 +135,48 @@ required approvals.
 
 For a one-off focus, add it to your pull request comment:
 
-`@codex review for security regressions`
+`@codex review for issues in the database migration`
 
-## Act on review findings
+## Security Review
 
-After Codex posts a review, you can ask it to fix issues in the same pull
-request by leaving another comment:
+Security Review is an additional review for customers that want to
+pay particular attention to security issues in pull requests. It goes deeper
+than Code Review on security-specific risks by analyzing the pull request diff,
+supporting repository context, and configured threat models or security
+guidance.
 
-```md
-@codex fix the P1 issue
-```
+Code Review can also identify security-related issues as part of its general
+review, so you may see occasional overlap between Code Review and Security
+Review findings.
 
-Codex starts a cloud chat with the pull request as context and can push a fix
-back to the branch when it has permission to do so.
+### Set up Security Review
 
-## Give Codex other tasks
+For more detailed setup instructions and configuration options, see [Security
+Review](https://learn.chatgpt.com/docs/security/security-review).
 
-If you mention `@codex` in a comment with anything other than `review`, Codex starts a [cloud chat](https://learn.chatgpt.com/docs/cloud) using your pull request as context.
+1. Connect your GitHub repository to Codex.
+2. Go to [Codex settings](https://chatgpt.com/settings/code-review).
+3. Choose your repository. Under **Review security vulnerabilities**, turn on
+   **Auto security review** and choose whose pull requests receive reviews with
+   **Review**. Set **Trigger** to **Whenever code review runs** to run it
+   alongside Code Review.
 
-```md
-@codex fix the CI failures
-```
+### Request a Security Review
+
+To request a Security Review manually, add this comment to a pull request:
+
+`@codex security review`
+
+Codex reacts while the review is running, then posts security findings directly
+on the pull request. Open the associated Codex task and select the **Security
+Report** tab to view the full report.
 
 ## Troubleshoot code review
 
 If Codex doesn't react or post a review:
 
-- Confirm you turned on **Code review** for the repository in [Codex settings](https://chatgpt.com/codex/settings/code-review).
-- Confirm the pull request belongs to a repository with [Codex cloud](https://learn.chatgpt.com/docs/cloud) set up.
+- Confirm you turned on code review for the repository in [Codex settings](https://chatgpt.com/settings/code-review).
+- Confirm the pull request belongs to a GitHub repository connected to Codex.
 - Use the exact trigger `@codex review` in a pull request comment.
-- For automatic reviews, check that you turned on **Automatic reviews** and that
-  the pull request event matches your review trigger settings.
+- For automatic reviews, check **Automatic review** under the repository
+  settings and **Personal preferences** in [Codex settings](https://chatgpt.com/settings/code-review). Confirm the pull request event matches your review trigger settings.

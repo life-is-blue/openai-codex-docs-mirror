@@ -5,7 +5,7 @@
 <CodexDocsOverviewLanding
   title="Configuration"
   description="Set defaults, add durable context, and customize how ChatGPT and Codex developer tools work."
-  intro="Configuration shapes how ChatGPT and Codex developer tools behave across chats, repositories, and machines. Durable context, config files, repository guidance, subagents, external connections, and Windows setup work together to keep those workflows consistent for individuals and teams."
+  intro="Configuration shapes how ChatGPT and Codex developer tools behave across chats, repositories, and machines. Durable context, config files, repository guidance, subagents, external connections, and Linux and Windows setup work together to keep those workflows consistent for individuals and teams."
   primaryCta={{
     label: "Explore customization",
     href: "/codex/customization/overview",
@@ -35,10 +35,10 @@
           icon: "threads",
         },
         {
-          title: "Chronicle",
+          title: "Computer History",
           description:
-            "Understand how durable memory is collected and managed.",
-          href: "/codex/customization/chronicle",
+            "Use recent computer activity as context and manage what is included.",
+          href: "/codex/customization/computer-history",
           icon: "stack",
         },
       ],
@@ -130,6 +130,19 @@
             "Connect Codex developer tools to external tools and context.",
           href: "/codex/extend/mcp",
           icon: "connect",
+        },
+      ],
+    },
+    {
+      title: "Linux",
+      description: "Install and update ChatGPT on a supported Linux desktop.",
+      pages: [
+        {
+          title: "ChatGPT desktop app",
+          description:
+            "Install the Linux preview on Ubuntu, Debian, Fedora, or Arch Linux.",
+          href: "/codex/linux/linux-app",
+          icon: "computerUse",
         },
       ],
     },

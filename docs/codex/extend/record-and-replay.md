@@ -2,9 +2,8 @@
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-Record & Replay is available on macOS. Initial availability excludes the
-  European Economic Area, the United Kingdom, and Switzerland. Computer Use must
-  also be available and enabled.
+Record & Replay is available on macOS. Computer Use must also be available and
+  enabled.
 
 Record & Replay lets you demonstrate a workflow on your
 Mac and turn it into a reusable skill. Use it when the workflow is repetitive,
@@ -25,7 +24,7 @@ best when the steps are stable and the success criteria are clear.
 
 <WorkflowSteps>
 
-1. In the ChatGPT desktop app, select ChatGPT and turn on Work in the switcher, or select Codex. Then open **Plugins**.
+1. Open **Plugins** in the ChatGPT desktop app.
 2. Open the **+** menu.
 3. Select **Record a skill**.
 4. Review the suggested prompt, add any helpful context, and submit it.

@@ -6,7 +6,7 @@
 
 Multi-agent lets a model spin up and coordinate subagents in parallel, synthesizing their work to provide a final response. This is especially effective for applications with complex tasks that benefit from parallel work delegation, such as codebase exploration, documentation, and implementation.
 
-Multi-agent is available as a beta feature with all GPT-5.6 models. Check the model page before enabling Multi-agent in your application.
+Multi-agent is available in beta with [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra), [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra), [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol), and all GPT-5.6 models. Check the model page before enabling Multi-agent in your application.
 
 ## When to use Multi-agent
 
@@ -44,7 +44,53 @@ The Python and TypeScript examples use the beta Responses SDK. For HTTP
 
 Enable Multi-agent in your Responses API request with `multi_agent.enabled`. When `multi_agent.enabled` is `true`, the root agent becomes eligible to spawn a tree of subagents. The subagents share the request’s model and available tools, while agents coordinate through collaboration primitives such as spawning, messaging, and waiting (see [How Multi-agent works](#how-multi-agent-works)). The root agent is responsible for synthesizing subagent responses and providing the final response.
 
+
+
+  The Go examples use `github.com/openai/openai-go/v3` at `v3.99.0` and its
+  typed `client.Beta.Responses` API. HTTP requests set `Betas` to `[]string
+  {"responses_multi_agent=v1"}`. The WebSocket example uses
+  `client.Beta.Responses.Connect` and passes the beta header when opening the
+  connection. Its complete program reads the comparison prompt from standard
+  input.
+
+
+
 Review a pull request with subagents
+
+```typescript
+import OpenAI from "openai";
+
+const client = new OpenAI();
+
+async function reviewPullRequest(diff: string) {
+  const response = await client.beta.responses.create({
+    model: "gpt-6.2-sol",
+    input:
+      "Review the pull-request diff below with three agents: one for " +
+      "correctness, one for security, and one for missing tests. " +
+      "Reconcile duplicate or conflicting findings, then return a " +
+      "prioritized review with file and line references.\n\n" +
+      `<diff>\n${diff}\n</diff>`,
+    multi_agent: {
+      enabled: true,
+      max_concurrent_subagents: 3,
+    },
+    betas: ["responses_multi_agent=v1"],
+  });
+
+  return response.output
+    .flatMap((item) =>
+      item.type === "message" &&
+      item.agent?.agent_name === "/root" &&
+      item.phase === "final_answer"
+        ? item.content
+        : []
+    )
+    .filter((part) => part.type === "output_text")
+    .map((part) => part.text)
+    .join("");
+}
+```
 
 ```python
 from openai import OpenAI
@@ -54,7 +100,7 @@ client = OpenAI()
 
 def review_pull_request(diff: str) -> str:
     response = client.beta.responses.create(
-        model="gpt-5.6-sol",
+        model="gpt-6.2-sol",
         input=(
             "Review the pull-request diff below with three agents: one for "
             "correctness, one for security, and one for missing tests. "
@@ -83,39 +129,104 @@ def review_pull_request(diff: str) -> str:
     )
 ```
 
-```typescript
-import OpenAI from "openai";
+```go
+func reviewPullRequest(ctx context.Context, client openai.Client, diff string) (string, error) {
+	response, err := client.Beta.Responses.New(ctx, openai.BetaResponseNewParams{
+		Model:      "gpt-6.2-sol",
+		Input:      openai.BetaResponseNewParamsInputUnion{OfString: openai.String("Review the pull-request diff below with three agents: one for correctness, one for security, and one for missing tests. Reconcile duplicate or conflicting findings, then return a prioritized review with file and line references.\n\n<diff>\n" + diff + "\n</diff>")},
+		MultiAgent: openai.BetaResponseNewParamsMultiAgent{Enabled: true, MaxConcurrentSubagents: openai.Int(3)},
+		Betas:      []string{"responses_multi_agent=v1"},
+	})
+	if err != nil {
+		return "", err
+	}
+	if response.Status != "completed" {
+		return "", fmt.Errorf("review did not complete: %s", response.Status)
+	}
+	var text strings.Builder
+	for _, item := range response.Output {
+		if item.Type != "message" || item.Agent.AgentName != "/root" || item.Phase != "final_answer" {
+			continue
+		}
+		for _, part := range item.AsMessage().Content {
+			if part.Type == "output_text" {
+				text.WriteString(part.Text)
+			}
+		}
+	}
+	return text.String(), nil
+}
+```
 
-const client = new OpenAI();
+```java
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.beta.responses.*;
 
-async function reviewPullRequest(diff: string): Promise<string> {
-  const response = await client.beta.responses.create({
-    model: "gpt-5.6-sol",
-    input:
-      "Review the pull-request diff below with three agents: one for " +
-      "correctness, one for security, and one for missing tests. " +
-      "Reconcile duplicate or conflicting findings, then return a " +
-      "prioritized review with file and line references.\n\n" +
-      `<diff>\n${diff}\n</diff>`,
+// Use your configured OpenAIClient named client.
+System.out.println(reviewPullRequest(client, "-timeout = 30\n+timeout = None"));
+
+static String reviewPullRequest(OpenAIClient client, String diff) {
+  var response =
+      client
+          .beta()
+          .responses()
+          .create(
+              ResponseCreateParams.builder()
+                  .model("gpt-6.2-sol")
+                  .input(
+                      "Review the pull-request diff below with three agents: one for correctness, one for security, and one for missing tests. Reconcile duplicate or conflicting findings, then return a prioritized review with file and line references.\n\n<diff>\n"
+                          + diff
+                          + "\n</diff>")
+                  .multiAgent(
+                      ResponseCreateParams.MultiAgent.builder()
+                          .enabled(true)
+                          .maxConcurrentSubagents(3)
+                          .build())
+                  .addBeta(ResponseCreateParams.Beta.of("responses_multi_agent=v1"))
+                  .build());
+  return response.outputOrThrow().stream()
+      .flatMap(item -> item.message().stream())
+      .filter(
+          message ->
+              message
+                  .agent()
+                  .map(agent -> agent.agentNameOrThrow().equals("/root"))
+                  .orElse(false))
+      .filter(
+          message ->
+              message
+                  .phase()
+                  .filter(BetaResponseOutputMessage.Phase.FINAL_ANSWER::equals)
+                  .isPresent())
+      .flatMap(message -> message.contentOrThrow().stream())
+      .flatMap(content -> content.outputText().stream())
+      .map(text -> text.textOrThrow())
+      .collect(java.util.stream.Collectors.joining());
+}
+```
+
+```ruby
+def review_pull_request(client, diff)
+  response = client.beta.responses.create(
+    model: "gpt-6.2-sol",
+    input: "Review the pull-request diff below with three agents: one for " \
+           "correctness, one for security, and one for missing tests. " \
+           "Reconcile duplicate or conflicting findings, then return a " \
+           "prioritized review with file and line references.\n\n<diff>\n#{diff}\n</diff>",
     multi_agent: {
       enabled: true,
-      max_concurrent_subagents: 3,
+      max_concurrent_subagents: 3
     },
-    betas: ["responses_multi_agent=v1"],
-  });
+    betas: ["responses_multi_agent=v1"]
+  )
 
-  return response.output
-    .flatMap((item) =>
-      item.type === "message" &&
-      item.agent?.agent_name === "/root" &&
-      item.phase === "final_answer"
-        ? item.content
-        : []
-    )
-    .filter((part) => part.type === "output_text")
-    .map((part) => part.text)
-    .join("");
-}
+  response.output.filter_map do |item|
+    next unless item.type == :message && item.agent&.agent_name == "/root" && item.phase == :final_answer
+
+    item.content.filter_map { |part| part.text if part.type == :output_text }.join
+  end.join
+end
 ```
 
 
@@ -154,7 +265,7 @@ When Multi-agent mode is enabled, the Responses API provides six hosted collabor
 | `interrupt_agent` | Interrupt another agent's active turn without deleting its context.            |
 | `list_agents`     | Return the current agent tree, statuses, and each agent's `last_task_message`. |
 
-Handling developer-defined tool calls works in the same way as without Multi-agent enabled. Any agent in the tree may emit a `function_call`. Your application must execute the call and submit a matching `function_call_output`.
+Handling developer-defined tool calls works in the same way as without Multi-agent enabled. Any agent in the tree may emit a `function_call`. Before executing a call, check the remaining [task budget](https://developers.openai.com/api/docs/guides/function-calling.md#the-tool-calling-flow) shared across all agents. For calls within that budget, execute the call and submit a matching `function_call_output`.
 
 Note that all agents in the tree have access to the tools configured in the API request’s model call.
 
@@ -164,7 +275,7 @@ Note that all agents in the tree have access to the tools configured in the API 
 
 HTTP and WebSocket support the same Multi-agent capabilities, but WebSocket is recommended for tool-heavy or long-running workflows. Its persistent connection lets your application return function outputs as they become available, reducing continuation overhead and allowing agents to spend less time waiting.
 
-With HTTP, the response completes once every active agent has either finished or paused to wait for a client-executed function call. Your application then executes all outstanding function calls and submits their outputs in a new Responses API request, allowing the paused agents to resume.
+With HTTP, the response completes once every active agent has either finished or paused to wait for a client-executed function call. If the outstanding function calls fit within the remaining task budget, your application executes them and submits their outputs in a new Responses API request, allowing the paused agents to resume.
 
 With WebSocket, your application can inject each function output into the response as soon as it becomes available, without waiting for the active response to complete. The waiting agent can resume immediately while other agents continue working. This reduces coordination delays and avoids extra request round trips when agents finish or request tools at different times.
 
@@ -185,6 +296,130 @@ These examples require beta SDK builds that expose the beta Responses API. For H
 Example client-side code:
 
 Handle HTTP streaming tool calls
+
+```typescript
+import OpenAI from "openai";
+
+const client = new OpenAI();
+const ROOT = "/root";
+const proposals = {
+  alpha: { estimated_weeks: 6, risk: "medium" },
+  beta: { estimated_weeks: 8, risk: "low" },
+};
+
+const tools: OpenAI.Beta.Responses.BetaTool[] = [
+  {
+    type: "function",
+    name: "get_proposal",
+    description:
+      "Return details for a proposal that the agents should compare.",
+    parameters: {
+      type: "object",
+      properties: {
+        proposal: {
+          type: "string",
+          enum: ["alpha", "beta"],
+        },
+      },
+      required: ["proposal"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+];
+
+const history: (
+  | OpenAI.Beta.Responses.BetaResponseInputItem
+  | OpenAI.Beta.Responses.BetaResponseOutputItem
+)[] = [
+  {
+    role: "user",
+    content: "Compare proposal alpha and proposal beta.",
+  },
+];
+
+function agentName(item: OpenAI.Beta.Responses.BetaResponseOutputItem) {
+  return item.agent?.agent_name ?? ROOT;
+}
+
+function processToolCall(name: string, argumentsJson: string) {
+  if (name !== "get_proposal") {
+    throw new Error(`Unknown tool: ${name}`);
+  }
+  const { proposal }: { proposal: unknown } = JSON.parse(argumentsJson);
+
+  if (proposal !== "alpha" && proposal !== "beta")
+    throw new Error(`Unknown proposal: ${proposal}`);
+  return JSON.stringify(proposals[proposal]);
+}
+
+while (true) {
+  let outputItems: OpenAI.Beta.Responses.BetaResponseOutputItem[] = [];
+  let completed = false;
+  const itemAgents = new Map();
+
+  const stream = await client.beta.responses.create({
+    model: "gpt-6.2-sol",
+    // HTTP tool results arrive in the next request. Waiting for an agent that
+    // needs those results would prevent this response from ending.
+    instructions:
+      "Use separate subagents to look up each proposal. After spawning them, " +
+      "finish your own turn without calling wait_agent so the HTTP caller can " +
+      "supply their get_proposal results. When those results are present in " +
+      "the conversation, compare the subagents' findings and give the final answer.",
+    // Replay Beta output unchanged, including agent metadata. The SDK input
+    // union is narrower than the agent_message content returned by the API.
+    input: history as OpenAI.Beta.Responses.BetaResponseInput,
+    tools,
+    store: false,
+    multi_agent: {
+      enabled: true,
+      max_concurrent_subagents: 3,
+    },
+    stream: true,
+    betas: ["responses_multi_agent=v1"],
+  });
+
+  for await (const event of stream) {
+    if (event.type === "response.output_item.added") {
+      itemAgents.set(event.output_index, agentName(event.item));
+    } else if (event.type === "response.output_text.delta") {
+      const agent = itemAgents.get(event.output_index) ?? ROOT;
+      const destination = agent === ROOT ? process.stdout : process.stderr;
+      destination.write(
+        agent === ROOT ? event.delta : `[${agent}] ${event.delta}`
+      );
+    } else if (event.type === "response.completed") {
+      // The completed response includes hosted-agent replay items that may not
+      // appear as individual output_item.done events.
+      outputItems = event.response.output;
+      completed = true;
+      console.error("\nUsage:", event.response.usage);
+    } else if (
+      event.type === "error" ||
+      event.type === "response.failed" ||
+      event.type === "response.incomplete"
+    ) {
+      throw new Error(JSON.stringify(event));
+    }
+  }
+
+  if (!completed) throw new Error("Stream ended before the response completed");
+  const pendingCalls = outputItems.filter(
+    (item) => item.type === "function_call"
+  );
+  history.push(...outputItems);
+  for (const call of pendingCalls) {
+    history.push({
+      type: "function_call_output",
+      call_id: call.call_id,
+      output: processToolCall(call.name, call.arguments),
+    });
+  }
+
+  if (pendingCalls.length === 0) break;
+}
+```
 
 ```python
 from __future__ import annotations
@@ -223,7 +458,10 @@ tools = [
 history = [
     {
         "role": "user",
-        "content": "Compare proposal alpha and proposal beta.",
+        "content": (
+            "Use two subagents, one for proposal alpha and one for proposal beta. "
+            "Have each call get_proposal, then compare their findings."
+        ),
     }
 ]
 
@@ -249,11 +487,15 @@ def process_tool_call(name: str, arguments: str) -> str:
 
 while True:
     output_items = []
-    pending_calls = []
     item_agents: dict[int, str] = {}
 
-    stream = client.beta.responses.create(
-        model="gpt-5.6-sol",
+    completed = False
+    with client.beta.responses.create(
+        model="gpt-6.2-sol",
+        instructions=(
+            "After launching both subagents, call get_proposal for alpha yourself "
+            "before waiting for their findings. Use that direct result to check the final comparison."
+        ),
         input=history,
         tools=tools,
         store=False,
@@ -263,32 +505,33 @@ while True:
         },
         stream=True,
         betas=["responses_multi_agent=v1"],
-    )
-    for event in stream:
-        if event.type == "response.output_item.added":
-            item_agents[event.output_index] = agent_name(event.item)
-        elif event.type == "response.output_text.delta":
-            agent = item_agents.get(event.output_index, ROOT)
-            if agent == ROOT:
-                render_to_user(event.delta)
-            else:
-                log_subagent_text(agent, event.delta)
-        elif event.type == "response.output_item.done":
-            output_items.append(event.item)
-            if event.item.type == "function_call":
-                # Handle function calls from both the root agent and subagents.
-                pending_calls.append(event.item)
-        elif event.type == "response.completed":
-            print(f"\nUsage: {event.response.usage}", file=sys.stderr)
-            break
-        elif event.type in {
-            "error",
-            "response.failed",
-            "response.incomplete",
-        }:
-            raise RuntimeError(event)
+    ) as stream:
+        for event in stream:
+            if event.type == "response.output_item.added":
+                item_agents[event.output_index] = agent_name(event.item)
+            elif event.type == "response.output_text.delta":
+                agent = item_agents.get(event.output_index, ROOT)
+                if agent == ROOT:
+                    render_to_user(event.delta)
+                else:
+                    log_subagent_text(agent, event.delta)
+            elif event.type == "response.completed":
+                # Replay finalized reasoning and hosted items from the complete output.
+                output_items = event.response.output
+                print(f"\nUsage: {event.response.usage}", file=sys.stderr)
+                completed = True
+            elif event.type in {
+                "error",
+                "response.failed",
+                "response.incomplete",
+            }:
+                raise RuntimeError(event)
+
+    if not completed:
+        raise RuntimeError("Stream ended without a completed response")
 
     history.extend(output_items)
+    pending_calls = [item for item in output_items if item.type == "function_call"]
 
     for call in pending_calls:
         history.append(
@@ -303,125 +546,411 @@ while True:
         break
 ```
 
-```typescript
-import OpenAI from "openai";
-import type {
-  BetaResponseInput,
-  BetaResponseInputItem,
-  BetaResponseOutputItem,
-  BetaTool,
-} from "openai/resources/beta/responses/responses";
+```go
+package main
 
-const client = new OpenAI();
-const ROOT = "/root";
-const proposals = {
-  alpha: { estimated_weeks: 6, risk: "medium" },
-  beta: { estimated_weeks: 8, risk: "low" },
-};
-const tools: BetaTool[] = [
-  {
-    type: "function",
-    name: "get_proposal",
-    description:
-      "Return details for a proposal that the agents should compare.",
-    parameters: {
-      type: "object",
-      properties: {
-        proposal: {
-          type: "string",
-          enum: ["alpha", "beta"],
-        },
-      },
-      required: ["proposal"],
-      additionalProperties: false,
-    },
-    strict: true,
-  },
-];
-const history: Array<BetaResponseInputItem | BetaResponseOutputItem> = [
-  {
-    role: "user",
-    content: "Compare proposal alpha and proposal beta.",
-  },
-];
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"time"
 
-function agentName(item: BetaResponseOutputItem): string {
-  return item.agent?.agent_name ?? ROOT;
+	"github.com/openai/openai-go/v3"
+)
+
+func run(ctx context.Context) error {
+	client := openai.NewClient()
+	proposals := map[string]any{"alpha": map[string]any{"estimated_weeks": 6, "risk": "medium"}, "beta": map[string]any{"estimated_weeks": 8, "risk": "low"}}
+	tools := []openai.BetaToolUnionParam{{OfFunction: &openai.BetaFunctionToolParam{
+		Name: "get_proposal", Description: openai.String("Return details for a proposal that the agents should compare."), Strict: openai.Bool(true),
+		Parameters: map[string]any{"type": "object", "properties": map[string]any{"proposal": map[string]any{"type": "string", "enum": []string{"alpha", "beta"}}}, "required": []string{"proposal"}, "additionalProperties": false},
+	}}}
+	history := []openai.BetaResponseInputItemUnionParam{{OfMessage: &openai.BetaEasyInputMessageParam{Role: "user", Content: openai.BetaEasyInputMessageContentUnionParam{OfString: openai.String("Use two subagents, one for proposal alpha and one for proposal beta. Have each call get_proposal, then compare their findings.")}}}}
+	for {
+		stream := client.Beta.Responses.NewStreaming(ctx, openai.BetaResponseNewParams{
+			Model: "gpt-6.2-sol", Input: openai.BetaResponseNewParamsInputUnion{OfInputItemList: history}, Tools: tools, Store: openai.Bool(false),
+			Instructions: openai.String("After launching both subagents, call get_proposal for alpha yourself before waiting for their findings. Use that direct result to check the final comparison."),
+			MultiAgent:   openai.BetaResponseNewParamsMultiAgent{Enabled: true, MaxConcurrentSubagents: openai.Int(3)}, Betas: []string{"responses_multi_agent=v1"},
+		})
+		completed := false
+		agents := map[int64]string{}
+		var outputs []openai.BetaResponseOutputItemUnion
+		var calls []openai.BetaResponseFunctionToolCall
+		for stream.Next() {
+			event := stream.Current()
+			switch event.Type {
+			case "response.output_item.added":
+				agent := event.Item.Agent.AgentName
+				if agent == "" {
+					agent = "/root"
+				}
+				agents[event.OutputIndex] = agent
+			case "response.output_text.delta":
+				agent := agents[event.OutputIndex]
+				if agent == "" {
+					agent = "/root"
+				}
+				if agent == "/root" {
+					fmt.Print(event.Delta)
+				} else {
+					fmt.Fprintf(os.Stderr, "[%s] %s", agent, event.Delta)
+				}
+			case "response.completed":
+				completed = true
+				// Replay the complete output, including finalized reasoning and hosted items.
+				outputs = event.Response.Output
+				usage, err := json.Marshal(event.Response.Usage)
+				if err != nil {
+					stream.Close()
+					return err
+				}
+				fmt.Fprintf(os.Stderr, "\nUsage: %s\n", usage)
+			case "error", "response.failed", "response.incomplete":
+				stream.Close()
+				return fmt.Errorf("multi-agent response failed: %s", event.RawJSON())
+			}
+		}
+		err := stream.Err()
+		stream.Close()
+		if err != nil {
+			return err
+		}
+		if !completed {
+			return fmt.Errorf("stream ended without a completed response")
+		}
+		// Keep every agent's output, including attribution and encrypted reasoning.
+		for _, item := range outputs {
+			if item.Type == "function_call" {
+				calls = append(calls, item.AsFunctionCall())
+			}
+			var input openai.BetaResponseInputItemUnionParam
+			if item.Type == "message" {
+				// Select the output-message variant to retain agent attribution.
+				message := item.AsMessage().ToParam()
+				input.OfOutputMessage = &message
+			} else if err := json.Unmarshal([]byte(item.RawJSON()), &input); err != nil {
+				return err
+			}
+			history = append(history, input)
+		}
+		for _, call := range calls {
+			if call.Name != "get_proposal" {
+				return fmt.Errorf("unknown tool: %s", call.Name)
+			}
+			var args struct {
+				Proposal string `json:"proposal"`
+			}
+			if err := json.Unmarshal([]byte(call.Arguments), &args); err != nil {
+				return err
+			}
+			proposal, ok := proposals[args.Proposal]
+			if !ok {
+				return fmt.Errorf("unknown proposal: %s", args.Proposal)
+			}
+			output, err := json.Marshal(proposal)
+			if err != nil {
+				return err
+			}
+			history = append(history, openai.BetaResponseInputItemUnionParam{OfFunctionCallOutput: &openai.BetaResponseInputItemFunctionCallOutputParam{CallID: openai.String(call.CallID), Output: openai.BetaResponseInputItemFunctionCallOutputOutputUnionParam{OfString: openai.String(string(output))}}})
+		}
+		if len(calls) == 0 {
+			return nil
+		}
+	}
 }
-
-function processToolCall(name: string, argumentsJson: string): string {
-  if (name !== "get_proposal") {
-    throw new Error(`Unknown tool: ${name}`);
-  }
-  const { proposal } = JSON.parse(argumentsJson) as {
-    proposal: keyof typeof proposals;
-  };
-  return JSON.stringify(proposals[proposal]);
-}
-
-while (true) {
-  const outputItems: BetaResponseOutputItem[] = [];
-  const pendingCalls: Extract<
-    BetaResponseOutputItem,
-    { type: "function_call" }
-  >[] = [];
-  const itemAgents = new Map<number, string>();
-
-  const stream = await client.beta.responses.create({
-    model: "gpt-5.6-sol",
-    // Beta output items can be replayed as input on the next request.
-    input: history as BetaResponseInput,
-    tools,
-    store: false,
-    multi_agent: {
-      enabled: true,
-      max_concurrent_subagents: 3,
-    },
-    stream: true,
-    betas: ["responses_multi_agent=v1"],
-  });
-
-  for await (const event of stream) {
-    if (event.type === "response.output_item.added") {
-      itemAgents.set(event.output_index, agentName(event.item));
-    } else if (event.type === "response.output_text.delta") {
-      const agent = itemAgents.get(event.output_index) ?? ROOT;
-      const destination = agent === ROOT ? process.stdout : process.stderr;
-      destination.write(
-        agent === ROOT ? event.delta : `[${agent}] ${event.delta}`
-      );
-    } else if (event.type === "response.output_item.done") {
-      outputItems.push(event.item);
-      if (event.item.type === "function_call") {
-        pendingCalls.push(event.item);
-      }
-    } else if (event.type === "response.completed") {
-      console.error("\nUsage:", event.response.usage);
-      break;
-    } else if (
-      event.type === "error" ||
-      event.type === "response.failed" ||
-      event.type === "response.incomplete"
-    ) {
-      throw new Error(JSON.stringify(event));
-    }
-  }
-
-  history.push(...outputItems);
-  for (const call of pendingCalls) {
-    history.push({
-      type: "function_call_output",
-      call_id: call.call_id,
-      output: processToolCall(call.name, call.arguments),
-    });
-  }
-
-  if (pendingCalls.length === 0) break;
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer cancel()
+	if err := run(ctx); err != nil {
+		log.Fatal(err)
+	}
 }
 ```
 
+```java
+import com.fasterxml.jackson.databind.JsonNode;
+import com.openai.client.OpenAIClient;
+import com.openai.core.JsonValue;
+import com.openai.core.ObjectMappers;
+import com.openai.models.beta.responses.BetaEasyInputMessage;
+import com.openai.models.beta.responses.BetaFunctionTool;
+import com.openai.models.beta.responses.BetaResponseInputItem;
+import com.openai.models.beta.responses.BetaResponseOutputItem;
+import com.openai.models.beta.responses.BetaResponseStreamEvent;
+import com.openai.models.beta.responses.ResponseCreateParams;
+import java.io.PrintStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
-If one or more agents call developer-defined functions, execute every pending call and create a continuation request containing their outputs.
+public final class ResponsesMultiAgentHttpStreamingExample {
+  static final String ROOT = "/root";
+  static final String COMPARISON = "Compare proposal alpha and proposal beta.";
+  static final String INSTRUCTIONS =
+      "Use separate subagents to look up each proposal. After spawning them, "
+          + "finish your own turn without calling wait_agent so the HTTP caller can "
+          + "supply their get_proposal results. When those results are present in "
+          + "the conversation, compare the subagents' findings and give the final answer.";
+
+  static List<BetaResponseInputItem> initialHistory() {
+    List<BetaResponseInputItem> history = new ArrayList<>();
+    history.add(
+        BetaResponseInputItem.ofBetaEasyInputMessage(
+            BetaEasyInputMessage.builder()
+                .role(BetaEasyInputMessage.Role.USER)
+                .content(COMPARISON)
+                .build()));
+    return history;
+  }
+
+  static ResponseCreateParams request(List<BetaResponseInputItem> history) {
+    var parameters =
+        BetaFunctionTool.Parameters.builder()
+            .putAdditionalProperty("type", JsonValue.from("object"))
+            .putAdditionalProperty(
+                "properties",
+                JsonValue.from(
+                    Map.of("proposal", Map.of("type", "string", "enum", List.of("alpha", "beta")))))
+            .putAdditionalProperty("required", JsonValue.from(List.of("proposal")))
+            .putAdditionalProperty("additionalProperties", JsonValue.from(false))
+            .build();
+    return ResponseCreateParams.builder()
+        .model("gpt-6.2-sol")
+        .instructions(INSTRUCTIONS)
+        .inputOfBetaResponse(history)
+        .addTool(
+            BetaFunctionTool.builder()
+                .name("get_proposal")
+                .description("Return details for a proposal that the agents should compare.")
+                .parameters(parameters)
+                .strict(true)
+                .build())
+        .store(false)
+        .multiAgent(
+            ResponseCreateParams.MultiAgent.builder()
+                .enabled(true)
+                .maxConcurrentSubagents(3L)
+                .build())
+        .addBeta(ResponseCreateParams.Beta.RESPONSES_MULTI_AGENT_V1)
+        .build();
+  }
+
+  static String processToolCall(String name, String arguments) throws Exception {
+    if (!name.equals("get_proposal")) {
+      throw new IllegalArgumentException("Unknown tool " + name);
+    }
+    JsonNode proposal = ObjectMappers.jsonMapper().readTree(arguments).path("proposal");
+    if (!proposal.isTextual()) {
+      throw new IllegalArgumentException("Expected an alpha or beta proposal");
+    }
+    Map<String, Object> result =
+        switch (proposal.textValue()) {
+          case "alpha" -> Map.of("estimated_weeks", 6, "risk", "medium");
+          case "beta" -> Map.of("estimated_weeks", 8, "risk", "low");
+          default -> throw new IllegalArgumentException("Unknown proposal " + proposal.textValue());
+        };
+    return ObjectMappers.jsonMapper().writeValueAsString(result);
+  }
+
+  static List<BetaResponseOutputItem> consume(
+      Iterator<BetaResponseStreamEvent> events, PrintStream output, PrintStream diagnostics) {
+    List<BetaResponseOutputItem> completedOutput = null;
+    Map<String, String> itemAgents = new HashMap<>();
+    while (events.hasNext()) {
+      var event = events.next();
+      if (event.isResponseOutputItemAdded()) {
+        var added = event.asResponseOutputItemAdded();
+        JsonNode item = ObjectMappers.jsonMapper().valueToTree(added.itemOrThrow());
+        itemAgents.put(
+            item.path("id").asText(),
+            added
+                .agent()
+                .map(agent -> agent.agentNameOrThrow())
+                .orElseGet(() -> item.path("agent").path("agent_name").asText(ROOT)));
+      } else if (event.isResponseOutputTextDelta()) {
+        var delta = event.asResponseOutputTextDelta();
+        String agent =
+            delta
+                .agent()
+                .map(owner -> owner.agentNameOrThrow())
+                .orElseGet(() -> itemAgents.getOrDefault(delta.itemIdOrThrow(), ROOT));
+        if (agent.equals(ROOT)) {
+          output.print(delta.deltaOrThrow());
+          output.flush();
+        } else {
+          diagnostics.print("[" + agent + "] " + delta.deltaOrThrow());
+          diagnostics.flush();
+        }
+      } else if (event.isResponseCompleted()) {
+        if (completedOutput != null) {
+          throw new IllegalStateException("Stream completed more than once");
+        }
+        var response = event.asResponseCompleted().responseOrThrow();
+        completedOutput = response.outputOrThrow();
+        diagnostics.println("\nUsage " + response.usage());
+      } else if (event.isError() || event.isResponseFailed() || event.isResponseIncomplete()) {
+        throw new IllegalStateException("Response stream failed or did not complete");
+      }
+    }
+    if (completedOutput == null) {
+      throw new IllegalStateException("Stream ended before the response completed");
+    }
+    return completedOutput;
+  }
+
+  static boolean appendCompletedOutput(
+      List<BetaResponseInputItem> history, List<BetaResponseOutputItem> output) throws Exception {
+    // Convert through the SDK mapper to retain every hosted item and its agent metadata.
+    // The pinned Beta input model supports encrypted agent-message content.
+    for (var item : output) {
+      history.add(ObjectMappers.jsonMapper().convertValue(item, BetaResponseInputItem.class));
+    }
+    boolean pending = false;
+    for (var item : output) {
+      if (item.isFunctionCall()) {
+        var call = item.asFunctionCall();
+        history.add(
+            BetaResponseInputItem.ofFunctionCallOutput(
+                BetaResponseInputItem.FunctionCallOutput.builder()
+                    .callId(call.callIdOrThrow())
+                    .output(processToolCall(call.nameOrThrow(), call.argumentsOrThrow()))
+                    .build()));
+        pending = true;
+      }
+    }
+    return pending;
+  }
+
+  public static void run(OpenAIClient client) throws Exception {
+    List<BetaResponseInputItem> history = initialHistory();
+    while (true) {
+      List<BetaResponseOutputItem> output;
+      try (var stream = client.beta().responses().createStreaming(request(history))) {
+        output = consume(stream.stream().iterator(), System.out, System.err);
+      }
+      // Replay the authoritative completed output before any application tool results.
+      if (!appendCompletedOutput(history, output)) {
+        break;
+      }
+    }
+  }
+}
+```
+
+```ruby
+require "openai"
+require "json"
+
+client = OpenAI::Client.new
+proposals = {
+  "alpha" => {
+    estimated_weeks: 6,
+    risk: "medium"
+  },
+  "beta" => {
+    estimated_weeks: 8,
+    risk: "low"
+  }
+}
+tools = [
+  {
+    type: :function,
+
+    name: "get_proposal",
+    description: "Return details for a proposal that the agents should compare.",
+    parameters: {
+      type: "object",
+
+      properties: {
+        proposal: {
+          type: "string",
+          enum: ["alpha", "beta"]
+        }
+      },
+      required: ["proposal"],
+
+      additionalProperties: false
+    },
+    strict: true
+  }
+]
+history = [
+  {
+    role: :user,
+
+    content: "Use two subagents, one for proposal alpha and one for proposal beta. " \
+    "Have each call get_proposal, then compare their findings."
+  }
+]
+
+loop do
+  output_items = []
+  item_agents = {}
+  state = { completed: false }
+  stream = client.beta.responses.stream_raw(
+    model: "gpt-6.2-sol", input: history, tools: tools, store: false,
+    instructions: "After launching both subagents, call get_proposal for alpha yourself " \
+      "before waiting for their findings. Use that direct result to check the final comparison.",
+    multi_agent: {
+      enabled: true,
+      max_concurrent_subagents: 3
+    },
+    betas: ["responses_multi_agent=v1"]
+  )
+  begin
+    stream.each do |event|
+      case event
+      when OpenAI::Models::Beta::BetaResponseOutputItemAddedEvent
+        item_agents[event.output_index] = event.item.agent&.agent_name || "/root"
+      when OpenAI::Models::Beta::BetaResponseTextDeltaEvent
+        agent = item_agents.fetch(event.output_index, "/root")
+        if agent == "/root"
+          $stdout.print(event.delta)
+          $stdout.flush
+        else
+          $stderr.print("[#{agent}] #{event.delta}")
+          $stderr.flush
+        end
+      when OpenAI::Models::Beta::BetaResponseCompletedEvent
+        # Replay finalized reasoning and hosted items from the complete output.
+        output_items.replace(event.response.output)
+        state[:completed] = true
+        warn("\nUsage: #{event.response.usage.to_json}")
+      when OpenAI::Models::Beta::BetaResponseErrorEvent,
+           OpenAI::Models::Beta::BetaResponseFailedEvent,
+           OpenAI::Models::Beta::BetaResponseIncompleteEvent
+        raise "Multi-agent response failed: #{event.type}"
+      end
+    end
+  ensure
+    stream.close
+  end
+  raise "Stream ended without a completed response" unless state[:completed]
+
+  # Preserve every output item, including subagent calls, for the next turn.
+  history.concat(output_items)
+  pending_calls = output_items.grep(OpenAI::Models::Beta::BetaResponseFunctionToolCall)
+  pending_calls.each do |call|
+    raise "Unknown tool: #{call.name}" unless call.name == "get_proposal"
+
+    proposal = JSON.parse(call.arguments).fetch("proposal")
+    history << {
+      type: :function_call_output,
+
+      call_id: call.call_id,
+      output: JSON.generate(proposals.fetch(proposal))
+    }
+  end
+  break if pending_calls.empty?
+end
+```
+
+
+Before executing pending function calls, check whether the whole batch fits within the remaining task budget across all agents. If it exceeds the budget, stop and tell the caller why. Otherwise, execute every pending call and create a continuation request containing their outputs.
 
 ### WebSocket
 
@@ -481,6 +1010,157 @@ Save the response ID from the `response.created` event and include it in every `
 
 Inject tool outputs over WebSocket
 
+```typescript
+import OpenAI from "openai";
+
+import { ResponsesWS } from "openai/resources/beta/responses/ws";
+
+const client = new OpenAI();
+const proposals = {
+  alpha: { estimated_weeks: 6, risk: "medium" },
+  beta: { estimated_weeks: 8, risk: "low" },
+};
+const tools: OpenAI.Beta.Responses.BetaTool[] = [
+  {
+    type: "function",
+    name: "get_proposal",
+    description:
+      "Return details for a proposal that the agents should compare.",
+    parameters: {
+      type: "object",
+      properties: {
+        proposal: {
+          type: "string",
+          enum: ["alpha", "beta"],
+        },
+      },
+      required: ["proposal"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+];
+
+function processToolCall(name: string, argumentsJson: string) {
+  if (name !== "get_proposal") {
+    throw new Error(`Unknown tool: ${name}`);
+  }
+  const { proposal }: { proposal: unknown } = JSON.parse(argumentsJson);
+
+  if (proposal !== "alpha" && proposal !== "beta")
+    throw new Error(`Unknown proposal: ${proposal}`);
+  return JSON.stringify(proposals[proposal]);
+}
+
+async function runMultiAgent(ws: ResponsesWS) {
+  let previousResponseId;
+  let pendingInput: OpenAI.Beta.Responses.BetaResponseInput = [
+    { role: "user", content: process.argv.slice(2).join(" ") },
+  ];
+
+  while (pendingInput.length > 0) {
+    ws.send({
+      type: "response.create",
+      model: "gpt-6.2-sol",
+      store: true,
+      multi_agent: {
+        enabled: true,
+        max_concurrent_subagents: 3,
+      },
+      tools,
+      input: pendingInput,
+      previous_response_id: previousResponseId,
+    });
+
+    const nextInput = [];
+    let completedResponse;
+    let responseId;
+    let pendingInjections = 0;
+
+    for await (const message of ws) {
+      if (message.type === "error") throw message.error;
+      if (message.type !== "message") continue;
+
+      const event = message.message;
+      if (event.type === "response.created") {
+        responseId = event.response.id;
+      } else if (
+        event.type === "response.output_item.done" &&
+        event.item.type === "function_call"
+      ) {
+        if (!responseId) {
+          throw new Error("Received a function call before response.created");
+        }
+        pendingInjections += 1;
+        ws.send({
+          type: "response.inject",
+          response_id: responseId,
+          input: [
+            {
+              type: "function_call_output",
+              call_id: event.item.call_id,
+              output: processToolCall(event.item.name, event.item.arguments),
+            },
+          ],
+        });
+      } else if (event.type === "response.inject.created") {
+        pendingInjections -= 1;
+      } else if (event.type === "response.inject.failed") {
+        pendingInjections -= 1;
+        if (event.error.code !== "response_already_completed") {
+          throw new Error(JSON.stringify(event.error));
+        }
+        nextInput.push(...event.input);
+      } else if (event.type === "response.completed") {
+        completedResponse = event.response;
+      } else if (
+        event.type === "error" ||
+        event.type === "response.failed" ||
+        event.type === "response.incomplete"
+      ) {
+        throw new Error(JSON.stringify(event));
+      }
+
+      if (completedResponse && pendingInjections === 0) break;
+    }
+
+    if (!completedResponse) {
+      throw new Error("Connection ended before response.completed");
+    }
+    if (pendingInjections !== 0) {
+      throw new Error("Connection ended with unacknowledged tool results");
+    }
+    if (nextInput.length === 0) return completedResponse;
+
+    previousResponseId = completedResponse.id;
+    pendingInput = nextInput;
+  }
+  throw new Error("The response ended without a result.");
+}
+
+const ws = new ResponsesWS(client, {
+  headers: { "OpenAI-Beta": "responses_multi_agent=v1" },
+});
+
+try {
+  const response = await runMultiAgent(ws);
+  const text = response.output
+    .flatMap((item) =>
+      item.type === "message" &&
+      item.agent?.agent_name === "/root" &&
+      item.phase === "final_answer"
+        ? item.content
+        : []
+    )
+    .filter((part) => part.type === "output_text")
+    .map((part) => part.text)
+    .join("");
+  console.log(text);
+} finally {
+  ws.close();
+}
+```
+
 ```python
 from __future__ import annotations
 
@@ -528,7 +1208,7 @@ def run_multi_agent(connection):
     while pending_input:
         request = {
             "type": "response.create",
-            "model": "gpt-5.6-sol",
+            "model": "gpt-6.2-sol",
             "store": True,
             "multi_agent": {"enabled": True},
             "tools": tools,
@@ -600,6 +1280,8 @@ def run_multi_agent(connection):
 
         if completed_response is None:
             raise RuntimeError("Connection ended before response.completed")
+        if pending_injections:
+            raise RuntimeError("Connection ended with unacknowledged tool results")
 
         if not next_input:
             return completed_response
@@ -611,141 +1293,482 @@ def run_multi_agent(connection):
 with client.beta.responses.connect(
     extra_headers={"OpenAI-Beta": "responses_multi_agent=v1"},
 ) as connection:
-    run_multi_agent(connection)
+    response = run_multi_agent(connection)
+    print(
+        "".join(
+            part.text
+            for item in response.output
+            if (
+                item.type == "message"
+                and item.agent is not None
+                and item.agent.agent_name == "/root"
+                and item.phase == "final_answer"
+            )
+            for part in item.content
+            if part.type == "output_text"
+        )
+    )
 ```
 
-```typescript
-import OpenAI from "openai";
-import type { BetaResponseInput } from "openai/resources/beta/responses/responses";
-import { ResponsesWS } from "openai/resources/beta/responses/ws";
+```go
+package main
 
-const client = new OpenAI();
-const proposals = {
-  alpha: { estimated_weeks: 6, risk: "medium" },
-  beta: { estimated_weeks: 8, risk: "low" },
-};
-const tools = [
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/option"
+)
+
+func toolOutput(call openai.BetaResponseFunctionToolCall) (openai.BetaResponseInputItemUnionParam, error) {
+	var zero openai.BetaResponseInputItemUnionParam
+	if call.Name != "get_proposal" {
+		return zero, fmt.Errorf("unknown tool: %s", call.Name)
+	}
+	var args struct {
+		Proposal string `json:"proposal"`
+	}
+	if err := json.Unmarshal([]byte(call.Arguments), &args); err != nil {
+		return zero, err
+	}
+	proposals := map[string]any{"alpha": map[string]any{"estimated_weeks": 6, "risk": "medium"}, "beta": map[string]any{"estimated_weeks": 8, "risk": "low"}}
+	value, ok := proposals[args.Proposal]
+	if !ok {
+		return zero, fmt.Errorf("unknown proposal: %s", args.Proposal)
+	}
+	output, err := json.Marshal(value)
+	if err != nil {
+		return zero, err
+	}
+	return openai.BetaResponseInputItemUnionParam{OfFunctionCallOutput: &openai.BetaResponseInputItemFunctionCallOutputParam{CallID: openai.String(call.CallID), Output: openai.BetaResponseInputItemFunctionCallOutputOutputUnionParam{OfString: openai.String(string(output))}}}, nil
+}
+
+func runMultiAgent(ctx context.Context, connection *openai.BetaResponseConnection, prompt string) (*openai.BetaResponse, error) {
+	tools := []openai.BetaToolUnionParam{{OfFunction: &openai.BetaFunctionToolParam{Name: "get_proposal", Description: openai.String("Return details for a proposal that the agents should compare."), Strict: openai.Bool(true), Parameters: map[string]any{"type": "object", "properties": map[string]any{"proposal": map[string]any{"type": "string", "enum": []string{"alpha", "beta"}}}, "required": []string{"proposal"}, "additionalProperties": false}}}}
+	input := openai.BetaResponseInputParam{{OfMessage: &openai.BetaEasyInputMessageParam{Role: "user", Content: openai.BetaEasyInputMessageContentUnionParam{OfString: openai.String(prompt)}}}}
+	previous := ""
+	for len(input) > 0 {
+		request := openai.BetaResponsesClientEventResponseCreateParam{Model: "gpt-6.2-sol", Store: openai.Bool(true), MultiAgent: openai.BetaResponsesClientEventResponseCreateMultiAgentParam{Enabled: true}, Tools: tools, Input: openai.BetaResponsesClientEventResponseCreateInputUnionParam{OfResponse: &input}}
+		if previous != "" {
+			request.PreviousResponseID = openai.String(previous)
+		}
+		if err := connection.Send(ctx, openai.BetaResponsesClientEventUnionParam{OfResponseCreate: &request}); err != nil {
+			return nil, err
+		}
+		responseID := ""
+		pending := 0
+		var completed *openai.BetaResponse
+		var retry []openai.BetaResponseInputItemUnionParam
+		for completed == nil || pending != 0 {
+			event, err := connection.Recv(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("connection ended before completion and injection acknowledgements: %w", err)
+			}
+			switch event.Type {
+			case "response.created":
+				responseID = event.AsResponseCreated().Response.ID
+			case "response.output_item.done":
+				item := event.AsResponseOutputItemDone().Item
+				if item.Type != "function_call" {
+					continue
+				}
+				if responseID == "" {
+					return nil, fmt.Errorf("function call arrived before response creation")
+				}
+				output, err := toolOutput(item.AsFunctionCall())
+				if err != nil {
+					return nil, err
+				}
+				pending++
+				if err := connection.Send(ctx, openai.BetaResponsesClientEventUnionParam{OfResponseInject: &openai.BetaResponseInjectEventParam{ResponseID: responseID, Input: []openai.BetaResponseInputItemUnionParam{output}}}); err != nil {
+					return nil, err
+				}
+			case "response.inject.created":
+				ack := event.AsBetaResponseInjectCreatedEvent()
+				if responseID == "" || ack.ResponseID != responseID || pending == 0 {
+					return nil, fmt.Errorf("unexpected injection acknowledgement")
+				}
+				pending--
+			case "response.inject.failed":
+				ack := event.AsBetaResponseInjectFailedEvent()
+				if responseID == "" || ack.ResponseID != responseID || pending == 0 {
+					return nil, fmt.Errorf("unexpected injection acknowledgement")
+				}
+				pending--
+				if ack.Error.Code != "response_already_completed" {
+					return nil, fmt.Errorf("injection failed: %s", ack.Error.Code)
+				}
+				for _, item := range ack.Input {
+					var value openai.BetaResponseInputItemUnionParam
+					if err := json.Unmarshal([]byte(item.RawJSON()), &value); err != nil {
+						return nil, err
+					}
+					retry = append(retry, value)
+				}
+			case "response.completed":
+				response := event.AsResponseCompleted().Response
+				if responseID == "" || response.ID != responseID {
+					return nil, fmt.Errorf("unexpected response completion")
+				}
+				completed = &response
+			case "error", "response.failed", "response.incomplete":
+				return nil, fmt.Errorf("multi-agent response failed: %s", event.RawJSON())
+			}
+		}
+		if len(retry) == 0 {
+			return completed, nil
+		}
+		previous = completed.ID
+		input = retry
+	}
+	return nil, fmt.Errorf("no response was created")
+}
+
+func run(ctx context.Context) error {
+	scanner := bufio.NewScanner(os.Stdin)
+	if !scanner.Scan() {
+		if err := scanner.Err(); err != nil {
+			return err
+		}
+		return fmt.Errorf("expected a prompt on stdin")
+	}
+	client := openai.NewClient()
+	connection, err := client.Beta.Responses.Connect(ctx, openai.BetaResponseConnectionOptions{}, option.WithQuery("beta", "true"), option.WithHeader("OpenAI-Beta", "responses_multi_agent=v1"))
+	if err != nil {
+		return err
+	}
+	defer connection.Close()
+	response, err := runMultiAgent(ctx, connection, scanner.Text())
+	if err != nil {
+		return err
+	}
+	var text strings.Builder
+	for _, item := range response.Output {
+		if item.Type != "message" || item.Agent.AgentName != "/root" || item.Phase != "final_answer" {
+			continue
+		}
+		for _, part := range item.AsMessage().Content {
+			if part.Type == "output_text" {
+				text.WriteString(part.Text)
+			}
+		}
+	}
+	fmt.Println(text.String())
+	return nil
+}
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer cancel()
+	if err := run(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+```java
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.JsonValue;
+import com.openai.core.ObjectMappers;
+import com.openai.core.http.WebSocketOptions;
+import com.openai.models.beta.responses.*;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+
+
+
+var client = OpenAIOkHttpClient.fromEnv();
+try (var connection =
+    client
+        .beta()
+        .responses()
+        .connectWebSocket(
+            WebSocketOptions.builder()
+                .putHeader("OpenAI-Beta", "responses_multi_agent=v1")
+                .build())) {
+  var tool =
+      BetaFunctionTool.builder()
+          .name("get_proposal")
+          .strict(true)
+          .parameters(
+              BetaFunctionTool.Parameters.builder()
+                  .putAdditionalProperty("type", JsonValue.from("object"))
+                  .putAdditionalProperty(
+                      "properties",
+                      JsonValue.from(
+                          Map.of(
+                              "proposal",
+                              Map.of("type", "string", "enum", List.of("alpha", "beta")))))
+                  .putAdditionalProperty("required", JsonValue.from(List.of("proposal")))
+                  .putAdditionalProperty("additionalProperties", JsonValue.from(false))
+                  .build())
+          .build();
+
+  var input = new ArrayList<BetaResponseInputItem>();
+  input.add(
+      BetaResponseInputItem.ofBetaEasyInputMessage(
+          BetaEasyInputMessage.builder()
+              .role(BetaEasyInputMessage.Role.USER)
+              .content(new Scanner(System.in).nextLine())
+              .build()));
+  String previousResponseId = null;
+  while (true) {
+    var request =
+        BetaResponsesClientEvent.ResponseCreate.builder()
+            .model("gpt-6.2-sol")
+            .store(true)
+            .inputOfBetaResponse(input)
+            .addTool(tool)
+            .multiAgent(
+                BetaResponsesClientEvent.ResponseCreate.MultiAgent.builder()
+                    .enabled(true)
+                    .maxConcurrentSubagents(3)
+                    .build());
+    if (previousResponseId != null) request.previousResponseId(previousResponseId);
+    connection.send(BetaResponsesClientEvent.ofResponseCreate(request.build()));
+    String responseId = null;
+    BetaResponse completed = null;
+    int pending = 0;
+    var retryInput = new ArrayList<BetaResponseInputItem>();
+    long deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(5);
+    while (completed == null || pending != 0) {
+      var event =
+          connection
+              .receiveAsync()
+              .get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+      if (event.error().isPresent()
+          || event.responseFailed().isPresent()
+          || event.responseIncomplete().isPresent())
+        throw new IllegalStateException("Multi-agent response failed: " + event);
+      if (event.responseCreated().isPresent())
+        responseId = event.responseCreated().orElseThrow().responseOrThrow().idOrThrow();
+      if (event.responseOutputItemDone().isPresent()) {
+        var item = event.responseOutputItemDone().orElseThrow().itemOrThrow();
+        if (item.functionCall().isPresent()) {
+          var call = item.functionCall().orElseThrow();
+          if (responseId == null || !call.nameOrThrow().equals("get_proposal"))
+            throw new IllegalStateException("Unexpected function call");
+          String proposal =
+              ObjectMappers.jsonMapper()
+                  .readTree(call.argumentsOrThrow())
+                  .path("proposal")
+                  .asText();
+          if (!proposal.equals("alpha") && !proposal.equals("beta"))
+            throw new IllegalArgumentException("Unknown proposal");
+          String result =
+              ObjectMappers.jsonMapper()
+                  .writeValueAsString(
+                      Map.of(
+                          "estimated_weeks",
+                          proposal.equals("alpha") ? 6 : 8,
+                          "risk",
+                          proposal.equals("alpha") ? "medium" : "low"));
+          connection.send(
+              BetaResponsesClientEvent.ofResponseInject(
+                  BetaResponseInjectEvent.builder()
+                      .responseId(responseId)
+                      .addInput(
+                          BetaResponseInputItem.FunctionCallOutput.builder()
+                              .callId(call.callIdOrThrow())
+                              .output(result)
+                              .build())
+                      .build()));
+          pending++;
+        }
+      }
+      if (event.responseInjectCreated().isPresent()) pending--;
+      if (event.responseInjectFailed().isPresent()) {
+        var failed = event.responseInjectFailed().orElseThrow();
+        pending--;
+        if (!failed
+            .errorOrThrow()
+            .codeOrThrow()
+            .equals(BetaResponseInjectFailedEvent.Error.Code.RESPONSE_ALREADY_COMPLETED))
+          throw new IllegalStateException("Injection failed: " + failed.errorOrThrow());
+        retryInput.addAll(failed.inputOrThrow());
+      }
+      if (pending < 0) throw new IllegalStateException("Unexpected injection acknowledgement");
+      if (event.responseCompleted().isPresent())
+        completed = event.responseCompleted().orElseThrow().responseOrThrow();
+    }
+    if (!retryInput.isEmpty()) {
+      input = retryInput;
+      previousResponseId = completed.idOrThrow();
+      continue;
+    }
+    completed.outputOrThrow().stream()
+        .flatMap(item -> item.message().stream())
+        .filter(
+            message ->
+                message
+                    .agent()
+                    .map(agent -> agent.agentNameOrThrow().equals("/root"))
+                    .orElse(false))
+        .filter(
+            message ->
+                message
+                    .phase()
+                    .filter(BetaResponseOutputMessage.Phase.FINAL_ANSWER::equals)
+                    .isPresent())
+        .flatMap(message -> message.contentOrThrow().stream())
+        .flatMap(content -> content.outputText().stream())
+        .forEach(text -> System.out.print(text.textOrThrow()));
+    System.out.println();
+    break;
+  }
+} finally {
+  client.close();
+}
+```
+
+```ruby
+require "async"
+require "async/http/endpoint"
+require "async/websocket/client"
+require "json"
+
+PROPOSALS = {
+  "alpha" => {
+    estimated_weeks: 6,
+    risk: "medium"
+  },
+  "beta" => {
+    estimated_weeks: 8,
+    risk: "low"
+  }
+}.freeze
+
+def process_tool_call(name, arguments)
+  raise "Unknown tool: #{name}" unless name == "get_proposal"
+
+  JSON.generate(PROPOSALS.fetch(JSON.parse(arguments).fetch("proposal")))
+end
+
+def run_multi_agent(connection, tools)
+  state = {
+    previous: nil,
+    input: [
+      {
+        role: "user",
+        content: $stdin.readline.chomp
+      }
+    ]
+  }
+  until state[:input].empty?
+    request = {
+      type: "response.create",
+
+      model: "gpt-6.2-sol",
+
+      store: true,
+      multi_agent: { enabled: true },
+
+      tools: tools,
+
+      input: state[:input]
+    }
+    request[:previous_response_id] = state[:previous] if state[:previous]
+    connection.write(JSON.generate(request))
+    connection.flush
+    round = {
+      response_id: nil,
+      completed: nil,
+      pending: 0,
+      retry: []
+    }
+    while (message = connection.read)
+      event = JSON.parse(message.to_str)
+      case event.fetch("type")
+      when "response.created"
+        round[:response_id] = event.fetch("response").fetch("id")
+      when "response.output_item.done"
+        item = event.fetch("item")
+        if item["type"] == "function_call"
+          raise "Function call arrived before response creation" unless round[:response_id]
+
+          output = {
+            type: "function_call_output",
+
+            call_id: item.fetch("call_id"),
+            output: process_tool_call(item.fetch("name"), item.fetch("arguments"))
+          }
+          round[:pending] += 1
+          connection.write(JSON.generate(type: "response.inject", response_id: round[:response_id], input: [output]))
+          connection.flush
+        end
+      when "response.inject.created", "response.inject.failed"
+        unless event.fetch("response_id") == round[:response_id] && round[:pending].positive?
+          raise "Unexpected injection acknowledgement"
+        end
+
+        round[:pending] -= 1
+        if event["type"] == "response.inject.failed"
+          raise "Injection failed: #{event.fetch("error")}" unless event.fetch("error").fetch("code") == "response_already_completed"
+
+          round[:retry].concat(event.fetch("input"))
+        end
+      when "response.completed"
+        round[:completed] = event.fetch("response")
+      when "error", "response.failed", "response.incomplete"
+        raise "Multi-agent response failed: #{event}"
+      end
+      break if round[:completed] && round[:pending].zero?
+    end
+    raise "Connection closed before response completion" unless round[:completed]
+    raise "Connection closed with unacknowledged results" unless round[:pending].zero?
+    return round[:completed] if round[:retry].empty?
+
+    state[:previous] = round[:completed].fetch("id")
+    state[:input] = round[:retry]
+  end
+  raise "No response was created"
+end
+
+tools = [
   {
-    type: "function" as const,
+    type: "function",
+
     name: "get_proposal",
-    description:
-      "Return details for a proposal that the agents should compare.",
+    description: "Return details for a proposal that the agents should compare.",
     parameters: {
       type: "object",
+
       properties: {
         proposal: {
           type: "string",
-          enum: ["alpha", "beta"],
-        },
+          enum: ["alpha", "beta"]
+        }
       },
       required: ["proposal"],
-      additionalProperties: false,
+
+      additionalProperties: false
     },
-    strict: true,
-  },
-];
-
-function processToolCall(name: string, argumentsJson: string): string {
-  if (name !== "get_proposal") {
-    throw new Error(`Unknown tool: ${name}`);
+    strict: true
   }
-  const { proposal } = JSON.parse(argumentsJson) as {
-    proposal: keyof typeof proposals;
-  };
-  return JSON.stringify(proposals[proposal]);
+]
+base = ENV.fetch("OPENAI_BASE_URL", "https://api.openai.com/v1").sub(%r{/+\z}, "")
+endpoint = Async::HTTP::Endpoint.parse("#{base.sub(/\Ahttp/, "ws")}/responses?beta=true", timeout: 30, alpn_protocols: ["http/1.1"])
+headers = {
+  "Authorization" => "Bearer #{ENV.fetch("OPENAI_API_KEY")}",
+  "OpenAI-Beta" => "responses_multi_agent=v1"
 }
-
-async function runMultiAgent(ws: ResponsesWS) {
-  let previousResponseId: string | undefined;
-  let pendingInput: BetaResponseInput = [
-    { role: "user", content: process.argv.slice(2).join(" ") },
-  ];
-
-  while (pendingInput.length > 0) {
-    ws.send({
-      type: "response.create",
-      model: "gpt-5.6-sol",
-      store: true,
-      multi_agent: {
-        enabled: true,
-        max_concurrent_subagents: 3,
-      },
-      tools,
-      input: pendingInput,
-      previous_response_id: previousResponseId,
-    });
-
-    const nextInput: BetaResponseInput = [];
-    let completedResponseId: string | undefined;
-    let responseId: string | undefined;
-    let pendingInjections = 0;
-
-    for await (const message of ws) {
-      if (message.type === "error") throw message.error;
-      if (message.type !== "message") continue;
-
-      const event = message.message;
-      if (event.type === "response.created") {
-        responseId = event.response.id;
-      } else if (
-        event.type === "response.output_item.done" &&
-        event.item.type === "function_call"
-      ) {
-        if (!responseId) {
-          throw new Error("Received a function call before response.created");
-        }
-        pendingInjections += 1;
-        ws.send({
-          type: "response.inject",
-          response_id: responseId,
-          input: [
-            {
-              type: "function_call_output",
-              call_id: event.item.call_id,
-              output: processToolCall(event.item.name, event.item.arguments),
-            },
-          ],
-        });
-      } else if (event.type === "response.inject.created") {
-        pendingInjections -= 1;
-      } else if (event.type === "response.inject.failed") {
-        pendingInjections -= 1;
-        if (event.error.code !== "response_already_completed") {
-          throw new Error(JSON.stringify(event.error));
-        }
-        nextInput.push(...event.input);
-      } else if (event.type === "response.completed") {
-        completedResponseId = event.response.id;
-      } else if (
-        event.type === "error" ||
-        event.type === "response.failed" ||
-        event.type === "response.incomplete"
-      ) {
-        throw new Error(JSON.stringify(event));
-      }
-
-      if (completedResponseId && pendingInjections === 0) break;
-    }
-
-    if (!completedResponseId) {
-      throw new Error("Connection ended before response.completed");
-    }
-    if (nextInput.length === 0) return;
-
-    previousResponseId = completedResponseId;
-    pendingInput = nextInput;
-  }
-}
-
-const ws = new ResponsesWS(client, {
-  headers: { "OpenAI-Beta": "responses_multi_agent=v1" },
-});
-
-try {
-  await runMultiAgent(ws);
-} finally {
-  ws.close();
-}
+Sync do |task|
+  task.with_timeout(240) do
+    Async::WebSocket::Client.connect(endpoint, headers: headers) do |connection|
+      response = run_multi_agent(connection, tools)
+      text = response.fetch("output").select do |item|
+        item["type"] == "message" && item.dig("agent", "agent_name") == "/root" && item["phase"] == "final_answer"
+      end.flat_map { |item| item.fetch("content") }.select { |part| part["type"] == "output_text" }.map { |part| part.fetch("text") }.join
+      puts text
+    end
+  end
+end
 ```
 
 
@@ -900,6 +1923,6 @@ There are {max_concurrent_subagents + 1} available concurrency slots, meaning th
 
 ## Related guides
 
-- [Function calling](https://developers.openai.com/api/docs/guides/function-calling)
-- [WebSocket mode](https://developers.openai.com/api/docs/guides/websocket-mode)
-- [Compaction](https://developers.openai.com/api/docs/guides/compaction)
+- [Function calling](https://developers.openai.com/api/docs/guides/function-calling.md)
+- [WebSocket mode](https://developers.openai.com/api/docs/guides/websocket-mode.md)
+- [Compaction](https://developers.openai.com/api/docs/guides/compaction.md)
