@@ -3,7 +3,7 @@
     {
       "id": "codex",
       "llms_txt": "https://developers.openai.com/codex/llms.txt",
-      "allowed_prefix": "https://developers.openai.com/codex/",
+      "allowed_prefix": "https://learn.chatgpt.com/docs/",
       "output_subdir": "codex"
     },
     {

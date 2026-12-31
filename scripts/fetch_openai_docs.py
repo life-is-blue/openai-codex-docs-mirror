@@ -25,7 +25,7 @@ DOCS_ROOT = REPO_ROOT / "docs"
 MANIFEST_PATH = DOCS_ROOT / "docs_manifest.json"
 
 USER_AGENT = "openai-codex-docs-mirror/1.0"
-LINK_REGEX = re.compile(r"\((https://developers\.openai\.com/[^)\s]+\.md)\)")
+LINK_REGEX = re.compile(r"\((https://(?:developers\.openai\.com|learn\.chatgpt\.com)/[^)\s]+\.md)\)")
 
 REQUEST_TIMEOUT_SECONDS = 30
 MAX_RETRIES = 4
@@ -127,15 +127,6 @@ def load_existing_manifest(path: Path) -> Dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def remove_empty_dirs(start: Path, stop: Path) -> None:
-    current = start
-    while current != stop and current.exists():
-        if any(current.iterdir()):
-            break
-        current.rmdir()
-        current = current.parent
-
-
 def main() -> int:
     strict_fetch = os.environ.get("STRICT_FETCH", "0") == "1"
 
@@ -172,6 +163,8 @@ def main() -> int:
                 dest.parent.mkdir(parents=True, exist_ok=True)
 
                 content = fetch_text(url)
+                if not content.strip() or content.lstrip().lower().startswith(("<!doctype html", "<html")):
+                    raise RuntimeError("Expected non-empty Markdown")
                 digest = sha256_text(content)
 
                 existing = existing_files.get(f"{source.output_subdir}/{rel.as_posix()}", {})
@@ -194,16 +187,8 @@ def main() -> int:
                 print(f"[WARN] failed url={url} err={exc}")
                 failed_urls.append((url, str(exc)))
 
-    previous_paths = set(existing_files.keys())
-    current_paths = set(new_files.keys())
-    removed_paths = sorted(previous_paths - current_paths)
-
-    for removed in removed_paths:
-        file_path = DOCS_ROOT / removed
-        if file_path.exists():
-            file_path.unlink()
-            remove_empty_dirs(file_path.parent, DOCS_ROOT)
-
+    # A partial fetch or index migration must not delete published documents.
+    new_files = {**existing_files, **new_files}
     manifest = {
         "generated_at": now_iso(),
         "tool": "scripts/fetch_openai_docs.py",
@@ -221,7 +206,7 @@ def main() -> int:
             "total_urls": total_urls,
             "successful_urls": successful_urls,
             "failed_urls": len(failed_urls),
-            "removed_files": len(removed_paths),
+            "removed_files": 0,
         },
         "failed": [{"url": url, "error": err} for url, err in failed_urls],
         "files": {k: new_files[k] for k in sorted(new_files.keys())},
@@ -233,7 +218,7 @@ def main() -> int:
     print(f"total_urls={total_urls}")
     print(f"successful_urls={successful_urls}")
     print(f"failed_urls={len(failed_urls)}")
-    print(f"removed_files={len(removed_paths)}")
+    print(f"removed_files=0")
 
     if failed_urls and strict_fetch:
         print("[ERROR] STRICT_FETCH=1 and failures detected")
